@@ -65,3 +65,11 @@ Options: fix all · fix high only
 Why: harness/rules/auto-mode.md "Fix every high and medium finding".
 Reversible: yes
 Confidence: high
+
+## D-9 · S08–S09 · review of wave 3
+Question a human would have answered: Accept the reviewers' findings on coach limits and rep counting?
+Decision: Fixed both highs (partial-rep cue never spoken, partial-rep rules leaking into the next rep), every medium (reliable concurrency test, raw chain made private, log-secrets test, hold rules before start, set-log shape, paused-frame tests, audit rows) and the lows (catalogue flags instead of hard-coded ids, phantom first rep, plank jerk, no-usage charging, slot wait vs timeout). Logged as D-31 and D-32.
+Options: fix all · fix high only
+Why: harness/rules/auto-mode.md "Fix every high and medium finding".
+Reversible: yes
+Confidence: high

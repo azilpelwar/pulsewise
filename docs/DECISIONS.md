@@ -202,3 +202,31 @@ the app port exposed must keep 0. IPv6 clients are keyed by their /64 (`ipKey`),
   `rulesMessageFor` lets ST-08 pick the message after clamping.
 - Provider scope (local or hosted) is inferred from the base URL host; base URLs with credentials are refused. Token
   usage of invalid answers is reported so ST-05 can charge it.
+
+## D-31 Coach limits (ST-05)
+- Concurrency slots are per process: N app instances allow up to N × MAX_CONCURRENCY calls per provider. Daily caps
+  and per-user limits are in Postgres, so they hold across instances. A slot is taken before the daily reservation,
+  so a call that finds no slot is never charged.
+- Daily caps apply to every provider except local ones and rules (broader than FR-44's "hosted"; a local model behind
+  a non-loopback host name is treated as hosted and capped, which errs on the safe side). Each attempt, including
+  invalid-output retries, counts one request; tokens are added after the call, including invalid answers. A reply
+  without `usage` is charged an estimate (input characters / 4 + 800). Token use can overshoot the cap by at most the
+  calls in flight.
+- Per-user limits check the minute window, then the hour; both count the rejected call.
+- Routes reach the coach only through `app.coachCall(userId, use, fn)`; the raw chain is private, and a test fails if
+  code outside src/modules/coach references it.
+- COACH_SLOT_WAIT_MS must be below COACH_TIMEOUT_MS (the per-attempt timeout includes the slot wait).
+- /api/coach/status requires a token; /api/health returns null budgets if the budget read fails.
+
+## D-32 Rep counting and set flow (ST-10)
+- A rep counts on bottom → top. Exercises start at the top unless the catalogue says `startsAt: 'bottom'` (bridge), so
+  a squat started crouched gets no phantom rep. `alternating: true` (lunge) counts per side; the front leg is the
+  ankle further toward the toes.
+- A partial rep needs 3 frames below `up` to open and 3 above to close, with its minimum within 30° of `down`. On a
+  partial frame the "Not quite deep enough" cue is offered first and the shallow_rep cue is not spoken.
+- Rule durations are strict (> minDurationMs); each violation fires once and re-arms when it clears. Hold rules are
+  evaluated only after the hold has started. jerky_movement uses the body-line velocity for holds.
+- Hold timer needs 3 good frames to start or resume; a break of exactly 1000 ms keeps it running (D-21).
+- Cue pacing: stop cues interrupt and ignore the limits; rep numbers do not use the cue slot; dropped cues are not
+  queued. Reps wholly inside a pause are not counted.
+- `toSetLogBody` produces the docs/API.md set-log body (holdSeconds 0 for rep sets, avgRepMs 0 with no reps).

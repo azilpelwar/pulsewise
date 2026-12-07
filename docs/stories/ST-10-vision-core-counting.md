@@ -1,5 +1,5 @@
 # ST-10 · vision-core-counting · slice
-Status: todo
+Status: done
 Spec ids: FR-6, FR-18, FR-19, FR-20, FR-21, FR-22, FR-23, FR-24, AC-1, AC-2, EC-3, EC-4, EC-5, EC-6
 Goal: As the Workout screen I count reps, time holds, fire form rules and pace cues deterministically from smoothed poses.
 Depends on: ST-09

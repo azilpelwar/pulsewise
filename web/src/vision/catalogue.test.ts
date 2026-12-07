@@ -33,6 +33,12 @@ describe('exercise catalogue', () => {
     expect(EXERCISES.map((e) => e.id)).toEqual(['squat', 'pushup', 'lunge', 'glute_bridge', 'plank']);
   });
 
+  it('flags alternating and bottom-start exercises in the catalogue', () => {
+    expect(EXERCISES.filter((e) => e.alternating).map((e) => e.id)).toEqual(['lunge']);
+    expect(EXERCISES.filter((e) => e.startsAt === 'bottom').map((e) => e.id)).toEqual(['glute_bridge']);
+    expect(EXERCISES.filter((e) => e.startsAt !== undefined && e.startsAt !== 'bottom')).toEqual([]);
+  });
+
   it('keeps the SPEC FR-15 squat keyframe values exactly', () => {
     expect(getExercise('squat')?.keyframes.bottom).toMatchObject({ knee: 90, hip: 80, torsoLean: 40 });
   });

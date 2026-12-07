@@ -15,6 +15,9 @@ import { createPool } from './db/pool.js';
 import { AppError, retryAfterOf } from './lib/errors.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { createAuthService } from './modules/auth/service.js';
+import type { BuildChainDeps } from './modules/coach/chain.js';
+import { installCoach, type ChainSink } from './modules/coach/limits.js';
+import { coachStatusRoutes } from './modules/coach/status.js';
 import { profileRoutes } from './modules/profile/routes.js';
 import { safetyRoutes } from './modules/safety/routes.js';
 import { exerciseRoutes } from './modules/exercises/routes.js';
@@ -36,6 +39,10 @@ export interface AppDeps {
   pool?: pg.Pool;
   /** Clock for token expiry, invite expiry, refresh cap and rate-limit windows. Default: real time. */
   now?: () => Date;
+  /** Test hooks for the coach chain: scripts for `fake` providers and a stubbed fetch (no live model in tests). */
+  coach?: Pick<BuildChainDeps, 'fakeScripts' | 'fetch'> & { exposeChain?: ChainSink };
+  /** Send app logs here instead of stdout (tests capture pino output to check for secrets). */
+  logStream?: { write(msg: string): void };
 }
 
 export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {}): Promise<FastifyInstance> {
@@ -49,6 +56,7 @@ export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {
     },
     logger: {
       level: config.LOG_LEVEL,
+      ...(deps.logStream ? { stream: deps.logStream } : {}),
       redact: {
         paths: [
           'req.headers.authorization',
@@ -69,6 +77,13 @@ export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {
   app.decorate('db', db);
   app.decorate('now', now);
   if (ownPool) app.addHook('onClose', async () => db.end());
+
+  // One provider chain per app, private to modules/coach (ST-05): routes use app.coachCall(userId, use, fn).
+  installCoach(app, config.coach, {
+    fakeScripts: deps.coach?.fakeScripts,
+    fetch: deps.coach?.fetch,
+    exposeChain: deps.coach?.exposeChain,
+  });
 
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
@@ -145,6 +160,7 @@ export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {
   await app.register(profileRoutes, { prefix: '/api' });
   await app.register(safetyRoutes, { prefix: '/api' });
   await app.register(exerciseRoutes, { prefix: '/api' });
+  await app.register(coachStatusRoutes, { prefix: '/api' });
 
   return app;
 }

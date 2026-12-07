@@ -183,6 +183,7 @@ export const EXERCISES: ExerciseDefinition[] = [
     name: 'Forward lunge (alternating)',
     view: 'side',
     mode: 'reps',
+    alternating: true,
     primaryAngle: { joints: ['hip', 'knee', 'ankle'], down: 100, up: 160 },
     requiredLandmarks: [...lowerBody, 'left_foot_index', 'right_foot_index'],
     anchor: 'hip',
@@ -222,6 +223,7 @@ export const EXERCISES: ExerciseDefinition[] = [
     name: 'Glute bridge',
     view: 'side',
     mode: 'reps',
+    startsAt: 'bottom',
     primaryAngle: { joints: ['shoulder', 'hip', 'knee'], down: 130, up: 165 },
     requiredLandmarks: [
       'left_shoulder',

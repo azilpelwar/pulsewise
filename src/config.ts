@@ -31,6 +31,12 @@ const coachSchema = z.object({
   COACH_DAILY_TOKEN_CAP: z.coerce.number().int().min(1).default(500000),
   COACH_USER_HOURLY_LIMIT: z.coerce.number().int().min(1).default(30),
   COACH_USER_MINUTE_LIMIT: z.coerce.number().int().min(1).default(5),
+  /**
+   * FR-45: longest wait for a free provider slot before the chain moves on (default 5000, or just under
+   * COACH_TIMEOUT_MS when that is shorter). The per-attempt timeout also runs while a call waits for its slot, so an
+   * explicit value must be below COACH_TIMEOUT_MS.
+   */
+  COACH_SLOT_WAIT_MS: z.coerce.number().int().min(0).max(60000).optional(),
 });
 
 export type CoachKind = 'openai_compatible' | 'rules' | 'fake';
@@ -60,6 +66,7 @@ export interface CoachConfig {
   dailyTokenCap: number;
   userHourlyLimit: number;
   userMinuteLimit: number;
+  slotWaitMs: number;
 }
 
 /** Names tied to a built-in kind. `template` would collide with the plan source "template" (D-7), so it is not usable. */
@@ -73,6 +80,9 @@ const LOCAL_HOST = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|host\.docker\.interna
 
 function parseCoach(env: NodeJS.ProcessEnv): CoachConfig {
   const g = coachSchema.parse(env);
+  if (g.COACH_SLOT_WAIT_MS !== undefined && g.COACH_SLOT_WAIT_MS >= g.COACH_TIMEOUT_MS)
+    throw new Error('COACH_SLOT_WAIT_MS must be less than COACH_TIMEOUT_MS');
+  const slotWaitMs = g.COACH_SLOT_WAIT_MS ?? Math.min(5000, g.COACH_TIMEOUT_MS - 1);
   const names = g.COACH_PROVIDERS.split(',')
     .map((n) => n.trim().toLowerCase())
     .filter(Boolean);
@@ -154,6 +164,7 @@ function parseCoach(env: NodeJS.ProcessEnv): CoachConfig {
     dailyTokenCap: g.COACH_DAILY_TOKEN_CAP,
     userHourlyLimit: g.COACH_USER_HOURLY_LIMIT,
     userMinuteLimit: g.COACH_USER_MINUTE_LIMIT,
+    slotWaitMs,
   };
 }
 

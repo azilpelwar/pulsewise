@@ -203,6 +203,7 @@
       "name": "Forward lunge (alternating)",
       "view": "side",
       "mode": "reps",
+      "alternating": true,
       "primaryAngle": {
         "joints": ["hip", "knee", "ankle"],
         "down": 100,
@@ -279,6 +280,7 @@
       "name": "Glute bridge",
       "view": "side",
       "mode": "reps",
+      "startsAt": "bottom",
       "primaryAngle": {
         "joints": ["shoulder", "hip", "knee"],
         "down": 130,

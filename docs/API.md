@@ -36,7 +36,7 @@ Liveness. No DB or provider call. 200 exactly `{"status":"ok"}`.
 ```
 `reachable`: last call outcome in this process (`null` before any call, D-9). `budgetRemaining`: requests left today
 (UTC) for providers with a daily cap, `0` once either the request or the token cap is reached, `null` for providers
-without a cap (local, rules, fake) (EC-12, D-18). Never URLs, tokens or keys (AC-20).
+without a cap (local, rules). `fake` (tests only) is capped like a hosted provider (EC-12, D-18). Never URLs, tokens or keys (AC-20).
 
 ### GET /api/config (D-11)
 200 `{ "appName": "Health", "registrationMode": "open" | "invite" | "closed" }`.
@@ -110,6 +110,7 @@ Request `{ "password" }`. 204, every row owned by the user deleted (cascade). Er
 ```
 Plank has `"mode": "hold"` and `"hold": { "metric": "body_line", "min": 160, "max": 195 }` instead of up/down.
 `anchor` is `"hip" | "wrist" | "ankle"` (the ghost joint pinned to the user). A keyframe is `{ torsoLean?, hip?, knee?, shoulder?, elbow? }` in degrees (forward-kinematics angles; push-up, plank and bridge torso ≈ 90). `requiredLandmarks` are MediaPipe names (all 33 are valid); left/right entries mean "at least one full side visible".
+Optional flags read by the web counter: `"alternating": true` (lunge only: each rep belongs to the leg in front, counted per side) and `"startsAt": "top" | "bottom"` (glute bridge `"bottom"`: the first rep may start at the bottom; absent on the others = `"top"`). Push-up also has `variants.knees` `{ bodyLineJoints, requiredLandmarks }` (knees-down, D-19).
 The `all`-exercise `jerky_movement` rule (`primary_angle_velocity > 250`, `stop`) is included in every exercise's rules.
 
 ---
@@ -166,6 +167,7 @@ Limits: `setNumber` 1–5; exactly one of `targetReps` 3–20 / `targetSeconds` 
 `repsDone`, `partialReps`, `repsLeft`, `repsRight` 0–200; `holdSeconds` 0–600; `avgRepMs` 0–60000; angles 0–360;
 `reps` ≤ 200 items, each `rules` ≤ 12 known rule ids of that exercise; `topFormIssue` a rule id of that exercise or
 null; `rpe` int 1–10; body ≤ 50 KB (413 `PAYLOAD_TOO_LARGE` above).
+The web client builds this body with `toSetLogBody(summary, { setNumber, target…, rpe, pain })` (`web/src/vision/core/setSummary.ts`): `holdSeconds` is 0 for reps exercises, `avgRepMs` 0 when the set has no reps, `reps` items carry only `durationMs`, `minAngle`, `maxAngle`, `rules` (no `side`).
 201 SetLog = request fields + `{ "id", "sessionId", "createdAt", "recommendation": null }`.
 Errors: 400 · 404 · 409 `SET_EXISTS` (same session, exercise, set number) · 422 `SESSION_COMPLETED` · 401.
 
@@ -204,9 +206,9 @@ Request `{ "sessionId": uuid }`. 200 `{ "bullets": [3–5 strings ≤ 160 chars]
 (a repeat call regenerates and replaces it). Errors: 422 `NO_SETS`, 404, 429, 401.
 
 ### GET /api/coach/status (D-11, FR-47)
-200 `{ "runsOn": "local" | "hosted" | "rules", "label": "Built-in rules" | "Local model" | "Hosted model (<label>)",
+User (401 without a token). Never counts toward the coach limits. 200 `{ "runsOn": "local" | "hosted" | "rules", "label": "Built-in rules" | "Local model" | "Hosted model (<label>)",
 "sendsDataToProvider": boolean }`. `runsOn`: first provider in the chain whose last call did not fail (`reachable`
-`null` = unknown counts as reachable). `sendsDataToProvider`: true whenever any hosted provider is configured in
+`null` = unknown counts as reachable) and still has budget today. `sendsDataToProvider`: true whenever any hosted provider is configured in
 `COACH_PROVIDERS`, reachable or not (FR-2 disclosure). Both are extensions to the spec (D-11).
 
 ---

@@ -169,3 +169,274 @@ export function greyFrame(level: number, pixels = 16): Uint8ClampedArray {
   for (let i = 0; i < pixels; i++) buf.set([level, level, level, 255], i * 4);
   return buf;
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Exercise poses and rep timelines (ST-10). Side view, image-right is the facing / head side. Angles in degrees.
+// Headings are measured from straight up, positive toward image-right (clockwise on screen).
+// ---------------------------------------------------------------------------------------------------------------
+
+interface P {
+  x: number;
+  y: number;
+}
+const rad = (d: number) => (d * Math.PI) / 180;
+const heading = (deg: number): P => ({ x: Math.sin(rad(deg)), y: -Math.cos(rad(deg)) });
+const add = (p: P, dir: P, len: number): P => ({ x: p.x + dir.x * len, y: p.y + dir.y * len });
+/** Rotation that looks clockwise on screen for positive angles (y is down). */
+const rot = (v: P, deg: number): P => {
+  const c = Math.cos(rad(deg));
+  const s = Math.sin(rad(deg));
+  return { x: v.x * c - v.y * s, y: v.x * s + v.y * c };
+};
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+/** Segment lengths of the synthetic body, in frame heights. */
+export const BODY = {
+  torso: 0.21,
+  thigh: 0.16,
+  shin: 0.154,
+  neck: 0.12,
+  upperArm: 0.12,
+  forearm: 0.11,
+  toe: 0.056,
+};
+
+interface Leg {
+  knee: P;
+  ankle: P;
+  heel: P;
+  toe: P;
+}
+interface Upper {
+  ear: P;
+  shoulder: P;
+  elbow: P;
+  wrist: P;
+  hip: P;
+}
+
+function leg(knee: P, ankle: P, toeLen: number = BODY.toe): Leg {
+  return {
+    knee,
+    ankle,
+    heel: { x: ankle.x - 0.014, y: ankle.y + 0.014 },
+    toe: { x: ankle.x + toeLen, y: ankle.y + 0.02 },
+  };
+}
+
+function assemble(u: Upper, left: Leg, right: Leg): Pose {
+  const pts: Record<number, readonly [number, number]> = {};
+  const put = (i: number, p: P) => {
+    pts[i] = [p.x, p.y];
+  };
+  put(LM.nose, { x: u.ear.x + 0.01, y: u.ear.y + 0.01 });
+  for (const [l, r, p] of [
+    [LM.leftEar, LM.rightEar, u.ear],
+    [LM.leftShoulder, LM.rightShoulder, u.shoulder],
+    [LM.leftElbow, LM.rightElbow, u.elbow],
+    [LM.leftWrist, LM.rightWrist, u.wrist],
+    [LM.leftHip, LM.rightHip, u.hip],
+  ] as const) {
+    put(l, p);
+    put(r, p);
+  }
+  put(LM.leftKnee, left.knee);
+  put(LM.rightKnee, right.knee);
+  put(LM.leftAnkle, left.ankle);
+  put(LM.rightAnkle, right.ankle);
+  put(LM.leftHeel, left.heel);
+  put(LM.rightHeel, right.heel);
+  put(LM.leftFootIndex, left.toe);
+  put(LM.rightFootIndex, right.toe);
+  return poseFromPoints(pts);
+}
+
+function hanging(shoulder: P): { elbow: P; wrist: P } {
+  const elbow = add(shoulder, { x: 0, y: 1 }, BODY.upperArm);
+  return { elbow, wrist: add(elbow, { x: 0, y: 1 }, BODY.forearm) };
+}
+
+export interface SquatOptions {
+  /** Knee angle (hip-knee-ankle). */
+  knee: number;
+  /** Torso lean from vertical. Default follows the squat keyframes (5 standing -> 40 at the bottom). */
+  torso?: number;
+  /** Shoulder-hip-knee angle. Default follows the keyframes (175 -> 80). */
+  hip?: number;
+  /** Heels raised by this much, in frame heights. */
+  heelLift?: number;
+}
+
+/** Side-view squat: ankle planted, knee/hip/torso follow `knee` along the catalogue's keyframes. */
+export function squatPose(o: SquatOptions): Pose {
+  const u = clamp((175 - o.knee) / 85, 0, 1.2);
+  const T = o.torso ?? 5 + 35 * u;
+  const h = o.hip ?? 175 - 95 * u;
+  const ankle = { x: 0.45, y: 0.88 };
+  const knee = add(ankle, heading(T + h - o.knee), BODY.shin);
+  const hip = add(knee, heading(T + h + 180), BODY.thigh);
+  const shoulder = add(hip, heading(T), BODY.torso);
+  const ear = add(shoulder, heading(T), BODY.neck);
+  const l = leg(knee, ankle);
+  if (o.heelLift) l.heel = { x: l.heel.x, y: l.heel.y - o.heelLift };
+  return assemble({ ear, shoulder, hip, ...hanging(shoulder) }, l, l);
+}
+
+export interface LungeOptions {
+  /** 0 standing, 1 bottom (front knee 90). */
+  depth: number;
+  /** Which leg is in front. Default left. */
+  front?: 'left' | 'right';
+  /** Torso lean from vertical. Default 10. */
+  torso?: number;
+  /** Override the front knee angle. */
+  frontKnee?: number;
+  /** Front foot length (hip-to-toe direction), in frame heights. */
+  toeLength?: number;
+}
+
+/** Side-view forward lunge, toes toward image-right; the hip stays put, the front leg steps forward. */
+export function lungePose(o: LungeOptions): Pose {
+  const d = clamp(o.depth, 0, 1);
+  const hip = { x: 0.45, y: 0.45 };
+  const T = o.torso ?? 10;
+  const mk = (alpha: number, k: number, toe?: number): Leg => {
+    const knee = add(hip, heading(alpha), BODY.thigh);
+    return leg(knee, add(knee, heading(alpha + 180 - k), BODY.shin), toe);
+  };
+  const front = mk(180 - 80 * d, o.frontKnee ?? 175 - 85 * d, o.toeLength);
+  const rear = mk(180 + 30 * d, 175 - 85 * d);
+  const shoulder = add(hip, heading(T), BODY.torso);
+  const ear = add(shoulder, heading(T), BODY.neck);
+  const upper = { ear, shoulder, hip, ...hanging(shoulder) };
+  return (o.front ?? 'left') === 'left' ? assemble(upper, front, rear) : assemble(upper, rear, front);
+}
+
+export interface PushupOptions {
+  /** Elbow angle (shoulder-elbow-wrist). */
+  elbow: number;
+  /** Signed body line at the hip: 180 straight, < 180 sagging, > 180 piking. Default 180. */
+  bodyLine?: number;
+  /** Ear this far below the shoulder (frame heights); default: ear above the shoulder like a neutral head. */
+  headDrop?: number;
+}
+
+/** Side-view prone body, head toward image-right, hands on the floor. Also used for the plank (any elbow). */
+export function pushupPose(o: PushupOptions): Pose {
+  const floorY = 0.78;
+  const wrist = { x: 0.65, y: floorY };
+  const elbow = add(wrist, { x: 0, y: -1 }, BODY.forearm);
+  const shoulder = add(elbow, heading(180 - o.elbow), BODY.upperArm);
+  const reach = BODY.torso + BODY.thigh + BODY.shin;
+  const incline = Math.asin(clamp((floorY - shoulder.y) / reach, -0.5, 0.5));
+  const dir = { x: -Math.cos(incline), y: Math.sin(incline) };
+  const hip = add(shoulder, dir, BODY.torso);
+  const legDir = rot(dir, 180 - (o.bodyLine ?? 180));
+  const ankle = add(hip, legDir, BODY.thigh + BODY.shin);
+  const knee = add(hip, legDir, BODY.thigh);
+  const ear = add(shoulder, { x: -dir.x, y: -dir.y }, BODY.neck);
+  if (o.headDrop !== undefined) ear.y = shoulder.y + o.headDrop;
+  const l = leg(knee, ankle);
+  return assemble({ ear, shoulder, elbow, wrist, hip }, l, l);
+}
+
+/** Plank: same prone body with forearms down; only the body line matters. */
+export function plankPose(bodyLine = 180): Pose {
+  return pushupPose({ elbow: 90, bodyLine });
+}
+
+/** Side-view glute bridge, head toward image-right. `hip` is the signed shoulder-hip-knee angle (180 straight). */
+export function bridgePose(o: { hip: number }): Pose {
+  const shoulder = { x: 0.8, y: 0.8 };
+  const rho = clamp(((o.hip - 120) * 10) / 60, 0, 12);
+  const u = { x: -Math.cos(rad(rho)), y: -Math.sin(rad(rho)) };
+  const hip = add(shoulder, u, BODY.torso);
+  const w = rot(u, 180 - o.hip);
+  const knee = add(hip, w, BODY.thigh);
+  const ankle = add(knee, rot(w, -90), BODY.shin);
+  const ear = { x: shoulder.x + BODY.neck, y: shoulder.y - 0.02 };
+  const elbow = { x: shoulder.x - 0.05, y: shoulder.y + 0.01 };
+  const wrist = { x: shoulder.x - 0.15, y: shoulder.y + 0.01 };
+  const l = leg(knee, ankle);
+  return assemble({ ear, shoulder, hip, elbow, wrist }, l, l);
+}
+
+// ---- timelines ----
+
+export type Step = { ramp: number; to: number } | { hold: number };
+export interface TimedValue {
+  tMs: number;
+  value: number;
+}
+
+const smooth = (u: number) => u * u * (3 - 2 * u);
+
+/** A value over time: starts at `start`, then ramps (smoothstep) or holds; sampled at `fps` (25 = exact 40 ms). */
+export function profile(
+  start: number,
+  steps: Step[],
+  opts: { fps?: number; startMs?: number } = {},
+): TimedValue[] {
+  const dt = 1000 / (opts.fps ?? 25);
+  const t0 = opts.startMs ?? 0;
+  const segs: { t0: number; t1: number; from: number; to: number }[] = [];
+  let t = 0;
+  let v = start;
+  for (const s of steps) {
+    const len = 'ramp' in s ? s.ramp : s.hold;
+    const to = 'ramp' in s ? s.to : v;
+    segs.push({ t0: t, t1: t + len, from: v, to });
+    t += len;
+    v = to;
+  }
+  const out: TimedValue[] = [];
+  for (let k = 0; k * dt <= t + 1e-6; k++) {
+    const tt = k * dt;
+    const seg = segs.find((x) => tt <= x.t1 + 1e-6) ?? segs[segs.length - 1]!;
+    const u = seg.t1 === seg.t0 ? 1 : clamp((tt - seg.t0) / (seg.t1 - seg.t0), 0, 1);
+    out.push({ tMs: Math.round(t0 + tt), value: seg.from + (seg.to - seg.from) * smooth(u) });
+  }
+  return out;
+}
+
+export interface CycleOptions {
+  /** Ramp time per direction, ms. Default 1200. */
+  ramp?: number;
+  /** Dwell at the top between reps, ms. Default 700. */
+  top?: number;
+  /** Dwell at the bottom, ms. Default 300. */
+  bottom?: number;
+}
+
+/** Steps for `n` full reps top -> bottom -> top, starting after a 1 s settle at the top. */
+export function repSteps(n: number, topValue: number, bottomValue: number, o: CycleOptions = {}): Step[] {
+  const steps: Step[] = [{ hold: 1000 }];
+  for (let i = 0; i < n; i++) {
+    steps.push({ ramp: o.ramp ?? 1200, to: bottomValue }, { hold: o.bottom ?? 300 });
+    steps.push({ ramp: o.ramp ?? 1200, to: topValue }, { hold: o.top ?? 700 });
+  }
+  return steps;
+}
+
+export interface Frame {
+  tMs: number;
+  pose: Pose | null;
+  /** Counting must pause on this frame (tracking lost, second person). */
+  paused?: boolean;
+}
+
+/** One frame per timeline sample, the pose built from the value. */
+export function framesFrom(series: TimedValue[], make: (value: number, tMs: number) => Pose | null): Frame[] {
+  return series.map((s) => ({ tMs: s.tMs, pose: make(s.value, s.tMs) }));
+}
+
+/** Shift a frame list so it starts `gapMs` after `prev` ends. */
+export function after(prev: Frame[], next: Frame[], gapMs = 40): Frame[] {
+  const base = (prev[prev.length - 1]?.tMs ?? 0) + gapMs - (next[0]?.tMs ?? 0);
+  return next.map((f) => ({ ...f, tMs: f.tMs + base }));
+}
+
+/** Mark the frames with `fromMs <= tMs < toMs` as paused. */
+export function pausedBetween(frames: readonly Frame[], fromMs: number, toMs: number): Frame[] {
+  return frames.map((f) => (f.tMs >= fromMs && f.tMs < toMs ? { ...f, paused: true } : f));
+}

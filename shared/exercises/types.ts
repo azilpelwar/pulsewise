@@ -141,6 +141,10 @@ export interface ExerciseDefinition {
   /** 2-3 key form points. */
   formPoints: string[];
   rules: FormRule[];
+  /** Alternating legs (lunge): each rep belongs to the leg in front, counted per side (EC-4). */
+  alternating?: true;
+  /** Where a set begins. `bottom` (glute bridge) lets the first rep start at the bottom; default `top`. */
+  startsAt?: 'top' | 'bottom';
   /** Only on pushup (D-19). */
   variants?: { knees: PushupKneesVariant };
 }

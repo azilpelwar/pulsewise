@@ -9,8 +9,8 @@
 | S05 | exercises | slice | exercises | w2 | done | ST-03 |
 | S06 | coach-providers | slice | coach-providers | w2 | done | ST-04 |
 | S07 | vision-core-signal | slice | vision-core-signal | w2 | done | ST-09 |
-| S08 | coach-limits | slice | coach-limits | w3 | todo | ST-05 |
-| S09 | vision-core-counting | slice | vision-core-counting | w3 | todo | ST-10 |
+| S08 | coach-limits | slice | coach-limits | w3 | done | ST-05 |
+| S09 | vision-core-counting | slice | vision-core-counting | w3 | done | ST-10 |
 | S10 | plans | slice | plans | w4 | todo | ST-06 |
 | S11 | sessions | slice | sessions | w5 | todo | ST-07 |
 | S12 | coach-next-set-summary | slice | coach-next-set-summary | w6 | todo | ST-08 |

@@ -1,5 +1,5 @@
 # ST-05 · coach-limits · slice
-Status: todo
+Status: done
 Spec ids: FR-36, FR-44, FR-45, FR-46, FR-47, API-16, API-17, DM-8, DM-9, NFR-11, NFR-13, AB-1, AC-12, AC-20, EC-12
 Goal: As the operator I bound coach cost with per-user limits, daily caps and concurrency slots, and can see provider health without secrets.
 Depends on: ST-04
