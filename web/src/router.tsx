@@ -1,25 +1,47 @@
 import { createBrowserRouter } from 'react-router-dom';
 import Layout from '@/components/Layout';
 import { ErrorPage } from '@/components/ui';
+import AuthRoot from '@/components/AuthRoot';
+import RequireAuth from '@/components/RequireAuth';
 import Home from '@/pages/Home';
+import NotFound from '@/pages/NotFound';
+import Login from '@/pages/Login';
+import Register from '@/pages/Register';
 import Placeholder, { NarrowPlaceholder, WorkoutPlaceholder } from '@/pages/Placeholder';
 
-// One route per screen in docs/SCREENS.md. Only Home is real so far.
+// One route per screen in docs/SCREENS.md. Login, Register and Home are real so far.
 export const routes = [
-  { path: '/login', element: <NarrowPlaceholder title="Sign in" />, errorElement: <ErrorPage /> },
-  { path: '/register', element: <NarrowPlaceholder title="Create account" />, errorElement: <ErrorPage /> },
-  { path: '/onboarding', element: <NarrowPlaceholder title="Onboarding" />, errorElement: <ErrorPage /> },
-  { path: '/workout/:sessionId', element: <WorkoutPlaceholder />, errorElement: <ErrorPage /> },
   {
-    element: <Layout />,
+    element: <AuthRoot />,
     errorElement: <ErrorPage />,
     children: [
-      { path: '/', element: <Home /> },
-      { path: '/plan', element: <Placeholder title="Plan" /> },
-      { path: '/sessions/:sessionId', element: <Placeholder title="Session summary" /> },
-      { path: '/history', element: <Placeholder title="History" /> },
-      { path: '/settings', element: <Placeholder title="Settings" /> },
-      { path: '*', element: <Placeholder title="Page not found" /> },
+      { path: '/login', element: <Login />, errorElement: <ErrorPage /> },
+      { path: '/register', element: <Register />, errorElement: <ErrorPage /> },
+      // Unknown URLs: a not-found view for everyone, signed in or not (SCREENS.md).
+      { path: '*', element: <NotFound /> },
+      {
+        // Everything below needs a signed-in user (UI-1: signed-out visitors are sent to /login).
+        element: <RequireAuth />,
+        children: [
+          {
+            path: '/onboarding',
+            element: <NarrowPlaceholder title="Onboarding" />,
+            errorElement: <ErrorPage />,
+          },
+          { path: '/workout/:sessionId', element: <WorkoutPlaceholder />, errorElement: <ErrorPage /> },
+          {
+            element: <Layout />,
+            errorElement: <ErrorPage />,
+            children: [
+              { path: '/', element: <Home /> },
+              { path: '/plan', element: <Placeholder title="Plan" /> },
+              { path: '/sessions/:sessionId', element: <Placeholder title="Session summary" /> },
+              { path: '/history', element: <Placeholder title="History" /> },
+              { path: '/settings', element: <Placeholder title="Settings" /> },
+            ],
+          },
+        ],
+      },
     ],
   },
 ];

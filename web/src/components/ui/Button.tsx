@@ -9,7 +9,7 @@ const base =
 
 const variants: Record<Variant, string> = {
   // One primary per screen: the main action.
-  primary: 'bg-ds-accent text-white hover:opacity-90',
+  primary: 'bg-ds-accent text-white hover:brightness-90',
   secondary: 'border border-ds-border bg-transparent text-ds-text hover:border-ds-border-strong hover:bg-ds-canvas',
   ghost: 'text-ds-muted hover:bg-ds-canvas hover:text-ds-text',
   // Destructive actions are outlined, not a red slab.

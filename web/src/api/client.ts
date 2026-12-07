@@ -1,4 +1,13 @@
-import type { ApiErrorBody, Healthz } from './types';
+import type {
+  ApiErrorBody,
+  AppConfig,
+  AuthResponse,
+  Healthz,
+  LoginRequest,
+  Profile,
+  RefreshResponse,
+  RegisterRequest,
+} from './types';
 
 /** An API failure with the server's error code and message (never a raw stack or SQL). */
 export class ApiError extends Error {
@@ -20,13 +29,21 @@ export function setAuthToken(token: string | null): void {
   authToken = token;
 }
 
+let onUnauthenticated: (() => void) | null = null;
+/** Registers the one callback that runs when a call with a token answers 401 UNAUTHENTICATED (D-22). */
+export function setUnauthenticatedHandler(handler: (() => void) | null): void {
+  onUnauthenticated = handler;
+}
+
 /** The only place in the app that calls fetch. */
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set('accept', 'application/json');
   if (init.body !== undefined && !headers.has('content-type'))
     headers.set('content-type', 'application/json');
-  if (authToken) headers.set('authorization', `Bearer ${authToken}`);
+  // The token this call is sent with: a late 401 must not end a newer session.
+  const sentToken = authToken;
+  if (sentToken) headers.set('authorization', `Bearer ${sentToken}`);
 
   let res: Response;
   try {
@@ -44,6 +61,9 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   }
   if (!res.ok) {
     const err = (body as ApiErrorBody | null)?.error;
+    // D-22: only UNAUTHENTICATED ends the session (INVALID_CREDENTIALS from login or DELETE /me does not).
+    if (res.status === 401 && err?.code === 'UNAUTHENTICATED' && sentToken && sentToken === authToken)
+      onUnauthenticated?.();
     throw new ApiError(
       res.status,
       err?.code ?? 'INTERNAL',
@@ -56,4 +76,11 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
 
 export const api = {
   healthz: () => request<Healthz>('/healthz'),
+  config: () => request<AppConfig>('/config'),
+  login: (body: LoginRequest) =>
+    request<AuthResponse>('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  register: (body: RegisterRequest) =>
+    request<AuthResponse>('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+  refresh: () => request<RefreshResponse>('/auth/refresh', { method: 'POST' }),
+  getProfile: () => request<Profile>('/me/profile'),
 };

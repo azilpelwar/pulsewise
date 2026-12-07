@@ -1,5 +1,5 @@
 # ST-12 · auth-screens · screen
-Status: todo
+Status: done
 Spec ids: UI-1, FR-37, AC-18
 Goal: As a visitor I can sign in or register (with an invite code when required).
 Depends on: ST-01

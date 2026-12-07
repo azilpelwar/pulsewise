@@ -10,7 +10,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import type pg from 'pg';
-import { config as defaultConfig, type Config } from './config.js';
+import { config as defaultConfig, secureOriginOf, type Config } from './config.js';
 import { createPool } from './db/pool.js';
 import { AppError, retryAfterOf } from './lib/errors.js';
 import { authRoutes } from './modules/auth/routes.js';
@@ -21,6 +21,7 @@ import { coachStatusRoutes } from './modules/coach/status.js';
 import { profileRoutes } from './modules/profile/routes.js';
 import { safetyRoutes } from './modules/safety/routes.js';
 import { exerciseRoutes } from './modules/exercises/routes.js';
+import { planRoutes } from './modules/plans/routes.js';
 import { registerAuth } from './plugins/auth.js';
 import { configRoutes } from './routes/config.js';
 import { healthRoutes } from './routes/health.js';
@@ -88,7 +89,19 @@ export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
-  await app.register(helmet);
+  // HTTPS only off localhost (FR-42, D-33): HSTS and the redirect apply when PUBLIC_ORIGIN is a non-local https origin.
+  const httpsOrigin = secureOriginOf(config.PUBLIC_ORIGIN);
+  await app.register(helmet, {
+    hsts: httpsOrigin ? { maxAge: 31536000, includeSubDomains: true } : false,
+  });
+  if (httpsOrigin && config.TRUST_PROXY_HOPS > 0) {
+    // Only a request the trusted proxy marked as plain http (X-Forwarded-Proto) is redirected. Direct calls without
+    // the header (container healthcheck) and untrusted callers are never redirected. Target = PUBLIC_ORIGIN, not Host.
+    app.addHook('onRequest', async (req, reply) => {
+      if (req.headers['x-forwarded-proto'] && req.protocol === 'http')
+        return reply.code(308).header('location', `${httpsOrigin}${req.url}`).send();
+    });
+  }
   await app.register(cors, { origin: [config.PUBLIC_ORIGIN] });
   await app.register(rateLimit, { max: config.RATE_LIMIT_MAX, timeWindow: '1 minute' });
 
@@ -161,6 +174,7 @@ export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {
   await app.register(safetyRoutes, { prefix: '/api' });
   await app.register(exerciseRoutes, { prefix: '/api' });
   await app.register(coachStatusRoutes, { prefix: '/api' });
+  await app.register(planRoutes, { prefix: '/api' });
 
   return app;
 }

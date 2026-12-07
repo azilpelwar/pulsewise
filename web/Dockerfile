@@ -11,7 +11,10 @@ COPY web ./web
 RUN npm --prefix web run build
 
 FROM nginx:alpine
-COPY web/nginx.conf /etc/nginx/conf.d/default.conf
+# The nginx image renders /etc/nginx/templates/*.template with envsubst at start (only variables set in the
+# environment are replaced, so nginx's own $host etc. are untouched). PUBLIC_ORIGIN is the redirect target.
+ENV PUBLIC_ORIGIN=http://localhost:8080
+COPY web/nginx.conf /etc/nginx/templates/default.conf.template
 COPY web/security-headers.conf /etc/nginx/security-headers.conf
 COPY --from=build /repo/web/dist /usr/share/nginx/html
 EXPOSE 80

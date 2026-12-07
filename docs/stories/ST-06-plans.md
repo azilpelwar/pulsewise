@@ -1,5 +1,5 @@
 # ST-06 · plans · slice
-Status: todo
+Status: done
 Spec ids: FR-27, FR-28, API-7, API-8, DM-4, EC-10
 Goal: As a user I can generate a 4-week plan from my profile and see the active one.
 Depends on: ST-02, ST-04, ST-05

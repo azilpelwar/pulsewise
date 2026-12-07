@@ -30,7 +30,14 @@ export default defineConfig({
       command: 'npm run dev',
       cwd: '..',
       url: `http://localhost:${API_PORT}/api/healthz`,
-      env: { PORT: String(API_PORT), DATABASE_URL, LOG_LEVEL: 'warn' },
+      env: {
+        PORT: String(API_PORT),
+        DATABASE_URL,
+        LOG_LEVEL: 'warn',
+        // Specs register many users from one IP; the production limits (AB-3, AB-4) are covered by API tests.
+        REGISTER_LIMIT_PER_HOUR: '10000',
+        LOGIN_LIMIT_PER_15MIN: '10000',
+      },
       reuseExistingServer: false,
       timeout: 60_000,
     },

@@ -1,0 +1,28 @@
+# Project-specific targets (not a harness file). Included by the Makefile.
+.PHONY: smoke cloud-config invite-prod
+
+# Post-deploy check the owner runs (AC-15): the harness smoke script, then Permissions-Policy and the NFR-8 CSP values.
+#   make smoke                         (https://health.zilpelwar.com)
+#   make smoke URL=https://other.example
+URL ?= https://health.zilpelwar.com
+# Harness bug (not ours to edit, scripts/ is harness-owned): scripts/smoke.sh builds its "API reachable through /api"
+# check as "$base/api$HEALTH_PATH". Here HEALTH_PATH is already /api/healthz, so it asks /api/api/healthz and always
+# fails on a correct deployment. The script's first check already requests $base/api/healthz (the same API route
+# through the proxy), so CAP_API=no skips only the broken duplicate and loses no coverage.
+smoke:         ## post-deploy smoke check against URL (default: the production domain)
+	CAP_API=no ./scripts/smoke.sh $(URL)
+	@headers="$$(curl -sSI --max-time 15 "$(URL)/" | tr -d '\r')"; fail=0; \
+	pp="$$(printf '%s\n' "$$headers" | grep -i '^permissions-policy:')"; \
+	csp="$$(printf '%s\n' "$$headers" | grep -i '^content-security-policy:')"; \
+	case "$$pp" in *"camera=(self)"*"microphone=(self)"*) echo "  ✓ Permissions-Policy camera=(self), microphone=(self)";; *) echo "  ✗ Permissions-Policy missing or wrong: $$pp"; fail=1;; esac; \
+	for d in "script-src 'self' 'wasm-unsafe-eval'" "worker-src 'self' blob:" "connect-src 'self'" "media-src 'self' blob:"; do \
+	  case "$$csp" in *"$$d"*) echo "  ✓ CSP $$d";; *) echo "  ✗ CSP lacks $$d"; fail=1;; esac; \
+	done; \
+	[ $$fail -eq 0 ] && echo "✅ NFR-8 headers match" || { echo "❌ NFR-8 header check failed"; exit 1; }
+
+cloud-config:  ## validate docker-compose.cloud.yml with placeholder values (no build, no deploy)
+	DATABASE_URL=postgres://u:p@host:5432/db JWT_SECRET=0123456789abcdef0123456789abcdefXYZ PUBLIC_ORIGIN=https://health.zilpelwar.com docker compose -f docker-compose.cloud.yml config -q && echo "cloud compose file is valid"
+
+COMPOSE_FILE ?= docker-compose.cloud.yml
+invite-prod:   ## create an invite code in the running production container (USES=1 DAYS=14)
+	docker compose -f $(COMPOSE_FILE) exec app node dist/scripts-app/invite-create.js --uses $(or $(USES),1) --days $(or $(DAYS),14)

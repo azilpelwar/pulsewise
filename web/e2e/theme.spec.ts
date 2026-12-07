@@ -1,4 +1,5 @@
 // @covers Home, theme
+import { signIn } from './helpers/auth';
 import { expectNoSeriousAxeViolations } from './helpers/axe';
 import { expect, test } from '@playwright/test';
 
@@ -10,6 +11,7 @@ test.describe('theme follows the system', () => {
   test('dark system loads dark', async ({ browser }) => {
     const ctx = await browser.newContext({ colorScheme: 'dark' });
     const page = await ctx.newPage();
+    await signIn(page);
     await page.goto('/');
     await expect(html(page)).toHaveAttribute('data-theme', 'dark');
     await ctx.close();
@@ -19,6 +21,7 @@ test.describe('theme follows the system', () => {
     test(`${scheme} system loads light`, async ({ browser }) => {
       const ctx = await browser.newContext({ colorScheme: scheme });
       const page = await ctx.newPage();
+      await signIn(page);
       await page.goto('/');
       await expect(html(page)).toHaveAttribute('data-theme', 'light');
       await ctx.close();
@@ -28,6 +31,7 @@ test.describe('theme follows the system', () => {
   test('switching the system scheme while open re-themes the page', async ({ browser }) => {
     const ctx = await browser.newContext({ colorScheme: 'light' });
     const page = await ctx.newPage();
+    await signIn(page);
     await page.goto('/');
     await expect(html(page)).toHaveAttribute('data-theme', 'light');
     await page.emulateMedia({ colorScheme: 'dark' });
@@ -42,6 +46,7 @@ test.describe('theme toggle', () => {
   test('toggles, survives a reload, and returns to following the system', async ({ browser }) => {
     const ctx = await browser.newContext({ colorScheme: 'light' });
     const page = await ctx.newPage();
+    await signIn(page);
     await page.goto('/');
     await toggle(page).click();
     await expect(html(page)).toHaveAttribute('data-theme', 'dark');
@@ -60,6 +65,7 @@ test.describe('theme toggle', () => {
     test(`axe passes in the ${scheme} theme`, async ({ browser }) => {
       const ctx = await browser.newContext({ colorScheme: scheme });
       const page = await ctx.newPage();
+      await signIn(page);
       await page.goto('/');
       await expect(page.getByText('ok', { exact: true })).toBeVisible();
       await expectNoSeriousAxeViolations(page);

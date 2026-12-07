@@ -73,3 +73,11 @@ Options: fix all · fix high only
 Why: harness/rules/auto-mode.md "Fix every high and medium finding".
 Reversible: yes
 Confidence: high
+
+## D-10 · S10, S13, S15 · review of plans, deployment and auth screens
+Question a human would have answered: Accept the reviewers' findings?
+Decision: Fixed the high (public demo profile could run with the committed signing key) and every medium (nginx open redirect via Host, aborted plan requests replacing the active plan, smoke test that only grepped the script, cloud app port published, not-found route, stale-token logout) plus the lows. Logged as D-33 and D-34. Reported the harness smoke.sh path bug instead of editing scripts/.
+Options: fix all · fix high only
+Why: harness/rules/auto-mode.md "Fix every high and medium finding".
+Reversible: yes
+Confidence: high

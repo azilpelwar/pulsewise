@@ -230,3 +230,27 @@ the app port exposed must keep 0. IPv6 clients are keyed by their /64 (`ipKey`),
 - Cue pacing: stop cues interrupt and ignore the limits; rep numbers do not use the cue slot; dropped cues are not
   queued. Reps wholly inside a pause are not counted.
 - `toSetLogBody` produces the docs/API.md set-log body (holdSeconds 0 for rep sets, avgRepMs 0 with no reps).
+
+## D-33 Plans and deployment (ST-06, ST-11)
+- Plans: every plan is validated before it is stored. Week-over-week targets are repaired to ±20% per exercise and
+  session, then clamped to FR-31 bounds; structural faults (session or block counts, unknown exercise, wrong target
+  kind) fall back to the rules template (FR-28 "rejects or repairs"; card ST-06.2's "repaired into bounds" is met by
+  reject-and-template for numbers the chain already refuses). PROFILE_REQUIRED means no saved profile; safety is
+  enforced at session start. Writes lock the user row, so two concurrent requests leave exactly one active plan. A
+  request whose client disconnected stores nothing.
+- Production refuses JWT_SECRET that is unset, under 32 characters, a dev placeholder, or the committed compose
+  secret when PUBLIC_ORIGIN is a public https origin. Compose interpolates PUBLIC_ORIGIN and REGISTRATION_MODE.
+- HTTPS: the API redirects (308 to PUBLIC_ORIGIN, never the Host header) and sends HSTS only for a non-local https
+  origin, with trusted proxy hops > 0 and X-Forwarded-Proto http. nginx does the same from a PUBLIC_ORIGIN template.
+- Cloud compose: no db service, app not published at all, web on loopback for the host proxy, TRUST_PROXY_HOPS 2.
+- The invite script ships compiled: `docker compose -f docker-compose.cloud.yml exec app node dist/scripts-app/invite-create.js`.
+- `make -f Makefile.local smoke URL=…` wraps the harness smoke script with a workaround for its doubled health path
+  (`/api/api/healthz`, a harness bug reported to the owner) and adds the Permissions-Policy check.
+
+## D-34 Auth screens (ST-12)
+- The token is kept in memory and sessionStorage (`pulsewise.session`: token, signedInAt, refreshedAt). It refreshes
+  every 30 minutes and when the tab becomes visible again, until 12 h after sign-in (tracked client-side). Logout
+  happens only on UNAUTHENTICATED for the token the request was sent with (D-22), and is broadcast to other tabs.
+- Return paths after login must be same-origin app paths; signed-in users visiting /login or /register go to Today.
+- Unknown routes show a not-found view to everyone.
+- The primary button darkens on hover instead of fading, which kept white-on-accent below AA contrast.

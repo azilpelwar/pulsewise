@@ -1,9 +1,14 @@
 // @covers health, Home
 import { expect, test } from '@playwright/test';
+import { signIn } from './helpers/auth';
 import { expectNoSeriousAxeViolations } from './helpers/axe';
 import { VIEWPORTS, expectNoOverflow } from './helpers/layout';
 
 test.describe('Home', () => {
+  test.beforeEach(async ({ page }) => {
+    await signIn(page);
+  });
+
   test('loads the shell and shows ok from /api/healthz, with no serious axe violations', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();

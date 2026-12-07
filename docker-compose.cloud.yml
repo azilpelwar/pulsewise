@@ -1,0 +1,54 @@
+# Cloud profile (owner deploys, ST-11): app + web, NO database service. Postgres is managed elsewhere and reached
+# through DATABASE_URL. Same images as docker-compose.yml; only environment differs.
+#
+#   cp .env.example .env     # then set the required variables below (secrets via the host's secret store)
+#   docker compose -f docker-compose.cloud.yml up -d --build
+#
+# Only the web port is published, on loopback (the app has none): the only way in is the host's TLS proxy (Caddy, nginx, a tunnel agent) which forwards to
+# 127.0.0.1:8080 and sets X-Forwarded-For / X-Forwarded-Proto. Because that proxy sits in front of the web container's
+# nginx, TRUST_PROXY_HOPS defaults to 2 (nginx + the host proxy). Never publish these ports on 0.0.0.0 (D-26).
+services:
+  app:
+    build: .
+    # No published ports: the app is reachable only from the web container on the compose network.
+    # Optional .env: passes every variable documented in .env.example (the :? guards below still apply).
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: '3000'
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-2}
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL to your managed Postgres (postgres://user:pass@host:5432/db?sslmode=require)}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET to a random value of 32+ characters (openssl rand -base64 48)}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN, e.g. https://health.zilpelwar.com}
+      APP_NAME: ${APP_NAME:-Health}
+      REGISTRATION_MODE: ${REGISTRATION_MODE:-invite}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      BUILD_ID: ${BUILD_ID:-cloud}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      COACH_PROVIDERS: ${COACH_PROVIDERS:-rules}
+      # Optional hosted coach (names must also be listed in COACH_PROVIDERS), passed through from the environment:
+      COACH_HOSTED_KIND: ${COACH_HOSTED_KIND:-}
+      COACH_HOSTED_BASE_URL: ${COACH_HOSTED_BASE_URL:-}
+      COACH_HOSTED_MODEL: ${COACH_HOSTED_MODEL:-}
+      COACH_HOSTED_AUTH_TOKEN: ${COACH_HOSTED_AUTH_TOKEN:-}
+      COACH_HOSTED_LABEL: ${COACH_HOSTED_LABEL:-}
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/api/healthz | grep -q ok']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN, e.g. https://health.zilpelwar.com}
+    ports:
+      - '127.0.0.1:${WEB_PORT:-8080}:80'
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped

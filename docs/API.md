@@ -134,7 +134,8 @@ the built-in template (every model failed or returned invalid output twice, or o
 
 ### POST /api/coach/plan (API-8, FR-28, LLM-1)
 No body. Uses the stored profile. 201 Plan (as above), now the active plan; the previous active plan becomes
-inactive (kept). Concurrent calls leave exactly one active plan (EC-10). Errors: 422 `PROFILE_REQUIRED` (no saved
+inactive (kept). The coach answer is validated and week-over-week targets are repaired into ±20% (D-33); an
+unusable answer becomes the template plan. Concurrent calls leave exactly one active plan (EC-10). Errors: 422 `PROFILE_REQUIRED` (no saved
 profile), 429 `RATE_LIMITED` (FR-36), 401. Counts toward the per-user coach limit.
 
 ---

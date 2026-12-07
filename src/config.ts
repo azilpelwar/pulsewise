@@ -170,7 +170,34 @@ function parseCoach(env: NodeJS.ProcessEnv): CoachConfig {
 
 export type Config = z.infer<typeof schema> & { coach: CoachConfig };
 
+/** The origin (no path) when `value` is an https URL off localhost; otherwise null (FR-42, D-33). */
+export function secureOriginOf(value: string): string | null {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:') return null;
+    if (/^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/i.test(url.hostname)) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+/** D-27/D-33: production refuses the committed dev secret, anything that looks like a placeholder, and short secrets. */
+function assertProductionSecret(env: NodeJS.ProcessEnv): void {
+  if (env.NODE_ENV !== 'production') return;
+  const secret = env.JWT_SECRET ?? '';
+  if (secret.length < 32 || /dev-only|change-?me/i.test(secret))
+    // never echo the value
+    throw new Error('JWT_SECRET must be a random secret of at least 32 characters when NODE_ENV=production');
+  // The compose file's committed default is public: it may only run for a local origin, never a public https one.
+  if (/not-for-real-use|local-compose/i.test(secret) && secureOriginOf(env.PUBLIC_ORIGIN ?? ''))
+    throw new Error(
+      'JWT_SECRET is the committed docker-compose default; set a random secret for a public origin',
+    );
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  assertProductionSecret(env);
   return { ...schema.parse(env), coach: parseCoach(env) };
 }
 

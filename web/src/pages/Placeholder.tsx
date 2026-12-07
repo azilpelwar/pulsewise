@@ -20,7 +20,7 @@ export function NarrowPlaceholder({ title }: { title: string }) {
   return (
     <NarrowShell>
       <Card>
-        <h1 className="text-[28px] font-medium tracking-tight text-ds-text">{title}</h1>
+        <h1 className="text-[28px] font-medium tracking-tight text-ds-text sm:text-[30px]">{title}</h1>
         <p className="mt-2 text-sm text-ds-muted">This screen is built in a later slice.</p>
       </Card>
     </NarrowShell>

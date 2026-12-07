@@ -1,14 +1,29 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EXERCISES } from '@shared/exercises';
 import { routes } from './router';
 
 vi.mock('@/api/client', async (orig) => ({
   ...(await orig<typeof import('@/api/client')>()),
-  api: { healthz: vi.fn().mockResolvedValue({ status: 'ok' }) },
+  api: {
+    healthz: vi.fn().mockResolvedValue({ status: 'ok' }),
+    config: vi.fn().mockResolvedValue({ appName: 'Health', registrationMode: 'open' }),
+    login: vi.fn(),
+    register: vi.fn(),
+    refresh: vi.fn(),
+    getProfile: vi.fn(),
+  },
 }));
+
+function signIn() {
+  sessionStorage.setItem(
+    'pulsewise.session',
+    JSON.stringify({ token: 't', signedInAt: Date.now(), refreshedAt: Date.now() }),
+  );
+}
 
 function at(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
@@ -20,6 +35,11 @@ function at(path: string) {
 }
 
 describe('app shell and routes', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    signIn();
+  });
+
   it('shows the brand, the four nav items, the theme toggle and Log out', async () => {
     at('/plan');
     expect(await screen.findByRole('heading', { level: 1, name: 'Plan' })).toBeInTheDocument();
@@ -36,6 +56,52 @@ describe('app shell and routes', () => {
   it('shows a not-found view for unknown routes', async () => {
     at('/nope');
     expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
+  });
+
+  it('shows a not-found view to signed-out visitors without redirecting them', async () => {
+    sessionStorage.clear();
+    at('/nope');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Sign in' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
+  });
+
+  it('offers Today from the not-found view when signed in', async () => {
+    at('/nope');
+    await screen.findByRole('heading', { level: 1, name: 'Page not found' });
+    expect(screen.getAllByRole('link', { name: 'Today' }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument();
+  });
+
+  it('sends a signed-in user from /login and /register to Today', async () => {
+    for (const path of ['/login', '/register']) {
+      at(path);
+      expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument();
+      cleanup();
+    }
+  });
+
+  it('redirects signed-out visitors from protected routes to Sign in', async () => {
+    sessionStorage.clear();
+    at('/history');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+    sessionStorage.clear();
+    at('/onboarding');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('serves Login and Register to visitors', async () => {
+    sessionStorage.clear();
+    at('/register');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Create account' })).toBeInTheDocument();
+  });
+
+  it('Log out clears the session and goes to Sign in', async () => {
+    at('/plan');
+    await screen.findByRole('heading', { level: 1, name: 'Plan' });
+    await userEvent.click(screen.getAllByRole('button', { name: 'Log out' })[0]!);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+    expect(sessionStorage.getItem('pulsewise.session')).toBeNull();
   });
 
   it('resolves the @shared alias to the five-exercise catalogue', () => {

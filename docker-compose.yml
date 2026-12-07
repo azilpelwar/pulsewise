@@ -22,14 +22,18 @@ services:
       - '127.0.0.1:3000:3000'
     environment:
       PORT: '3000'
-      TRUST_PROXY_HOPS: '1'
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       DATABASE_URL: postgres://app:app@db:5432/app
-      JWT_SECRET: dev-only-change-me
+      # Local only. The image runs with NODE_ENV=production, which needs 32+ characters; override for any real use.
+      JWT_SECRET: ${JWT_SECRET:-local-compose-secret-0123456789abcdef-not-for-real-use}
       APP_NAME: Health
-      PUBLIC_ORIGIN: http://localhost:8080
-      REGISTRATION_MODE: open
+      # Local defaults, overridable. A public profile (demo tunnel) must set a real JWT_SECRET and PUBLIC_ORIGIN, and
+      # should set REGISTRATION_MODE=invite; the app refuses this file's default secret for a public https origin.
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+      REGISTRATION_MODE: ${REGISTRATION_MODE:-open}
       LOG_LEVEL: info
       BUILD_ID: dev
+      COACH_PROVIDERS: ${COACH_PROVIDERS:-rules}
     depends_on:
       db:
         condition: service_healthy
@@ -46,6 +50,9 @@ services:
       dockerfile: web/Dockerfile
     ports:
       - '8080:80'
+    environment:
+      # Target of nginx's http->https redirect (only used behind an HTTPS proxy).
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
     depends_on:
       app:
         condition: service_healthy

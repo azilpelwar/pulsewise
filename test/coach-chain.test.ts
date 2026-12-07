@@ -487,7 +487,12 @@ describe('coach config hardening', () => {
   });
 
   it('rejects the fake provider in production', () => {
-    expect(() => loadConfig({ NODE_ENV: 'production', COACH_PROVIDERS: 'fake,rules' })).toThrow(/fake/);
+    // A valid production secret, so the fake-provider check is what fails.
+    const JWT_SECRET = 'x'.repeat(48);
+    expect(() => loadConfig({ NODE_ENV: 'production', JWT_SECRET, COACH_PROVIDERS: 'fake,rules' })).toThrow(
+      /fake/,
+    );
+    expect(() => loadConfig({ NODE_ENV: 'production', JWT_SECRET, COACH_PROVIDERS: 'rules' })).not.toThrow();
     expect(() => loadConfig({ NODE_ENV: 'test', COACH_PROVIDERS: 'fake,rules' })).not.toThrow();
   });
 });

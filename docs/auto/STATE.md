@@ -11,12 +11,12 @@
 | S07 | vision-core-signal | slice | vision-core-signal | w2 | done | ST-09 |
 | S08 | coach-limits | slice | coach-limits | w3 | done | ST-05 |
 | S09 | vision-core-counting | slice | vision-core-counting | w3 | done | ST-10 |
-| S10 | plans | slice | plans | w4 | todo | ST-06 |
+| S10 | plans | slice | plans | w4 | done | ST-06 |
 | S11 | sessions | slice | sessions | w5 | todo | ST-07 |
 | S12 | coach-next-set-summary | slice | coach-next-set-summary | w6 | todo | ST-08 |
-| S13 | deployment | slice | deployment | w6 | todo | ST-11 |
+| S13 | deployment | slice | deployment | w6 | done | ST-11 |
 | S14 | redteam mid-way | redteam | | | todo | after the API slices |
-| S15 | auth screens | ui-slice | auth-screens | w7 | todo | ST-12 |
+| S15 | auth screens | ui-slice | auth-screens | w7 | done | ST-12 |
 | S16 | onboarding | ui-slice | onboarding | w7 | todo | ST-13 |
 | S17 | today | ui-slice | today | w7 | todo | ST-14 |
 | S18 | plan screen | ui-slice | plan | w7 | todo | ST-15 |
