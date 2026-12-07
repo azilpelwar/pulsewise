@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const API_PORT = Number(process.env.E2E_API_PORT ?? 3100);
 const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 5174);
+const CSP_PORT = Number(process.env.E2E_CSP_PORT ?? 5175);
 const DATABASE_URL = process.env.E2E_DATABASE_URL ?? 'postgres://app:app@localhost:55432/app_e2e';
 
 export default defineConfig({
@@ -34,6 +35,7 @@ export default defineConfig({
         PORT: String(API_PORT),
         DATABASE_URL,
         LOG_LEVEL: 'warn',
+        COACH_PROVIDERS: 'rules',
         // Specs register many users from one IP; the production limits (AB-3, AB-4) are covered by API tests.
         REGISTER_LIMIT_PER_HOUR: '10000',
         LOGIN_LIMIT_PER_15MIN: '10000',
@@ -47,6 +49,15 @@ export default defineConfig({
       env: { API_PORT: String(API_PORT) },
       reuseExistingServer: false,
       timeout: 60_000,
+    },
+    {
+      // The production build behind the production Content-Security-Policy (from security-headers.conf, added by
+      // vite.config.ts when E2E_CSP=1), to prove MediaPipe loads under it. Same API proxy as the dev server.
+      command: `npx vite build --outDir .cache/csp-dist --emptyOutDir && npx vite preview --outDir .cache/csp-dist --port ${CSP_PORT} --strictPort`,
+      url: `http://localhost:${CSP_PORT}`,
+      env: { API_PORT: String(API_PORT), E2E_CSP: '1' },
+      reuseExistingServer: false,
+      timeout: 180_000,
     },
   ],
 });

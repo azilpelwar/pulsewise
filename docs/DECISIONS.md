@@ -290,3 +290,14 @@ the app port exposed must keep 0. IPv6 clients are keyed by their /64 (`ipKey`),
 - The next week starts at plan createdAt + 7n days, shown in the browser's local time.
 - Start and Generate are guarded against double clicks; a stale plan (PLAN_NOT_ACTIVE or 404) is refetched, and
   SAFETY_NOT_ACCEPTED sends the user back to onboarding.
+
+## D-39 Plan screen and workout camera (ST-15, ST-16)
+- Plan: weeks are toggle chips (aria-pressed) opening on the current week; today is marked with a "Today" chip, not
+  colour alone; Regenerate is the primary action behind a confirm dialog and shows a toast on success.
+- The pose model (pose_landmarker_lite, versioned URL, pinned SHA-256) is fetched at build time by
+  web/scripts/copy-mediapipe.mjs, never committed; the committed manifest pins the hashed names (`--check` fails if it
+  would change). Only the non-module WASM ships. Docker web builds need network (or the optional `pose_model` secret).
+- The camera is released on every exit: unmount, route change, Stop, 60 s hidden (re-checked on return), a track
+  ending, model load failure, or 30 consecutive frame errors. GPU delegate falls back to CPU.
+- The CSP e2e runs against a production build (vite preview with the nginx CSP parsed from security-headers.conf);
+  zod's one-time `Function('')` probe at page load is the only CSP report and is harmless.

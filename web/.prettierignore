@@ -1,0 +1,12 @@
+# Mirrors ../.prettierignore for runs from web/ (prettier reads only the ignore file in its working directory).
+dist/
+coverage/
+package-lock.json
+public/mediapipe/
+.cache/
+src/components/ui/
+src/styles/tokens.css
+src/design/
+tailwind.preset.cjs
+playwright-report/
+test-results/

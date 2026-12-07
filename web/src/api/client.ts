@@ -14,6 +14,7 @@ import type {
   SafetyRequest,
   SafetyResponse,
   Session,
+  SessionDetail,
   SessionList,
   StartSessionRequest,
   RegisterRequest,
@@ -105,5 +106,6 @@ export const api = {
   generatePlan: () => request<Plan>('/coach/plan', { method: 'POST' }),
   startSession: (body: StartSessionRequest) =>
     request<Session>('/sessions', { method: 'POST', body: JSON.stringify(body) }),
+  getSession: (id: string) => request<SessionDetail>(`/sessions/${encodeURIComponent(id)}`),
   listSessions: (limit = 20, offset = 0) => request<SessionList>(`/sessions?limit=${limit}&offset=${offset}`),
 };

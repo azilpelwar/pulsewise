@@ -1,5 +1,5 @@
 # ST-15 · plan · screen
-Status: todo
+Status: done
 Spec ids: UI-4
 Goal: As a user I can read my 4-week plan and regenerate it.
 Depends on: ST-06, ST-14

@@ -97,3 +97,11 @@ Options: fix all · fix high only
 Why: harness/rules/auto-mode.md "Fix every high and medium finding".
 Reversible: yes
 Confidence: high
+
+## D-13 · S18, S20 · review of Plan screen and workout camera
+Question a human would have answered: Accept the reviewers' findings?
+Decision: Fixed the high (no-camera e2e required by AC-7) and every medium (all-request origin check, versioned model URL with timeout, camera released on model failure, CSP proof against a production build, Plan axe states and success toast, audit rows) plus the lows. Logged as D-39.
+Options: fix all · fix high only
+Why: harness/rules/auto-mode.md "Fix every high and medium finding".
+Reversible: yes
+Confidence: high

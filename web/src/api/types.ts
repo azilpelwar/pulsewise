@@ -159,6 +159,23 @@ export interface Session {
   completedAt: string | null;
 }
 
+/** One logged set (API-12) as GET /api/sessions/:id returns it; the Workout screen only reads `setNumber`. */
+export interface SetLog {
+  id: string;
+  sessionId: string;
+  exerciseId: string;
+  setNumber: number;
+  repsDone: number;
+  holdSeconds: number;
+  createdAt: string;
+}
+
+/** GET /api/sessions/:id (API-11): the session plus its sets and stored summary. */
+export interface SessionDetail extends Session {
+  sets: SetLog[];
+  summary: { bullets: string[]; source: string } | null;
+}
+
 /** GET /api/sessions (API-10). */
 export interface SessionListItem {
   id: string;

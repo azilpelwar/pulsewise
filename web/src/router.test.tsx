@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EXERCISES } from '@shared/exercises';
+import { ToastProvider } from '@/components/ui';
 import { routes } from './router';
 
 vi.mock('@/api/client', async (orig) => {
@@ -34,7 +35,10 @@ function at(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={router} />
+      {/* main.tsx wraps the app in ToastProvider; the routes need it too. */}
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </QueryClientProvider>,
   );
 }

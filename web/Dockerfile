@@ -8,7 +8,16 @@ RUN --mount=type=secret,id=extra_ca,required=false \
     sh -c '[ -f /run/secrets/extra_ca ] && export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; npm ci --prefix web'
 COPY shared ./shared
 COPY web ./web
-RUN npm --prefix web run build
+# The build also downloads the pinned pose model (scripts/copy-mediapipe.mjs, sha256-checked) and copies the WASM
+# runtime into dist/mediapipe/ under hashed names, so it needs the same optional `extra_ca` secret as npm ci.
+# Offline builds: pass the model file as the optional `pose_model` secret; it becomes MEDIAPIPE_MODEL_FILE and is
+# still checked against the pinned sha256, e.g.
+#   docker build --secret id=pose_model,src=./pose_landmarker_lite.task -f web/Dockerfile .
+RUN --mount=type=secret,id=extra_ca,required=false \
+    --mount=type=secret,id=pose_model,required=false \
+    sh -c 'if [ -f /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; fi; \
+           if [ -f /run/secrets/pose_model ]; then export MEDIAPIPE_MODEL_FILE=/run/secrets/pose_model; fi; \
+           npm --prefix web run build'
 
 FROM nginx:alpine
 # The nginx image renders /etc/nginx/templates/*.template with envsubst at start (only variables set in the

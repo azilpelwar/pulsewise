@@ -19,9 +19,9 @@
 | S15 | auth screens | ui-slice | auth-screens | w7 | done | ST-12 |
 | S16 | onboarding | ui-slice | onboarding | w7 | done | ST-13 |
 | S17 | today | ui-slice | today | w7 | done | ST-14 |
-| S18 | plan screen | ui-slice | plan | w7 | todo | ST-15 |
+| S18 | plan screen | ui-slice | plan | w7 | done | ST-15 |
 | S19 | settings | ui-slice | settings | w7 | done | ST-20 |
-| S20 | workout camera | ui-slice | workout-camera | w8 | todo | ST-16 |
+| S20 | workout camera | ui-slice | workout-camera | w8 | done | ST-16 |
 | S21 | session summary | ui-slice | session-summary | w8 | todo | ST-18 |
 | S22 | history | ui-slice | history | w8 | todo | ST-19 |
 | S23 | workout set flow | ui-slice | workout-set-flow | w9 | todo | ST-17 |

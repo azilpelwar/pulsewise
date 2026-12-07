@@ -1,5 +1,5 @@
 # ST-16 · workout-camera · screen
-Status: todo
+Status: done
 Spec ids: UI-5, FR-7, FR-8, FR-9, FR-38, FR-40, MED-1, ML-1, NFR-7, AC-7, AC-8, AC-13
 Goal: As a user I start my camera on the Workout screen, see my skeleton live, and the camera turns off when I leave.
 Depends on: ST-09, ST-14
@@ -26,7 +26,7 @@ Capabilities: web
 - none
 
 ## Files
-- Writes: web/src/pages/Workout.tsx (shell, camera states), web/src/vision/{camera.ts,landmarker.ts,loop.ts,draw.ts}, web/src/components/workout/**, web/scripts/copy-mediapipe.mjs, web/e2e/workout-camera.spec.ts, web/e2e/fixtures/camera.y4m
+- Writes: web/src/pages/Workout.tsx (shell, camera states), web/src/vision/{camera.ts,landmarker.ts,loop.ts,draw.ts}, web/src/components/workout/**, web/scripts/copy-mediapipe.mjs, web/e2e/workout-camera.spec.ts
 - Shared lines: web/src/router.tsx, web/src/api/types.ts
 - @covers: Workout, vision-core, sessions, exercises
 

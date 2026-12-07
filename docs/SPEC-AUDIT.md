@@ -8,9 +8,9 @@
 | FR-4 | 143 | Profile fields: display name (1–50 chars), experience (beginner / returning), goal | delivered | test/profile.test.ts › saves a valid profile; rejects out-of-range profile fields |
 | FR-5 | 154 | The catalogue contains exactly these five exercises in v1: | delivered | test/exercises.test.ts (catalogue served, five exercises) |
 | FR-6 | 164 | Form rules per exercise (defaults; each has an id, a threshold, a severity warn or stop, and a cue): | partial | catalogue data in test/exercises.test.ts; evaluation in web/src/vision/core/formRules.test.ts on synthetic frames; real video not verified (B-2) |
-| FR-7 | 188 | The Workout screen requests camera access only when the user presses "Start camera". It shows a distinct | planned | — |
-| FR-8 | 192 | Pose detection uses the MediaPipe Pose Landmarker (33 body landmarks with visibility scores) via the | planned | — |
-| FR-9 | 196 | Frames are processed on each new video frame (requestVideoFrameCallback where available, else | planned | — |
+| FR-7 | 188 | The Workout screen requests camera access only when the user presses "Start camera". It shows a distinct | delivered | web/e2e/workout-camera.spec.ts (permission denied, no camera, insecure context, tracks end on leave), web/src/pages/Workout.test.tsx |
+| FR-8 | 192 | Pose detection uses the MediaPipe Pose Landmarker (33 body landmarks with visibility scores) via the | partial | Pose Landmarker lite loads from the app origin in headless Chrome (web/e2e/workout-camera.spec.ts); the full-model setting is not built; real camera not verified (B-3) |
+| FR-9 | 196 | Frames are processed on each new video frame (requestVideoFrameCallback where available, else | delivered | web/src/vision/loop.test.ts › skips frames while inference runs; useWorkoutCamera render-count test |
 | FR-10 | 199 | Landmarks are smoothed with a One Euro filter (configurable min cutoff and beta) before any angle is | partial | core on synthetic frames: web/src/vision/core/setupCheck.test.ts; camera screen in ST-16 |
 | FR-11 | 201 | When the front-facing camera is used the video and overlay are mirrored together so movement feels | partial | core on synthetic frames: web/src/vision/core/oneEuro.test.ts, pose.test.ts; real video not verified (B-2) |
 | FR-12 | 205 | Before counting starts, the app runs a setup check and shows a live checklist until all items pass for | partial | core on synthetic frames: web/src/vision/core/setupCheck.test.ts; screen in ST-16 |
@@ -39,11 +39,11 @@
 | FR-35 | 308 | Every model call has a 20 s timeout, at most one retry, structured JSON output validated by a zod schema, | fixture-only | test/coach-openai.test.ts, test/coach-chain.test.ts on a stub server; no real model reachable (B-1) |
 | FR-36 | 310 | The coach endpoints are rate limited per user (default 30 requests per hour, COACH_USER_HOURLY_LIMIT) | partial | test/coach-limits.test.ts (per-user minute/hour limits via coachCall); coach routes in ST-06/ST-08 |
 | FR-37 | 314 | The web UI has the nine screens listed in §7 (UI-1–UI-9). | partial | UI-1 done (ST-12); UI-2..UI-9 in ST-13..ST-20 |
-| FR-38 | 315 | The Workout screen is a full-viewport layout (video fills the available area, controls in a thin bar and | planned | — |
+| FR-38 | 315 | The Workout screen is a full-viewport layout (video fills the available area, controls in a thin bar and | partial | full-viewport layout and small-screen gate in web/e2e/workout-camera.spec.ts; set controls in ST-17 |
 | FR-39 | 319 | Exercise intro: before the first set of each exercise, the Workout screen shows a short animated | planned | — |
-| FR-40 | 322 | Developer panel (Settings and an overlay toggle on Workout): live processed FPS, inference time in ms, | partial | developer panel in web/src/pages/Settings.test.tsx, web/e2e/settings.spec.ts; live FPS, inference time and last coach source fill in once the workout screens exist (ST-16/17) |
+| FR-40 | 322 | Developer panel (Settings and an overlay toggle on Workout): live processed FPS, inference time in ms, | partial | developer overlay (FPS, inference ms, delegate, angle, state, visibility, last coach source) in web/src/components/workout/DevOverlay.test.tsx; Settings developer panel; real numbers need a real camera |
 | FR-41 | 183 | The catalogue served by GET /api/exercises and the one used by the vision engine come from the same | delivered | web/src/vision/catalogue.test.ts; test/exercises.test.ts (same fixture both sides) |
-| FR-42 | 327 | Outside localhost the app is served only over HTTPS, because browsers only allow camera access in a | partial | test/deployment.test.ts › redirects to HTTPS and sends HSTS behind the proxy; web/e2e/headers.spec.ts; live domain check is the owner's (AC-15); insecure-context screen in ST-16 |
+| FR-42 | 327 | Outside localhost the app is served only over HTTPS, because browsers only allow camera access in a | partial | insecure-context message in web/e2e/workout-camera.spec.ts; API/nginx HTTPS redirect and HSTS in test/deployment.test.ts and web/e2e/headers.spec.ts; live domain is the owner's check (AC-15) |
 | FR-43 | 331 | Registration mode is set by REGISTRATION_MODE=open/invite/closed (default open in local, invite | delivered | test/auth.test.ts › enforces invite codes in invite mode; rejects registration but allows login in closed mode; test/invite-script.test.ts |
 | FR-44 | 337 | Global coach budget across all users: COACH_DAILY_REQUEST_CAP (default 500) and COACH_DAILY_TOKEN_CAP | delivered | test/coach-limits.test.ts (atomic daily request/token caps in coach_usage) |
 | FR-45 | 340 | Each provider has a concurrency limit COACH_<NAME>_MAX_CONCURRENCY (default 2 for a local model, 10 for | delivered | test/coach-limits.test.ts (per-process slots, AC-12 concurrency test); process-local by D-31 |
@@ -82,8 +82,8 @@
 | UI-1 | 393 | / Login / Register / /login, /register / visitor / Form; invite code field when mode is invite; "Registration … | delivered | web/src/pages/Login.test.tsx, Register.test.tsx; web/e2e/auth.spec.ts |
 | UI-2 | 394 | / Onboarding / /onboarding / user / Current step (safety notice → readiness → profile) / Continue / no | delivered | web/src/pages/Onboarding.test.tsx, web/e2e/onboarding.spec.ts |
 | UI-3 | 395 | / Today / / / user / Today's session card from the active plan, or "Create my plan" / Start workout / no | delivered | web/src/pages/Today.test.tsx, web/e2e/today.spec.ts |
-| UI-4 | 396 | / Plan / /plan / user / Current week of the 4-week plan, with source shown / Regenerate plan (confirm dialog) … | planned | — |
-| UI-5 | 397 | / Workout / /workout/:sessionId / user / Camera view with rep count / Start set / End set / yes | planned | — |
+| UI-4 | 396 | / Plan / /plan / user / Current week of the 4-week plan, with source shown / Regenerate plan (confirm dialog) … | delivered | web/src/pages/Plan.test.tsx, web/e2e/plan.spec.ts |
+| UI-5 | 397 | / Workout / /workout/:sessionId / user / Camera view with rep count / Start set / End set / yes | partial | camera shell: web/e2e/workout-camera.spec.ts, web/src/pages/Workout.test.tsx; set flow in ST-17 |
 | UI-6 | 398 | / Set feedback / dialog inside Workout / user / Set summary (reps, partials, avg rep time, top issue) / Contin… | planned | — |
 | UI-7 | 399 | / Session summary / /sessions/:id / user / Total reps and sets / Back to Today / no | planned | — |
 | UI-8 | 400 | / History / /history / user / Session list, paginated, newest first / — (row opens summary; delete per row, FR… | planned | — |
@@ -91,22 +91,22 @@
 | LLM-1 | 112 | In this build: FR-1–FR-49, NFR-1–NFR-15, API-1–API-19, UI-1–UI-9, DM-1–DM-9, LLM-1–LLM-3, ML-1, MED-1–MED-2, I… | fixture-only | plan prompt/schema on fixtures; quality needs make coach-check with a model (B-1) |
 | LLM-2 | 450 | Next set (nextSet). Input: FR-30 fields only. Output: JSON { "action", "targetReps"/"targetSeconds", | fixture-only | next-set prompt/schema on fixtures (B-1) |
 | LLM-3 | 112 | In this build: FR-1–FR-49, NFR-1–NFR-15, API-1–API-19, UI-1–UI-9, DM-1–DM-9, LLM-1–LLM-3, ML-1, MED-1–MED-2, I… | fixture-only | summary prompt/schema on fixtures (B-1) |
-| ML-1 | 472 | Pose detection: MediaPipe Pose Landmarker (@mediapipe/tasks-vision, pinned), task = 33 body landmarks | planned | — |
-| MED-1 | 483 | Live camera capture: video only, from the user's webcam, requested when the user presses "Start camera" | planned | — |
+| ML-1 | 472 | Pose detection: MediaPipe Pose Landmarker (@mediapipe/tasks-vision, pinned), task = 33 body landmarks | partial | model and WASM self-hosted with hashed names, no third-party requests, loads under the production CSP (web/e2e/workout-camera.spec.ts); accuracy on real video is needs-human-data (B-2) |
+| MED-1 | 483 | Live camera capture: video only, from the user's webcam, requested when the user presses "Start camera" | delivered | web/src/vision/camera.test.ts (60 s hidden release), web/e2e/workout-camera.spec.ts (tracks end on leave) |
 | MED-2 | 487 | Microphone: only when voice input is enabled (FR-26), requested on that toggle, used by the browser's | planned | — |
 | INT-1 | 112 | In this build: FR-1–FR-49, NFR-1–NFR-15, API-1–API-19, UI-1–UI-9, DM-1–DM-9, LLM-1–LLM-3, ML-1, MED-1–MED-2, I… | fixture-only | openai_compatible provider tested on a stub server only (B-1) |
 | NFR-1 | 530 | (privacy): No camera frame, image, video or audio is ever sent over the network by the app. Only numeric | planned | — |
-| NFR-2 | 532 | (frame rate): On a 2020-or-newer MacBook (Apple silicon) in current Chrome with the lite model and GPU | planned | — |
-| NFR-3 | 534 | (latency): Overlay reflects a movement within 100 ms (median inference + draw time ≤ 40 ms on the NFR-2 | planned | — |
+| NFR-2 | 532 | (frame rate): On a 2020-or-newer MacBook (Apple silicon) in current Chrome with the lite model and GPU | manual-pending | frame rate on the owner's Mac (AC-11); headless Chrome ran ~3 FPS on software GL |
+| NFR-3 | 534 | (latency): Overlay reflects a movement within 100 ms (median inference + draw time ≤ 40 ms on the NFR-2 | manual-pending | latency on the owner's Mac (AC-11) |
 | NFR-4 | 536 | (rep accuracy): On the labelled clip set, rep count is exact on ≥ 90% of clips and never off by more | planned | — |
 | NFR-5 | 538 | (form accuracy): On the labelled clip set, each warn rule's labelled occurrences are detected with | planned | — |
 | NFR-6 | 540 | (offline vision): After the first load, the vision engine (camera, model, rules, counting, voice cues) | planned | — |
-| NFR-7 | 543 | (resource hygiene): Leaving the Workout screen stops every camera and microphone track, cancels the frame | planned | — |
+| NFR-7 | 543 | (resource hygiene): Leaving the Workout screen stops every camera and microphone track, cancels the frame | delivered | web/e2e/workout-camera.spec.ts › ends all media tracks on leave; web/src/vision/camera.test.ts |
 | NFR-8 | 545 | (security headers): The web container sends a Content Security Policy that allows only same-origin | delivered | web/e2e/headers.spec.ts › sends the NFR-8 security headers (real nginx image) |
 | NFR-9 | 548 | (portability): The vision core (smoothing, angles, setup check, form rules, rep state machine, ghost | partial | web/src/vision/core/purity.test.ts + eslint rule; rules and rep machine in ST-10 |
 | NFR-10 | 551 | (accessibility): All non-camera screens meet WCAG 2.1 AA. On the Workout screen, every visual cue has a | planned | — |
 | NFR-11 | 553 | (stateless backend): The backend keeps no state in process memory that matters across requests or | partial | limits and usage in Postgres; concurrency slots are per process (D-31) |
-| NFR-12 | 557 | (asset delivery): The MediaPipe model and WASM files are served from the app's own origin with | partial | nginx immutable cache rule in web/e2e/headers.spec.ts; MediaPipe assets themselves arrive in ST-16 |
+| NFR-12 | 557 | (asset delivery): The MediaPipe model and WASM files are served from the app's own origin with | delivered | web/e2e/workout-camera.spec.ts (hashed /mediapipe/ files from the app origin) + web/e2e/headers.spec.ts (immutable cache) |
 | NFR-13 | 559 | (secrets): Provider tokens and database credentials come only from environment variables or the host's | delivered | test/health.test.ts › logs contain no secrets; config from env only |
 | NFR-14 | 562 | (API latency): p95 ≤ 200 ms for non-coach endpoints at 50 concurrent users on the local stack | planned | — |
 | NFR-15 | 564 | (tokens): Auth tokens expire after 1 hour; the web app renews its token through POST /api/auth/refresh | delivered | server: test/auth.test.ts › refreshes a valid token and rejects an expired one; web: web/src/hooks/useAuth.test.tsx |
@@ -116,7 +116,7 @@
 | EC-4 | 572 | Lunge with uneven sides → left and right counted separately; a set ends on total reps reaching target. | partial | web/src/vision/core/repCounter.test.ts, setFlow.test.ts; display in ST-17 |
 | EC-5 | 573 | Plank form breaks for exactly 1 s → timer keeps running; > 1 s → paused. | delivered | web/src/vision/core/holdTimer.test.ts (exactly 1 s keeps running, > 1 s pauses) |
 | EC-6 | 574 | User stays out of frame 10 s → auto-end confirmation; returning before confirming resumes. | partial | web/src/vision/core/setFlow.test.ts (auto-end prompt and cancel); dialog in ST-17 |
-| EC-7 | 575 | Camera unplugged mid-set → tracks end, message "Camera disconnected", set can be ended and saved. | planned | — |
+| EC-7 | 575 | Camera unplugged mid-set → tracks end, message "Camera disconnected", set can be ended and saved. | partial | track ended stops the session in web/src/vision/camera.test.ts; the set-end dialog is ST-17 |
 | EC-8 | 576 | Network offline at set end → set kept locally, retry banner, no data lost (NFR-6). | planned | — |
 | EC-9 | 577 | Same set posted twice (double click, retry) → second gets 409 SET_EXISTS; UI treats it as saved. | partial | server returns 409 SET_EXISTS for saved sets: test/sessions.test.ts; pending-sets queue in ST-17 |
 | EC-10 | 578 | Two POST /coach/plan calls at once → exactly one active plan afterwards. | delivered | test/plans.test.ts |
@@ -137,13 +137,13 @@
 | AC-4 | 615 | A clip runner (make eval) feeds each clip frame by frame through the real pose model and vision core and | planned | — |
 | AC-5 | 619 | E2E tests run the real Workout screen in Chromium with a fake camera fed from a small recorded fixture and | planned | — |
 | AC-6 | 623 | An e2e test monitors all network requests during a full set and fails if any request body contains image, | planned | — |
-| AC-7 | 625 | An e2e test checks the camera permission denied and no camera found states (FR-7). | planned | — |
-| AC-8 | 626 | An e2e test navigates away from the Workout screen and asserts all media tracks are ended (NFR-7). | planned | — |
+| AC-7 | 625 | An e2e test checks the camera permission denied and no camera found states (FR-7). | delivered | web/e2e/workout-camera.spec.ts › shows the permission denied message, shows the no camera found message |
+| AC-8 | 626 | An e2e test navigates away from the Workout screen and asserts all media tracks are ended (NFR-7). | delivered | web/e2e/workout-camera.spec.ts › ends all media tracks on leave |
 | AC-9 | 631 | Guardrail tests: for a table of inputs (pain, mild discomfort, extreme RPE, model asking for +100% reps, | delivered | test/coach-guardrails.test.ts, test/coach-next-set.test.ts |
 | AC-10 | 634 | Coach quality check (manual target make coach-check, not in the default run): runs ~20 scripted set | planned | — |
-| AC-11 | 649 | NFR-2 and NFR-3 are verified by hand on the owner's Mac using the developer panel, because headless CI | planned | — |
+| AC-11 | 649 | NFR-2 and NFR-3 are verified by hand on the owner's Mac using the developer panel, because headless CI | manual-pending | owner runs the manual FPS/latency check on a Mac |
 | AC-12 | 637 | Provider chain tests with the fake provider scripted to time out, return invalid JSON twice, exceed its | partial | test/coach-limits.test.ts via coachCall; POST /api/coach/next-set with FR-31 clamp in ST-08 |
-| AC-13 | 627 | An e2e test loads the Workout screen in an insecure context and sees the FR-42 message, and no camera | planned | — |
+| AC-13 | 627 | An e2e test loads the Workout screen in an insecure context and sees the FR-42 message, and no camera | delivered | web/e2e/workout-camera.spec.ts › blocks the camera in an insecure context |
 | AC-14 | 643 | With REGISTRATION_MODE=invite, registration without a code, with an unknown code, an expired code or a | delivered | test/auth.test.ts › enforces invite codes in invite mode |
 | AC-15 | 646 | Deployment smoke check (manual, run by the owner after a deploy) against https://health.zilpelwar.com | manual-pending | owner runs `make -f Makefile.local smoke URL=https://health.zilpelwar.com` after deploying (docs/DEPLOY.md) |
 | AC-16 | 651 | docker compose up --build from a fresh clone serves the UI on :8080 and GET /api/healthz returns | partial | images built and compose stack answered /api/healthz and served :8080 by hand in the sandbox; scripts/fresh-clone-check.sh to run at release |

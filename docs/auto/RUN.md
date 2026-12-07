@@ -10,3 +10,4 @@
 20:16 · S10,S13,S15 · 🔴 · done (reviewers: 1 high/8 med fixed) · plans 10, deployment 40, web 118 + e2e auth 7 · 45 · pending
 20:43 · S11,S16,S19 · 🔴 · done (reviewers: 0 high/11 med fixed) · sessions 22, web 150 + e2e 30 · 40 · pending
 20:57 · S12+Today · 🔴 · done (reviewers: 2 high/7 med fixed) · coach 97, web 155 + e2e · 35 · pending
+21:32 · S18,S20 · 🟡 · done (reviewers: 1 high/7 med fixed) · web 215 + e2e · 50 · pending
