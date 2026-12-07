@@ -121,3 +121,60 @@ export interface DeleteAccountRequest {
 export interface ExerciseList {
   items: import('@shared/exercises/types').ExerciseDefinition[];
 }
+
+/** One block of a plan session (API-7): exactly one of targetReps / targetSeconds. */
+export interface PlanBlock {
+  exerciseId: string;
+  sets: number;
+  targetReps?: number;
+  targetSeconds?: number;
+  restSeconds: number;
+}
+
+/** GET /api/plans/active and 201 POST /api/coach/plan (API-7, API-8, D-20). */
+export interface Plan {
+  id: string;
+  /** The model provider that answered, or "template" (D-7). */
+  source: string;
+  goal: string;
+  createdAt: string;
+  progress: { currentWeek: number; todaySessionIndex: number | null };
+  weeks: { week: number; sessions: { index: number; blocks: PlanBlock[] }[] }[];
+}
+
+/** POST /api/sessions (API-9). */
+export interface StartSessionRequest {
+  planId: string;
+  week: number;
+  sessionIndex: number;
+}
+export interface Session {
+  id: string;
+  planId: string;
+  week: number;
+  sessionIndex: number;
+  status: 'in_progress' | 'completed';
+  blocks: PlanBlock[];
+  startedAt: string;
+  completedAt: string | null;
+}
+
+/** GET /api/sessions (API-10). */
+export interface SessionListItem {
+  id: string;
+  week: number;
+  sessionIndex: number;
+  status: 'in_progress' | 'completed';
+  startedAt: string;
+  completedAt: string | null;
+  exerciseIds: string[];
+  setCount: number;
+  totalReps: number;
+  totalHoldSeconds: number;
+}
+export interface SessionList {
+  items: SessionListItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}

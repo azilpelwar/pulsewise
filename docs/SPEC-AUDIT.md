@@ -31,9 +31,9 @@
 | FR-27 | 256 | A plan has weeks → sessions → exercise blocks (exercise id, sets, target reps or hold seconds, rest | delivered | test/plans.test.ts (plan shape validated before storing) |
 | FR-28 | 258 | Plan generation: POST /api/coach/plan builds a 4-week beginner plan from the profile using the coach | partial | test/plans.test.ts via the scripted fake provider and rules template; real model output not verified (B-1) |
 | FR-29 | 263 | After each set the user rates effort (RPE 1–10, with plain-language labels) and answers "Any pain?" | partial | API stores RPE and pain: test/sessions.test.ts; post-set form in ST-17 |
-| FR-30 | 265 | POST /api/coach/next-set returns the recommendation for the next set of the same exercise (target reps | planned | — |
-| FR-31 | 271 | Whatever the model says, the backend clamps the recommendation: | planned | — |
-| FR-32 | 280 | Session summary: POST /api/coach/summary returns 3–5 short bullet points about the session (what went | planned | — |
+| FR-30 | 265 | POST /api/coach/next-set returns the recommendation for the next set of the same exercise (target reps | partial | test/coach-next-set.test.ts on the scripted fake provider and rules; real model not verified (B-1); UI in ST-17 |
+| FR-31 | 271 | Whatever the model says, the backend clamps the recommendation: | delivered | test/coach-guardrails.test.ts (every clamp rule), test/coach-next-set.test.ts (API-level AC-9 table) |
+| FR-32 | 280 | Session summary: POST /api/coach/summary returns 3–5 short bullet points about the session (what went | partial | test/coach-summary.test.ts on fake/rules; real model not verified (B-1); summary screen in ST-18 |
 | FR-33 | 285 | The backend talks to the model through one adapter interface (generatePlan, nextSet, summarise). | partial | test/coach-chain.test.ts (provider chain, rules fallback); limits in ST-05 |
 | FR-34 | 297 | Three deployment profiles, each documented in the README: | partial | test/deployment.test.ts; real model and hosted provider not verified (B-1) |
 | FR-35 | 308 | Every model call has a 20 s timeout, at most one retry, structured JSON output validated by a zod schema, | fixture-only | test/coach-openai.test.ts, test/coach-chain.test.ts on a stub server; no real model reachable (B-1) |
@@ -73,15 +73,15 @@
 | API-11 | 376 | / GET /sessions/:id / user / — / 200 session with sets and summary / 401, 404 | delivered | test/sessions.test.ts |
 | API-12 | 377 | / POST /sessions/:id/sets / user / exerciseId (FR-5 id), setNumber 1–5, targetReps 3–20 or targetSeconds 10–90… | delivered | test/sessions.test.ts (strict set-log validation, idempotent retries) |
 | API-13 | 378 | / POST /sessions/:id/complete / user / — / 200 session with status: "completed", completedAt (repeat call retu… | delivered | test/sessions.test.ts |
-| API-14 | 379 | / POST /coach/next-set / user / sessionId uuid, exerciseId, setNumber (of the set just done) / 200 { "action":… | planned | — |
-| API-15 | 380 | / POST /coach/summary / user / sessionId uuid / 200 { "bullets": [3–5 strings ≤ 160 chars], "source" }, stored… | planned | — |
+| API-14 | 379 | / POST /coach/next-set / user / sessionId uuid, exerciseId, setNumber (of the set just done) / 200 { "action":… | delivered | test/coach-next-set.test.ts |
+| API-15 | 380 | / POST /coach/summary / user / sessionId uuid / 200 { "bullets": [3–5 strings ≤ 160 chars], "source" }, stored… | delivered | test/coach-summary.test.ts |
 | API-16 | 381 | / GET /health / public / — / 200 FR-46 shape / — | delivered | test/health.test.ts |
 | API-17 | 382 | / GET /healthz / public / — / 200 exactly {"status":"ok"}, no database or provider call (liveness for the cont… | delivered | test/health.test.ts (no DB call proven with a throwing pool) |
 | API-18 | 383 | / DELETE /sessions/:id / user / — / 204 (FR-49) / 401, 404 | delivered | test/sessions.test.ts |
 | API-19 | 384 | / DELETE /me / user / password (re-auth) / 204; all the user's rows deleted (FR-49) / 400, 401 INVALID_CREDENT… | delivered | test/profile.test.ts › deletes the account and all its data; limits password attempts on account deletion |
 | UI-1 | 393 | / Login / Register / /login, /register / visitor / Form; invite code field when mode is invite; "Registration … | delivered | web/src/pages/Login.test.tsx, Register.test.tsx; web/e2e/auth.spec.ts |
 | UI-2 | 394 | / Onboarding / /onboarding / user / Current step (safety notice → readiness → profile) / Continue / no | delivered | web/src/pages/Onboarding.test.tsx, web/e2e/onboarding.spec.ts |
-| UI-3 | 395 | / Today / / / user / Today's session card from the active plan, or "Create my plan" / Start workout / no | planned | — |
+| UI-3 | 395 | / Today / / / user / Today's session card from the active plan, or "Create my plan" / Start workout / no | delivered | web/src/pages/Today.test.tsx, web/e2e/today.spec.ts |
 | UI-4 | 396 | / Plan / /plan / user / Current week of the 4-week plan, with source shown / Regenerate plan (confirm dialog) … | planned | — |
 | UI-5 | 397 | / Workout / /workout/:sessionId / user / Camera view with rep count / Start set / End set / yes | planned | — |
 | UI-6 | 398 | / Set feedback / dialog inside Workout / user / Set summary (reps, partials, avg rep time, top issue) / Contin… | planned | — |
@@ -122,7 +122,7 @@
 | EC-10 | 578 | Two POST /coach/plan calls at once → exactly one active plan afterwards. | delivered | test/plans.test.ts |
 | EC-11 | 579 | Invite code with 1 use redeemed by two registrations at once → exactly one succeeds. | delivered | test/auth.test.ts › redeems a single-use invite exactly once under concurrency |
 | EC-12 | 580 | Coach budget reached mid-day → provider skipped until 00:00 UTC; GET /api/health shows | delivered | test/coach-limits.test.ts (provider skipped after cap until 00:00 UTC; health shows budget) |
-| EC-13 | 582 | Next-set for set 1 of an exercise → change bounded relative to the plan target; for a set after | planned | — |
+| EC-13 | 582 | Next-set for set 1 of an exercise → change bounded relative to the plan target; for a set after | delivered | test/coach-next-set.test.ts (set 1 steps from the plan block target; later sets from the stored recommendation) |
 | EC-14 | 584 | Session from a replaced (inactive) plan → still loads and completes; new sessions only from the active | delivered | test/sessions.test.ts |
 | AB-1 | 589 | Coach endpoints used to run up the hosted bill → per-user limit (FR-36, 30/hour), global daily request | partial | test/coach-limits.test.ts; route-level enforcement in ST-06/ST-08 |
 | AB-2 | 592 | Coach used as a free chatbot → impossible by design: requests carry only numbers and enums, no free text | delivered | test/coach-rules.test.ts, test/coach-chain.test.ts (inputs are numbers/enums only, prompt allow-list, hostile fixtures) |
@@ -139,7 +139,7 @@
 | AC-6 | 623 | An e2e test monitors all network requests during a full set and fails if any request body contains image, | planned | — |
 | AC-7 | 625 | An e2e test checks the camera permission denied and no camera found states (FR-7). | planned | — |
 | AC-8 | 626 | An e2e test navigates away from the Workout screen and asserts all media tracks are ended (NFR-7). | planned | — |
-| AC-9 | 631 | Guardrail tests: for a table of inputs (pain, mild discomfort, extreme RPE, model asking for +100% reps, | planned | — |
+| AC-9 | 631 | Guardrail tests: for a table of inputs (pain, mild discomfort, extreme RPE, model asking for +100% reps, | delivered | test/coach-guardrails.test.ts, test/coach-next-set.test.ts |
 | AC-10 | 634 | Coach quality check (manual target make coach-check, not in the default run): runs ~20 scripted set | planned | — |
 | AC-11 | 649 | NFR-2 and NFR-3 are verified by hand on the owner's Mac using the developer panel, because headless CI | planned | — |
 | AC-12 | 637 | Provider chain tests with the fake provider scripted to time out, return invalid JSON twice, exceed its | partial | test/coach-limits.test.ts via coachCall; POST /api/coach/next-set with FR-31 clamp in ST-08 |

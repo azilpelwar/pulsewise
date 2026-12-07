@@ -1,4 +1,4 @@
-// @covers health, Home
+// @covers health, Today
 import { expect, test } from '@playwright/test';
 import { signIn } from './helpers/auth';
 import { expectNoSeriousAxeViolations } from './helpers/axe';
@@ -9,11 +9,14 @@ test.describe('Home', () => {
     await signIn(page);
   });
 
-  test('loads the shell and shows ok from /api/healthz, with no serious axe violations', async ({ page }) => {
+  test('loads the shell and shows Today, with the API healthy and no serious axe violations', async ({
+    page,
+    request,
+  }) => {
+    expect((await request.get('/api/healthz')).status()).toBe(200);
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
-    await expect(page.getByText('API:')).toBeVisible();
-    await expect(page.getByText('ok', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'No plan yet' })).toBeVisible();
 
     await expectNoSeriousAxeViolations(page);
 
@@ -24,7 +27,7 @@ test.describe('Home', () => {
     test(`has no horizontal overflow at ${vp.width}x${vp.height}`, async ({ page }) => {
       await page.setViewportSize(vp);
       await page.goto('/');
-      await expect(page.getByText('ok', { exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'No plan yet' })).toBeVisible();
       await expectNoOverflow(page);
     });
   }

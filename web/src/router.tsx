@@ -3,7 +3,7 @@ import Layout from '@/components/Layout';
 import { ErrorPage } from '@/components/ui';
 import AuthRoot from '@/components/AuthRoot';
 import RequireAuth from '@/components/RequireAuth';
-import Home from '@/pages/Home';
+import Today from '@/pages/Today';
 import NotFound from '@/pages/NotFound';
 import Login from '@/pages/Login';
 import Onboarding from '@/pages/Onboarding';
@@ -11,7 +11,7 @@ import Register from '@/pages/Register';
 import Settings from '@/pages/Settings';
 import Placeholder, { WorkoutPlaceholder } from '@/pages/Placeholder';
 
-// One route per screen in docs/SCREENS.md. Login, Register and Home are real so far.
+// One route per screen in docs/SCREENS.md. Login, Register, Onboarding, Settings and Today are real so far.
 export const routes = [
   {
     element: <AuthRoot />,
@@ -35,7 +35,7 @@ export const routes = [
             element: <Layout />,
             errorElement: <ErrorPage />,
             children: [
-              { path: '/', element: <Home /> },
+              { path: '/', element: <Today /> },
               { path: '/plan', element: <Placeholder title="Plan" /> },
               { path: '/sessions/:sessionId', element: <Placeholder title="Session summary" /> },
               { path: '/history', element: <Placeholder title="History" /> },

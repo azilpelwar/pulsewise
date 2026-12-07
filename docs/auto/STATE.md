@@ -13,12 +13,12 @@
 | S09 | vision-core-counting | slice | vision-core-counting | w3 | done | ST-10 |
 | S10 | plans | slice | plans | w4 | done | ST-06 |
 | S11 | sessions | slice | sessions | w5 | done | ST-07 |
-| S12 | coach-next-set-summary | slice | coach-next-set-summary | w6 | todo | ST-08 |
+| S12 | coach-next-set-summary | slice | coach-next-set-summary | w6 | done | ST-08 |
 | S13 | deployment | slice | deployment | w6 | done | ST-11 |
 | S14 | redteam mid-way | redteam | | | todo | after the API slices |
 | S15 | auth screens | ui-slice | auth-screens | w7 | done | ST-12 |
 | S16 | onboarding | ui-slice | onboarding | w7 | done | ST-13 |
-| S17 | today | ui-slice | today | w7 | todo | ST-14 |
+| S17 | today | ui-slice | today | w7 | done | ST-14 |
 | S18 | plan screen | ui-slice | plan | w7 | todo | ST-15 |
 | S19 | settings | ui-slice | settings | w7 | done | ST-20 |
 | S20 | workout camera | ui-slice | workout-camera | w8 | todo | ST-16 |

@@ -89,3 +89,11 @@ Options: fix all · fix high only
 Why: harness/rules/auto-mode.md "Fix every high and medium finding".
 Reversible: yes
 Confidence: high
+
+## D-12 · S12 + Today · review of next-set coach and Today
+Question a human would have answered: Accept the reviewers' findings?
+Decision: Fixed both highs (pain answer could hit the per-user limit and store nothing; Today date test depended on time zone) and every medium (pain on an earlier set stops the exercise, step reference from the plan not the client, server-side form-rule share, aborted requests store nothing, stale plan refetch, safety error link, double-click guards). Logged as D-37 and D-38.
+Options: fix all · fix high only
+Why: harness/rules/auto-mode.md "Fix every high and medium finding".
+Reversible: yes
+Confidence: high

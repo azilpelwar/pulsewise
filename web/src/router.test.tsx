@@ -6,18 +6,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EXERCISES } from '@shared/exercises';
 import { routes } from './router';
 
-vi.mock('@/api/client', async (orig) => ({
-  ...(await orig<typeof import('@/api/client')>()),
-  api: {
-    healthz: vi.fn().mockResolvedValue({ status: 'ok' }),
-    config: vi.fn().mockResolvedValue({ appName: 'Health', registrationMode: 'open' }),
-    login: vi.fn(),
-    register: vi.fn(),
-    refresh: vi.fn(),
-    getProfile: vi.fn(),
-    coachStatus: vi.fn(),
-  },
-}));
+vi.mock('@/api/client', async (orig) => {
+  const actual = await orig<typeof import('@/api/client')>();
+  return {
+    ...actual,
+    api: {
+      healthz: vi.fn().mockResolvedValue({ status: 'ok' }),
+      config: vi.fn().mockResolvedValue({ appName: 'Health', registrationMode: 'open' }),
+      login: vi.fn(),
+      register: vi.fn(),
+      refresh: vi.fn(),
+      getProfile: vi.fn(),
+      getActivePlan: vi.fn().mockRejectedValue(new actual.ApiError(404, 'NO_ACTIVE_PLAN', 'No plan')),
+      coachStatus: vi.fn(),
+    },
+  };
+});
 
 function signIn() {
   sessionStorage.setItem(

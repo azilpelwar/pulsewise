@@ -17,6 +17,7 @@ import { authRoutes } from './modules/auth/routes.js';
 import { createAuthService } from './modules/auth/service.js';
 import type { BuildChainDeps } from './modules/coach/chain.js';
 import { installCoach, type ChainSink } from './modules/coach/limits.js';
+import { coachRoutes } from './modules/coach/routes.js';
 import { coachStatusRoutes } from './modules/coach/status.js';
 import { profileRoutes } from './modules/profile/routes.js';
 import { safetyRoutes } from './modules/safety/routes.js';
@@ -175,6 +176,7 @@ export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {
   await app.register(safetyRoutes, { prefix: '/api' });
   await app.register(exerciseRoutes, { prefix: '/api' });
   await app.register(coachStatusRoutes, { prefix: '/api' });
+  await app.register(coachRoutes, { prefix: '/api' });
   await app.register(planRoutes, { prefix: '/api' });
   await app.register(sessionRoutes, { prefix: '/api' });
 

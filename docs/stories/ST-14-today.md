@@ -1,5 +1,5 @@
 # ST-14 · today · screen
-Status: todo
+Status: done
 Spec ids: UI-3
 Goal: As a user I see today's session or create my plan, and start a workout.
 Depends on: ST-06, ST-07, ST-13

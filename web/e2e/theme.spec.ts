@@ -67,7 +67,8 @@ test.describe('theme toggle', () => {
       const page = await ctx.newPage();
       await signIn(page);
       await page.goto('/');
-      await expect(page.getByText('ok', { exact: true })).toBeVisible();
+      // Wait for Today to finish loading so axe scans the settled page.
+      await expect(page.getByRole('heading', { name: 'No plan yet' })).toBeVisible();
       await expectNoSeriousAxeViolations(page);
       await ctx.close();
     });

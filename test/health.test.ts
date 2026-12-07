@@ -95,13 +95,14 @@ describe('database and migrations', () => {
 
 // Built at runtime so no key-looking literal sits in the repo (scripts/check.sh secrets scan).
 const TOKEN = ['fixture', 'auth', randomUUID()].join('-');
+// A provider name no other test file uses: coach_usage is shared per provider and day across parallel test files.
 const hostedEnv = {
-  COACH_PROVIDERS: 'hosted,rules',
-  COACH_HOSTED_KIND: 'openai_compatible',
-  COACH_HOSTED_BASE_URL: 'https://llm-host.example.org/v1/private-path',
-  COACH_HOSTED_MODEL: 'open-model',
-  COACH_HOSTED_LABEL: 'Acme Cloud',
-  COACH_HOSTED_AUTH_TOKEN: TOKEN,
+  COACH_PROVIDERS: 'healthprobe,rules',
+  COACH_HEALTHPROBE_KIND: 'openai_compatible',
+  COACH_HEALTHPROBE_BASE_URL: 'https://llm-host.example.org/v1/private-path',
+  COACH_HEALTHPROBE_MODEL: 'open-model',
+  COACH_HEALTHPROBE_LABEL: 'Acme Cloud',
+  COACH_HEALTHPROBE_AUTH_TOKEN: TOKEN,
   COACH_DAILY_REQUEST_CAP: '10',
 };
 const failingFetch = (async () => new Response('nope', { status: 500 })) as typeof fetch;
@@ -178,7 +179,7 @@ describe('coach health and status', () => {
     expect(body.status).toBe('ok');
     expect(body.coach).toHaveLength(2);
     expect(body.coach[0]).toEqual({
-      name: 'hosted',
+      name: 'healthprobe',
       kind: 'openai_compatible',
       model: 'open-model',
       reachable: false,
@@ -202,15 +203,15 @@ describe('coach health and status', () => {
 
   it('shows zero budget at the cap', async () => {
     const a = await open(hostedEnv);
-    await chargeUsage(a.db, { provider: 'hosted', now: new Date(), requests: 10, tokens: 0 });
+    await chargeUsage(a.db, { provider: 'healthprobe', now: new Date(), requests: 10, tokens: 0 });
     const body = (await a.inject({ method: 'GET', url: '/api/health' })).json();
-    expect(body.coach[0]).toMatchObject({ name: 'hosted', budgetRemaining: 0 });
+    expect(body.coach[0]).toMatchObject({ name: 'healthprobe', budgetRemaining: 0 });
     // the token cap counts too
-    await testPool().query("DELETE FROM coach_usage WHERE provider = 'hosted'");
-    await chargeUsage(a.db, { provider: 'hosted', now: new Date(), requests: 1, tokens: 500000 });
+    await testPool().query("DELETE FROM coach_usage WHERE provider = 'healthprobe'");
+    await chargeUsage(a.db, { provider: 'healthprobe', now: new Date(), requests: 1, tokens: 500000 });
     const again = (await a.inject({ method: 'GET', url: '/api/health' })).json();
     expect(again.coach[0].budgetRemaining).toBe(0);
-    await testPool().query("DELETE FROM coach_usage WHERE provider = 'hosted'");
+    await testPool().query("DELETE FROM coach_usage WHERE provider = 'healthprobe'");
   });
 
   it('reports where the coach runs', async () => {
@@ -246,7 +247,7 @@ describe('coach health and status', () => {
     const mixed = await open(
       {
         ...hostedEnv,
-        COACH_PROVIDERS: 'hosted,local,rules',
+        COACH_PROVIDERS: 'healthprobe,local,rules',
         COACH_LOCAL_KIND: 'openai_compatible',
         COACH_LOCAL_BASE_URL: 'http://localhost:11434/v1',
         COACH_LOCAL_MODEL: 'llama',

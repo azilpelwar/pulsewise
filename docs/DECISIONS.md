@@ -272,3 +272,21 @@ the app port exposed must keep 0. IPv6 clients are keyed by their /64 (`ipKey`),
   request runs); DataTable's scroll region is keyboard-focusable; DescriptionList markup is valid. A form may show one
   summary alert instead of one per radio group (`announceError={false}`).
 - The "last coach source" lives in memory for the tab and is cleared on logout.
+
+## D-37 Next-set and summary coach (ST-08)
+- A pain answer never calls the coach and never counts toward limits: it returns stop_exercise (source rules) with no
+  targets or rest, stored on the set. Later sets of that exercise in the session get 422 EXERCISE_STOPPED, whether the
+  stop was stored or only the pain answer was logged.
+- The step reference is the session block's target for set 1 and the previous set's stored (clamped) target after
+  that, never the target the client logged. The form-rule share is computed on the server from the reps (highest
+  per-rule count / reps, or / hold seconds for holds), not from the client's topFormIssue.
+- Bounds are applied last, so no step rule can push a value outside 3–20 reps, 10–90 s hold, 30–180 s rest; at the
+  floor, required_decrease and bounds_reps can both be flagged with no change. A model stop without pain is ignored
+  and flagged model_stop_ignored. The message is re-selected after any clamp.
+- A completed session's stored summary is returned without a new coach call; an in-progress one regenerates. Summary
+  input is the latest 40 sets. An aborted request stores nothing.
+
+## D-38 Today screen (ST-14)
+- The next week starts at plan createdAt + 7n days, shown in the browser's local time.
+- Start and Generate are guarded against double clicks; a stale plan (PLAN_NOT_ACTIVE or 404) is refetched, and
+  SAFETY_NOT_ACCEPTED sends the user back to onboarding.

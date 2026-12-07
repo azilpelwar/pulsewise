@@ -7,11 +7,15 @@ import type {
   ExerciseList,
   Healthz,
   LoginRequest,
+  Plan,
   Profile,
   ProfileUpdate,
   RefreshResponse,
   SafetyRequest,
   SafetyResponse,
+  Session,
+  SessionList,
+  StartSessionRequest,
   RegisterRequest,
 } from './types';
 
@@ -97,4 +101,9 @@ export const api = {
     request<SafetyResponse>('/me/safety', { method: 'POST', body: JSON.stringify(body) }),
   coachStatus: () => request<CoachStatus>('/coach/status'),
   getExercises: () => request<ExerciseList>('/exercises'),
+  getActivePlan: () => request<Plan>('/plans/active'),
+  generatePlan: () => request<Plan>('/coach/plan', { method: 'POST' }),
+  startSession: (body: StartSessionRequest) =>
+    request<Session>('/sessions', { method: 'POST', body: JSON.stringify(body) }),
+  listSessions: (limit = 20, offset = 0) => request<SessionList>(`/sessions?limit=${limit}&offset=${offset}`),
 };

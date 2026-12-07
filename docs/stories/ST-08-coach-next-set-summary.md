@@ -1,5 +1,5 @@
 # ST-08 · coach-next-set-summary · slice
-Status: todo
+Status: done
 Spec ids: FR-30, FR-31, FR-32, API-14, API-15, AC-9, EC-13
 Goal: As a user I get a safe next-set recommendation and a session summary, clamped by code whatever the model says.
 Depends on: ST-05, ST-07

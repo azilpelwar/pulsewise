@@ -186,7 +186,8 @@ Errors: 400 · 404 · 409 `SET_EXISTS` (same session, exercise, set number) · 4
 
 `POST /api/coach/plan`, `/next-set` and `/summary` count toward the per-user limit (30 per fixed UTC clock hour,
 `COACH_USER_HOURLY_LIMIT`, stored in Postgres; `retryAfterSeconds` = seconds until the hour ends) and return
-`source`. `GET /api/coach/status` does not count.
+`source`. `GET /api/coach/status` does not count. A next-set request whose set logged `pain: "pain"` is the exception:
+it is answered by code (source `rules`), never calls the coach, never counts toward any limit and so is never 429.
 
 ### POST /api/coach/next-set (API-14, FR-30, FR-31, LLM-2)
 Request `{ "sessionId": uuid, "exerciseId", "setNumber": int 1–5 }` — the set just logged.
@@ -197,16 +198,23 @@ Request `{ "sessionId": uuid, "exerciseId", "setNumber": int 1–5 }` — the se
 ```
 Plank answers `targetSeconds` instead of `targetReps`. Pain → `{ "action": "stop_exercise", "message": "<fixed rest
 message>", "clamped": true, "clampedBy": ["pain_stop"], "source": … }` with no targets and no `restSeconds`.
-Always `clamped` = `clampedBy.length > 0`. The recommendation is
-stored on the set log. Errors: 400 · 404 (session or that set not found) · 422 `EXERCISE_STOPPED` (an earlier set of
-this exercise in this session already got `stop_exercise`) · 429 · 401.
+Always `clamped` = `clampedBy.length > 0`. The step reference is never the client-logged target: set 1 steps from the
+session's plan block target; a later set from the previous set's stored recommendation target, else the plan block
+target. The form-rule share is computed server-side from the logged `reps` (highest per-rule count over total reps or
+hold windows); the client's `topFormIssue` is not used for it. A model `stop_exercise` without a pain answer is not
+honoured (it becomes "no change", `model_stop_ignored`). If the request is aborted during the coach call nothing is stored. The
+message is the model's when nothing was clamped, else re-selected from the final numbers. The recommendation is
+stored on the set log (`recommendation`: this same body). Errors: 400 · 404 (session or that set not found) · 422 `EXERCISE_STOPPED` (an earlier set of
+this exercise in this session got `stop_exercise` or logged `pain`) · 429 · 401.
 
 Clamp rule names (`clampedBy`): `pain_stop`, `mild_discomfort_no_increase`, `max_step_reps`, `max_step_hold`,
-`bounds_reps`, `bounds_hold`, `bounds_rest`, `bounds_sets`, `no_increase_conditions`, `required_decrease`.
+`bounds_reps`, `bounds_hold`, `bounds_rest`, `bounds_sets`, `no_increase_conditions`, `required_decrease`, `model_stop_ignored`.
 
 ### POST /api/coach/summary (API-15, FR-32, LLM-3)
-Request `{ "sessionId": uuid }`. 200 `{ "bullets": [3–5 strings ≤ 160 chars], "source" }`, stored on the session
-(a repeat call regenerates and replaces it). Errors: 422 `NO_SETS`, 404, 429, 401.
+Request `{ "sessionId": uuid }`. 200 `{ "bullets": [3–5 strings ≤ 160 chars], "source" }`, stored on the session.
+While the session is in progress a repeat call regenerates and replaces the stored summary (sets may have been added);
+once it is `completed` the stored summary is final and is returned without a coach call (it does not count toward the
+limit). A session with a stored summary also returns it in `GET /api/sessions/:id`. Errors: 422 `NO_SETS`, 404, 429, 401.
 
 ### GET /api/coach/status (D-11, FR-47)
 User (401 without a token). Never counts toward the coach limits. 200 `{ "runsOn": "local" | "hosted" | "rules", "label": "Built-in rules" | "Local model" | "Hosted model (<label>)",
