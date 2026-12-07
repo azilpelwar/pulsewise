@@ -33,24 +33,27 @@ export function DescriptionList({
   return (
     <dl className="divide-y divide-ds-border">
       {items.map((item, i) => (
-        <div key={item.id ?? (typeof item.term === 'string' ? item.term : i)} className={dense ? 'py-2' : 'py-3'}>
-          <div className="flex items-baseline justify-between gap-4">
-            <dt className="min-w-0 text-[14px] leading-snug text-ds-muted">
-              {item.term}
-              {item.hint && <span className="block text-[12px] text-ds-muted">{item.hint}</span>}
-            </dt>
-            <dd
-              title={item.title}
-              className={`flex min-w-0 items-center gap-1.5 overflow-hidden text-right text-[15px] font-medium tabular-nums ${
-                mono ? 'font-mono text-[14px]' : ''
-              } ${item.changed ? 'text-ds-accent-text' : 'text-ds-text'}`}
-            >
-              {item.changed && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-ds-accent" aria-hidden="true" />}
-              <span className="truncate">{item.value}</span>
-              {item.changed && <span className="sr-only"> (changed)</span>}
-            </dd>
-          </div>
-          {item.extra && <div className="mt-2">{item.extra}</div>}
+        <div
+          key={item.id ?? (typeof item.term === 'string' ? item.term : i)}
+          className={`flex flex-wrap items-baseline justify-between gap-x-4 ${dense ? 'py-2' : 'py-3'}`}
+        >
+          <dt className="min-w-0 text-[14px] leading-snug text-ds-muted">
+            {item.term}
+            {item.hint && <span className="block text-[12px] text-ds-muted">{item.hint}</span>}
+          </dt>
+          <dd
+            title={item.title}
+            className={`flex min-w-0 items-center gap-1.5 overflow-hidden text-right text-[15px] font-medium tabular-nums ${
+              mono ? 'font-mono text-[14px]' : ''
+            } ${item.changed ? 'text-ds-accent-text' : 'text-ds-text'}`}
+          >
+            {item.changed && (
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-ds-accent" aria-hidden="true" />
+            )}
+            <span className="truncate">{item.value}</span>
+            {item.changed && <span className="sr-only"> (changed)</span>}
+          </dd>
+          {item.extra && <dd className="mt-2 basis-full">{item.extra}</dd>}
         </div>
       ))}
     </dl>

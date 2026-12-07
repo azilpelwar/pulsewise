@@ -117,7 +117,10 @@ export function Combobox<T>({
 
   return (
     <div className={`relative space-y-2 ${className}`}>
-      <label htmlFor={`${id}-input`} className={hideLabel ? 'sr-only' : 'block text-[13px] font-medium text-ds-muted'}>
+      <label
+        htmlFor={`${id}-input`}
+        className={hideLabel ? 'sr-only' : 'block text-[13px] font-medium text-ds-muted'}
+      >
         {label}
       </label>
       <div className="flex h-11 items-center gap-2 rounded-ds border border-ds-border bg-ds-canvas px-3.5 transition-colors duration-200 focus-within:border-ds-accent hover:border-ds-border-strong">
@@ -183,7 +186,9 @@ export function Combobox<T>({
                     ) : (
                       <>
                         <span className="block truncate text-[15px] text-ds-text">{getLabel(item)}</span>
-                        {description && <span className="block truncate text-[13px] text-ds-muted">{description}</span>}
+                        {description && (
+                          <span className="block truncate text-[13px] text-ds-muted">{description}</span>
+                        )}
                       </>
                     )}
                   </li>

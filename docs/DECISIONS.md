@@ -254,3 +254,21 @@ the app port exposed must keep 0. IPv6 clients are keyed by their /64 (`ipKey`),
 - Return paths after login must be same-origin app paths; signed-in users visiting /login or /register go to Today.
 - Unknown routes show a not-found view to everyone.
 - The primary button darkens on hover instead of fading, which kept white-on-accent below AA contrast.
+
+## D-35 Sessions and set logs (ST-07)
+- Set logs are idempotent on (session, exercise, setNumber): the first write wins and every retry gets 409 SET_EXISTS,
+  which the client treats as saved, also after the session is completed. A new set on a completed session is 422.
+- A set must belong to one of the session's blocks and not exceed its set count (400 VALIDATION_ERROR with a path);
+  target kind and rule ids must match the exercise. The web client clamps its set-log body to the server limits
+  (avgRepMs ≤ 60000, holdSeconds ≤ 600, counts ≤ 200), so a valid set is never refused.
+- Sessions start only from the active plan in one INSERT … SELECT, so a concurrent plan regeneration cannot race it.
+  Starting the same plan day twice creates a second session. Deleting a plan or a user cascades to sessions and sets.
+
+## D-36 Onboarding, settings and the UI kit (ST-13, ST-20)
+- Onboarding resumes at the profile step once safety is accepted; going back requires re-accepting (a new safety
+  row). If /api/coach/status fails, the safety step blocks with a retry so the data-sharing disclosure is never skipped.
+- One React Query cache per API call (`hooks/useProfile.ts`: profile, save, safety, coach status, exercises, delete).
+- Kit additions: Checkbox, RadioGroup, Range; Dialog gets per-instance title ids and `dismissible` (off while a
+  request runs); DataTable's scroll region is keyboard-focusable; DescriptionList markup is valid. A form may show one
+  summary alert instead of one per radio group (`announceError={false}`).
+- The "last coach source" lives in memory for the tab and is cleared on logout.

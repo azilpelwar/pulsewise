@@ -12,7 +12,6 @@ const DAY = 86_400_000;
 const T0 = new Date('2030-03-10T10:00:00Z');
 let clock = T0;
 const apps: FastifyInstance[] = [];
-let createdSessionsFixture = false;
 
 const profile = {
   displayName: 'Ana',
@@ -81,21 +80,10 @@ function modelPlan(reps: number[], secs: number[], days = 3, sets = 2) {
 
 beforeAll(async () => {
   await resetDb();
-  // ST-07 owns the real sessions table (migration 006). Until it exists, progress tests use this minimal fixture.
-  const { rows } = await testPool().query("SELECT to_regclass('public.sessions') AS t");
-  if (rows[0].t === null) {
-    createdSessionsFixture = true;
-    await testPool().query(`CREATE TABLE sessions (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      user_id uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-      plan_id uuid NOT NULL REFERENCES plans (id) ON DELETE CASCADE,
-      week integer NOT NULL, session_index integer NOT NULL, status text NOT NULL)`);
-  }
 });
 
 afterAll(async () => {
   for (const a of apps) await a.close();
-  if (createdSessionsFixture) await testPool().query('DROP TABLE IF EXISTS sessions');
   await closeTestPool();
 });
 
@@ -265,7 +253,7 @@ describe('GET /plans/active', () => {
     const plan = (await generate(app, token)).json() as PlanBody;
     const addSession = (userId: string, week: number, index: number, status: string) =>
       testPool().query(
-        'INSERT INTO sessions (user_id, plan_id, week, session_index, status) VALUES ($1, $2, $3, $4, $5)',
+        "INSERT INTO sessions (user_id, plan_id, week, session_index, status, completed_at) VALUES ($1, $2, $3, $4, $5, CASE WHEN $5::text = 'completed' THEN now() END)",
         [userId, plan.id, week, index, status],
       );
     const progressAt = async (ms: number) => {

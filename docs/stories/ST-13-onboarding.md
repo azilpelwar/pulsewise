@@ -1,5 +1,5 @@
 # ST-13 · onboarding · screen
-Status: todo
+Status: done
 Spec ids: UI-2
 Goal: As a new user I accept the safety notice, answer readiness questions and fill my profile.
 Depends on: ST-02, ST-12

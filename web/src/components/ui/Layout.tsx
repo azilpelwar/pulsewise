@@ -8,7 +8,15 @@ import { applyTheme, getAppliedTheme, type ThemeName } from '../../design/tokens
  * Solid accent square with a white glyph: the only solid-accent icon in the product. Pass `children` for a custom
  * white mark (simple shapes only, no colour) instead of an icon.
  */
-export function BrandMark({ size = 32, icon = 'home', children }: { size?: number; icon?: IconName; children?: ReactNode }) {
+export function BrandMark({
+  size = 32,
+  icon = 'home',
+  children,
+}: {
+  size?: number;
+  icon?: IconName;
+  children?: ReactNode;
+}) {
   return (
     <span
       className="inline-flex shrink-0 items-center justify-center bg-ds-accent text-white"
@@ -86,7 +94,9 @@ export function AppShell({
   const isActive = (to: string) => activePath === to || activePath.startsWith(`${to}/`);
   const linkClass = (to: string) =>
     `flex items-center gap-2 rounded-ds px-3 py-2 text-sm font-medium transition-colors duration-200 ${
-      isActive(to) ? 'bg-ds-accent-soft text-ds-accent-text' : 'text-ds-muted hover:bg-ds-canvas hover:text-ds-text'
+      isActive(to)
+        ? 'bg-ds-accent-soft text-ds-accent-text'
+        : 'text-ds-muted hover:bg-ds-canvas hover:text-ds-text'
     }`;
 
   const brandContent = (
@@ -179,7 +189,9 @@ export function PageShell({
         <div className="mx-auto flex max-w-ds flex-wrap items-start justify-between gap-4 px-6 py-6">
           <div className="min-w-0">
             <h1 className="text-[28px] font-medium tracking-tight text-ds-text sm:text-[30px]">{title}</h1>
-            {description && <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ds-muted">{description}</p>}
+            {description && (
+              <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-ds-muted">{description}</p>
+            )}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>

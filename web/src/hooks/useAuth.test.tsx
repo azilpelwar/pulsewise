@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, api, request } from '@/api/client';
+import { setLastCoachSource, useLastCoachSource } from './lastCoachSource';
 import { AuthProvider, REFRESH_INTERVAL_MS, REFRESH_MAX_AGE_MS, SESSION_KEY, useAuth } from './useAuth';
 
 vi.mock('@/api/client', async (orig) => {
@@ -181,6 +182,49 @@ describe('useAuth', () => {
 
     unmount();
     expect(channels[0]!.closed).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
+  it('clears the last coach source on every kind of logout', async () => {
+    class FakeChannel {
+      static all: FakeChannel[] = [];
+      onmessage: ((e: { data: unknown }) => void) | null = null;
+      constructor() {
+        FakeChannel.all.push(this);
+      }
+      postMessage() {}
+      close() {}
+    }
+    vi.stubGlobal('BroadcastChannel', FakeChannel);
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    seed('tok-1', Date.now());
+    const { result } = renderHook(() => ({ auth: useAuth(), source: useLastCoachSource() }), { wrapper });
+
+    // explicit logout
+    act(() => setLastCoachSource('hosted'));
+    expect(result.current.source).toBe('hosted');
+    act(() => result.current.auth.logout());
+    expect(result.current.source).toBeNull();
+
+    // logout broadcast from another tab
+    vi.mocked(api.login).mockResolvedValue({ token: 'tok-2', user });
+    await act(() => result.current.auth.login({ email: 'a@b.com', password: 'Passw0rd!' }));
+    act(() => setLastCoachSource('local'));
+    act(() => FakeChannel.all.at(-1)!.onmessage?.({ data: 'logout' }));
+    expect(result.current.source).toBeNull();
+
+    // a 401 on a call with the token
+    await act(() => result.current.auth.login({ email: 'a@b.com', password: 'Passw0rd!' }));
+    act(() => setLastCoachSource('rules'));
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: { code: 'UNAUTHENTICATED', message: 'x', details: [] } }), {
+        status: 401,
+      }),
+    );
+    await act(() => request('/me/profile').catch(() => undefined));
+    expect(result.current.auth.isAuthenticated).toBe(false);
+    expect(result.current.source).toBeNull();
     vi.unstubAllGlobals();
   });
 

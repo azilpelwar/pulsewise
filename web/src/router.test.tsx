@@ -15,6 +15,7 @@ vi.mock('@/api/client', async (orig) => ({
     register: vi.fn(),
     refresh: vi.fn(),
     getProfile: vi.fn(),
+    coachStatus: vi.fn(),
   },
 }));
 
@@ -88,6 +89,23 @@ describe('app shell and routes', () => {
     sessionStorage.clear();
     at('/onboarding');
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('serves Onboarding to a signed-in user who has not finished, and Today to one who has', async () => {
+    const { api } = await import('@/api/client');
+    const base = { settings: {}, safetyAcceptedAt: null, displayName: null } as never;
+    vi.mocked(api.getProfile).mockResolvedValue({ ...(base as object), onboardingComplete: false } as never);
+    vi.mocked(api.coachStatus).mockResolvedValue({
+      runsOn: 'rules',
+      label: 'Built-in rules',
+      sendsDataToProvider: false,
+    });
+    at('/onboarding');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Safety notice' })).toBeInTheDocument();
+    cleanup();
+    vi.mocked(api.getProfile).mockResolvedValue({ ...(base as object), onboardingComplete: true } as never);
+    at('/onboarding');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument();
   });
 
   it('serves Login and Register to visitors', async () => {

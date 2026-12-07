@@ -98,21 +98,27 @@ export interface SetLogBody {
   pain: SetLogMeta['pain'];
 }
 
-/** The POST set-log request body: the summary's API fields plus the screen's, without the UI-only rep `side`. */
+const clamp = (n: number, max: number) => Math.min(max, Math.max(0, n));
+
+/**
+ * The POST set-log request body: the summary's API fields plus the screen's, without the UI-only rep `side`.
+ * Values are clamped to the server's limits (docs/API.md: avgRepMs <= 60000, holdSeconds <= 600, counts <= 200,
+ * reps <= 200 items) so a long rep or hold never makes the API reject, and so lose, a finished set.
+ */
 export function toSetLogBody(summary: SetSummary, meta: SetLogMeta): SetLogBody {
   return {
     exerciseId: summary.exerciseId,
     setNumber: meta.setNumber,
     ...(meta.targetReps !== undefined ? { targetReps: meta.targetReps } : {}),
     ...(meta.targetSeconds !== undefined ? { targetSeconds: meta.targetSeconds } : {}),
-    repsDone: summary.repsDone,
-    repsLeft: summary.repsLeft,
-    repsRight: summary.repsRight,
-    partialReps: summary.partialReps,
-    holdSeconds: summary.holdSeconds,
-    avgRepMs: summary.avgRepMs ?? 0,
+    repsDone: clamp(summary.repsDone, 200),
+    repsLeft: summary.repsLeft === null ? null : clamp(summary.repsLeft, 200),
+    repsRight: summary.repsRight === null ? null : clamp(summary.repsRight, 200),
+    partialReps: clamp(summary.partialReps, 200),
+    holdSeconds: clamp(summary.holdSeconds, 600),
+    avgRepMs: clamp(summary.avgRepMs ?? 0, 60_000),
     topFormIssue: summary.topFormIssue,
-    reps: summary.reps.map((r) => ({
+    reps: summary.reps.slice(0, 200).map((r) => ({
       durationMs: r.durationMs,
       minAngle: r.minAngle,
       maxAngle: r.maxAngle,

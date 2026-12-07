@@ -152,6 +152,7 @@ Errors: 400 · 404 (plan not the user's, or week/sessionIndex not in it) · 422 
 ### GET /api/sessions (API-10)
 `?limit&offset`. 200 `{ "items": [SessionListItem], "total", "limit", "offset" }`, newest `startedAt` first.
 SessionListItem: `{ "id", "week", "sessionIndex", "status", "startedAt", "completedAt", "exerciseIds": [], "setCount", "totalReps", "totalHoldSeconds" }`.
+`exerciseIds` are the session's planned exercises (from its copied blocks, in order, no repeats); `setCount`, `totalReps` (sum of `repsDone`) and `totalHoldSeconds` (sum of `holdSeconds`) count the logged sets. `limit` 1–100 and `offset` ≥ 0, else 400.
 
 ### GET /api/sessions/:id (API-11)
 200 Session + `"sets": [SetLog]` (ordered by `createdAt`) + `"summary": { "bullets": [], "source" } | null`.
@@ -168,8 +169,9 @@ Limits: `setNumber` 1–5; exactly one of `targetReps` 3–20 / `targetSeconds` 
 `repsDone`, `partialReps`, `repsLeft`, `repsRight` 0–200; `holdSeconds` 0–600; `avgRepMs` 0–60000; angles 0–360;
 `reps` ≤ 200 items, each `rules` ≤ 12 known rule ids of that exercise; `topFormIssue` a rule id of that exercise or
 null; `rpe` int 1–10; body ≤ 50 KB (413 `PAYLOAD_TOO_LARGE` above).
-The web client builds this body with `toSetLogBody(summary, { setNumber, target…, rpe, pain })` (`web/src/vision/core/setSummary.ts`): `holdSeconds` is 0 for reps exercises, `avgRepMs` 0 when the set has no reps, `reps` items carry only `durationMs`, `minAngle`, `maxAngle`, `rules` (no `side`).
-201 SetLog = request fields + `{ "id", "sessionId", "createdAt", "recommendation": null }`.
+The web client builds this body with `toSetLogBody(summary, { setNumber, target…, rpe, pain })` (`web/src/vision/core/setSummary.ts`): `holdSeconds` is 0 for reps exercises, `avgRepMs` 0 when the set has no reps, `reps` items carry only `durationMs`, `minAngle`, `maxAngle`, `rules` (no `side`). The client clamps to the limits above (`avgRepMs` ≤ 60000, `holdSeconds` ≤ 600, `repsDone`/`partialReps`/`repsLeft`/`repsRight` ≤ 200, `reps` ≤ 200 items) so the API always accepts the body.
+201 SetLog = request fields + `{ "id", "sessionId", "createdAt", "recommendation": null }`. `repsLeft`/`repsRight` are `null` when omitted; only the target key that was sent (`targetReps` or `targetSeconds`) is present. Unknown fields are dropped.
+A set is saved once per (session, exercise, `setNumber`): a retry gets 409 `SET_EXISTS` and the first write is kept, so the client treats 409 as saved (D-17). On a completed session a retry of an already saved set still gets 409 `SET_EXISTS` (so the client counts it saved, EC-9); a new set gets 422 `SESSION_COMPLETED`. An `exerciseId` that is not in the session's blocks, or a `setNumber` above that block's `sets`, is 400 `VALIDATION_ERROR` with `details[].path` `/exerciseId` or `/setNumber`.
 Errors: 400 · 404 · 409 `SET_EXISTS` (same session, exercise, set number) · 422 `SESSION_COMPLETED` · 401.
 
 ### POST /api/sessions/:id/complete (API-13)

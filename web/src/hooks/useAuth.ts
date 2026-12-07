@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { ApiError, api, setAuthToken, setUnauthenticatedHandler } from '@/api/client';
 import type { AuthUser, LoginRequest, RegisterRequest } from '@/api/types';
+import { setLastCoachSource } from './lastCoachSource';
 
 /** The web app renews its token every 30 minutes while open (D-6, NFR-15). */
 export const REFRESH_INTERVAL_MS = 30 * 60_000;
@@ -95,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     apply(null);
     queryClient.clear();
+    setLastCoachSource(null);
     authChannel?.postMessage('logout');
   }, [apply, queryClient]);
 
@@ -106,6 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (e.data !== 'logout') return;
       apply(null);
       queryClient.clear();
+      setLastCoachSource(null);
     };
     authChannel = ch;
     return () => {

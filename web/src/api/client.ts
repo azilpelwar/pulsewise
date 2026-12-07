@@ -2,10 +2,16 @@ import type {
   ApiErrorBody,
   AppConfig,
   AuthResponse,
+  CoachStatus,
+  DeleteAccountRequest,
+  ExerciseList,
   Healthz,
   LoginRequest,
   Profile,
+  ProfileUpdate,
   RefreshResponse,
+  SafetyRequest,
+  SafetyResponse,
   RegisterRequest,
 } from './types';
 
@@ -83,4 +89,12 @@ export const api = {
     request<AuthResponse>('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
   refresh: () => request<RefreshResponse>('/auth/refresh', { method: 'POST' }),
   getProfile: () => request<Profile>('/me/profile'),
+  saveProfile: (body: ProfileUpdate) =>
+    request<Profile>('/me/profile', { method: 'PUT', body: JSON.stringify(body) }),
+  deleteAccount: (body: DeleteAccountRequest) =>
+    request<void>('/me', { method: 'DELETE', body: JSON.stringify(body) }),
+  acceptSafety: (body: SafetyRequest) =>
+    request<SafetyResponse>('/me/safety', { method: 'POST', body: JSON.stringify(body) }),
+  coachStatus: () => request<CoachStatus>('/coach/status'),
+  getExercises: () => request<ExerciseList>('/exercises'),
 };

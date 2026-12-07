@@ -1,5 +1,5 @@
 # ST-07 · sessions · slice
-Status: todo
+Status: done
 Spec ids: API-9, API-10, API-11, API-12, API-13, API-18, DM-5, DM-6, FR-29, FR-22, EC-9, EC-14, AB-6, AB-7, AC-17
 Goal: As a user I can start a session from my plan, log each set with my effort and pain, list and delete sessions.
 Depends on: ST-02, ST-06

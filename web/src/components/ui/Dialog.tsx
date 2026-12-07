@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Icon } from './Icon';
 
 /**
@@ -11,6 +11,7 @@ export function Dialog({
   title,
   children,
   footer,
+  dismissible = true,
 }: {
   open: boolean;
   onClose: () => void;
@@ -18,7 +19,10 @@ export function Dialog({
   children: ReactNode;
   /** Buttons, right-aligned: secondary (Cancel) then primary. */
   footer?: ReactNode;
+  /** False while a request runs: Esc and the close button do nothing, so the open state stays consistent. */
+  dismissible?: boolean;
 }) {
+  const titleId = useId();
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -32,18 +36,20 @@ export function Dialog({
     <dialog
       ref={ref}
       onClose={onClose}
-      aria-labelledby="dialog-title"
+      onCancel={dismissible ? undefined : (e) => e.preventDefault()}
+      aria-labelledby={titleId}
       className="w-full max-w-lg rounded-ds-lg border border-ds-border bg-ds-card p-0 text-ds-text backdrop:bg-black/50 open:animate-scale-in"
     >
       <div className="flex items-center justify-between border-b border-ds-border px-6 py-4">
-        <h2 id="dialog-title" className="text-lg font-medium tracking-tight">
+        <h2 id={titleId} className="text-lg font-medium tracking-tight">
           {title}
         </h2>
         <button
           type="button"
           onClick={onClose}
+          disabled={!dismissible}
           aria-label="Close"
-          className="rounded-ds p-1.5 text-ds-muted hover:bg-ds-canvas hover:text-ds-text"
+          className="rounded-ds p-1.5 text-ds-muted hover:bg-ds-canvas hover:text-ds-text disabled:opacity-50"
         >
           <Icon name="close" size={18} />
         </button>

@@ -61,3 +61,63 @@ export interface Profile {
   safetyAcceptedAt: string | null;
   onboardingComplete: boolean;
 }
+
+/** GET /api/me/profile `settings` (docs/API.md API-4; every key optional, D-19 for exercise). */
+export interface ProfileSettings {
+  voice?: { muted?: boolean; volume?: number; voiceName?: string | null; speakReps?: boolean };
+  camera?: { mirror?: boolean };
+  voiceInput?: { enabled?: boolean };
+  developer?: { modelVariant?: 'lite' | 'full'; showOverlay?: boolean };
+  exercise?: { pushupVariant?: 'full' | 'knees' };
+}
+
+/** PUT /api/me/profile (API-4). */
+export interface ProfileUpdate {
+  displayName: string;
+  experience: 'beginner' | 'returning';
+  goal: 'general_fitness' | 'strength' | 'mobility';
+  daysPerWeek: number;
+  sessionMinutes: number;
+  heightCm?: number | null;
+  weightKg?: number | null;
+  settings?: ProfileSettings;
+}
+
+/** GET /api/coach/status (FR-47, D-11). */
+export interface CoachStatus {
+  runsOn: 'local' | 'hosted' | 'rules';
+  label: string;
+  sendsDataToProvider: boolean;
+}
+
+/** POST /api/me/safety (API-5, FR-2, FR-3). Keys are the seven readiness questions (D-29). */
+export const SAFETY_KEYS = [
+  'heartCondition',
+  'chestPain',
+  'dizziness',
+  'boneJointProblem',
+  'bloodPressureMedication',
+  'otherReason',
+  'pregnant',
+] as const;
+export type SafetyAnswers = Record<(typeof SAFETY_KEYS)[number], boolean>;
+export interface SafetyRequest {
+  accepted: true;
+  answers: SafetyAnswers;
+  clearanceAcknowledged?: boolean;
+}
+export interface SafetyResponse {
+  safetyAcceptedAt: string;
+  anyYes: boolean;
+  clearanceAcknowledged: boolean;
+}
+
+/** DELETE /api/me (API-19). */
+export interface DeleteAccountRequest {
+  password: string;
+}
+
+/** GET /api/exercises (API-6); definitions are typed by the shared catalogue. */
+export interface ExerciseList {
+  items: import('@shared/exercises/types').ExerciseDefinition[];
+}

@@ -8,3 +8,4 @@
 19:31 · S04-S07 · 🔴 · done (2 reviewers: 4 high/16 med fixed) · profile 11, exercises 4, coach 25, vision 37 tests · 35 · pending
 19:52 · S08-S09 · 🔴 · done (reviewers: 2 high/9 med fixed) · coach-limits+health 69 api, vision 75 web · 40 · pending
 20:16 · S10,S13,S15 · 🔴 · done (reviewers: 1 high/8 med fixed) · plans 10, deployment 40, web 118 + e2e auth 7 · 45 · pending
+20:43 · S11,S16,S19 · 🔴 · done (reviewers: 0 high/11 med fixed) · sessions 22, web 150 + e2e 30 · 40 · pending

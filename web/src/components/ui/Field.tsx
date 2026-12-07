@@ -127,3 +127,178 @@ export function Toggle({
     </button>
   );
 }
+
+interface CheckboxProps {
+  label: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  name?: string;
+  id?: string;
+  hint?: string;
+  /** Validation message; announced (`role="alert"`) and tied to the input. */
+  error?: string;
+}
+
+/** Labelled checkbox (44px touch row). The label wraps the input; hint and error are linked by aria-describedby. */
+export function Checkbox({ label, checked, onChange, name, id, hint, error }: CheckboxProps) {
+  const autoId = useId();
+  const fieldId = id ?? autoId;
+  return (
+    <div className="space-y-2">
+      <label
+        htmlFor={fieldId}
+        className="flex min-h-11 cursor-pointer items-start gap-3 text-[15px] text-ds-text"
+      >
+        <input
+          id={fieldId}
+          type="checkbox"
+          name={name}
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(fieldId, hint, error)}
+          className="mt-0.5 h-5 w-5 shrink-0 rounded border-ds-border-strong bg-ds-canvas text-ds-accent focus:ring-0 focus:ring-offset-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent"
+        />
+        <span>{label}</span>
+      </label>
+      {hint && !error && (
+        <p id={`${fieldId}-hint`} className="text-[13px] text-ds-muted">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={`${fieldId}-error`} role="alert" className="text-sm font-medium text-ds-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export interface RadioOption {
+  value: string;
+  label: string;
+}
+
+interface RadioGroupProps {
+  /** The question or group name; the fieldset's legend. */
+  legend: string;
+  name: string;
+  options: RadioOption[];
+  /** Selected value, or undefined / '' while nothing is chosen. */
+  value: string | undefined;
+  onChange: (value: string) => void;
+  hint?: string;
+  error?: string;
+  /** Give the error `role="alert"` (default). Pass false when a form-level summary alert already announces it. */
+  announceError?: boolean;
+}
+
+/** Radio options in a `fieldset` with a `legend`. The error is linked to the fieldset by aria-describedby. */
+export function RadioGroup({
+  legend,
+  name,
+  options,
+  value,
+  onChange,
+  hint,
+  error,
+  announceError = true,
+}: RadioGroupProps) {
+  const id = useId();
+  return (
+    <fieldset aria-describedby={describedBy(id, hint, error)} className="min-w-0 space-y-2">
+      <legend className="text-[15px] font-medium text-ds-text">{legend}</legend>
+      <div className="flex flex-wrap gap-3">
+        {options.map((o) => (
+          <label
+            key={o.value}
+            className="flex min-h-11 min-w-20 cursor-pointer items-center gap-2 rounded-ds border border-ds-border px-3.5 text-[15px] text-ds-text hover:border-ds-border-strong"
+          >
+            <input
+              type="radio"
+              name={name}
+              value={o.value}
+              checked={value === o.value}
+              onChange={() => onChange(o.value)}
+              aria-invalid={error ? true : undefined}
+              className="h-5 w-5 border-ds-border-strong bg-ds-canvas text-ds-accent focus:ring-0 focus:ring-offset-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ds-accent"
+            />
+            {o.label}
+          </label>
+        ))}
+      </div>
+      {hint && !error && (
+        <p id={`${id}-hint`} className="text-[13px] text-ds-muted">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p
+          id={`${id}-error`}
+          role={announceError ? 'alert' : undefined}
+          className="text-sm font-medium text-ds-danger"
+        >
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+interface RangeProps {
+  label: string;
+  value: number;
+  onChange: (next: number) => void;
+  min: number;
+  max: number;
+  step?: number;
+  /** Text for the current value, shown beside the slider and used as aria-valuetext. Default: the number. */
+  format?: (value: number) => string;
+  name?: string;
+  id?: string;
+  hint?: string;
+  error?: string;
+}
+
+/** Slider with a visible label and a live value readout (e.g. volume as a percentage). */
+export function Range({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+  format = String,
+  name,
+  id,
+  hint,
+  error,
+}: RangeProps) {
+  const autoId = useId();
+  const fieldId = id ?? autoId;
+  const text = format(value);
+  return (
+    <FieldShell id={fieldId} label={label} hint={hint} error={error}>
+      <div className="flex items-center gap-4">
+        <input
+          id={fieldId}
+          type="range"
+          name={name}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          aria-valuetext={text}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(fieldId, hint, error)}
+          className="h-2 min-w-0 flex-1 cursor-pointer accent-ds-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ds-accent"
+        />
+        <output htmlFor={fieldId} className="w-12 text-right text-sm tabular-nums text-ds-muted">
+          {text}
+        </output>
+      </div>
+    </FieldShell>
+  );
+}

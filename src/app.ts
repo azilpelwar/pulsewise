@@ -22,6 +22,7 @@ import { profileRoutes } from './modules/profile/routes.js';
 import { safetyRoutes } from './modules/safety/routes.js';
 import { exerciseRoutes } from './modules/exercises/routes.js';
 import { planRoutes } from './modules/plans/routes.js';
+import { sessionRoutes } from './modules/sessions/routes.js';
 import { registerAuth } from './plugins/auth.js';
 import { configRoutes } from './routes/config.js';
 import { healthRoutes } from './routes/health.js';
@@ -175,6 +176,7 @@ export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {
   await app.register(exerciseRoutes, { prefix: '/api' });
   await app.register(coachStatusRoutes, { prefix: '/api' });
   await app.register(planRoutes, { prefix: '/api' });
+  await app.register(sessionRoutes, { prefix: '/api' });
 
   return app;
 }

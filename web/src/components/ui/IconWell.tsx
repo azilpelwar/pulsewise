@@ -9,7 +9,11 @@ const tones: Record<Tone, string> = {
   danger: 'bg-ds-danger-soft border-ds-danger-border text-ds-danger',
 };
 
-const sizes = { sm: 'h-8 w-8 rounded-[8px]', md: 'h-9 w-9 rounded-[9px]', lg: 'h-14 w-14 rounded-ds-md' } as const;
+const sizes = {
+  sm: 'h-8 w-8 rounded-[8px]',
+  md: 'h-9 w-9 rounded-[9px]',
+  lg: 'h-14 w-14 rounded-ds-md',
+} as const;
 
 /**
  * Tinted square that holds a feature icon. Feature icons never sit naked on the page.

@@ -1,5 +1,5 @@
 # ST-20 · settings · screen
-Status: todo
+Status: done
 Spec ids: UI-9, FR-47, FR-40
 Goal: As a user I edit my profile, voice, camera, voice input and developer settings, see where the coach runs, and can delete my account.
 Depends on: ST-02, ST-05, ST-12

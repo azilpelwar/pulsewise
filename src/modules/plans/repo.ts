@@ -71,8 +71,7 @@ export async function insertActive(
 }
 
 /**
- * Session indexes completed in (plan, week) by this user. The sessions table arrives with ST-07 (migration 006);
- * until it exists nothing is completed. Remove the guard when 006 is in.
+ * Session indexes completed in (plan, week) by this user (sessions table, migration 006).
  */
 export async function completedIndexes(
   db: Queryable,
@@ -80,8 +79,6 @@ export async function completedIndexes(
   planId: string,
   week: number,
 ): Promise<Set<number>> {
-  const exists = await db.query("SELECT to_regclass('public.sessions') IS NOT NULL AS ok");
-  if (!exists.rows[0]?.ok) return new Set();
   const { rows } = await db.query<{ session_index: number }>(
     `SELECT DISTINCT session_index FROM sessions
      WHERE user_id = $1 AND plan_id = $2 AND week = $3 AND status = 'completed'`,

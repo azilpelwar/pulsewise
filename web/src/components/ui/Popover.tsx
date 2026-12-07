@@ -125,7 +125,9 @@ export function Menu({
                   item.danger ? 'text-ds-danger' : 'text-ds-text'
                 }`}
               >
-                {item.icon && <Icon name={item.icon} size={18} className={item.danger ? '' : 'text-ds-muted'} />}
+                {item.icon && (
+                  <Icon name={item.icon} size={18} className={item.danger ? '' : 'text-ds-muted'} />
+                )}
                 {item.label}
               </button>
             </li>

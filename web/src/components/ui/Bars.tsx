@@ -120,7 +120,9 @@ export function BarList({
                 style={{ width: `${pct(i.value, scale)}%` }}
               />
             </span>
-            <span className="text-right tabular-nums text-ds-text">{i.valueText ?? i.value.toLocaleString()}</span>
+            <span className="text-right tabular-nums text-ds-text">
+              {i.valueText ?? i.value.toLocaleString()}
+            </span>
           </li>
         ))}
       </ul>

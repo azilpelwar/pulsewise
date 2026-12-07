@@ -6,8 +6,10 @@ import RequireAuth from '@/components/RequireAuth';
 import Home from '@/pages/Home';
 import NotFound from '@/pages/NotFound';
 import Login from '@/pages/Login';
+import Onboarding from '@/pages/Onboarding';
 import Register from '@/pages/Register';
-import Placeholder, { NarrowPlaceholder, WorkoutPlaceholder } from '@/pages/Placeholder';
+import Settings from '@/pages/Settings';
+import Placeholder, { WorkoutPlaceholder } from '@/pages/Placeholder';
 
 // One route per screen in docs/SCREENS.md. Login, Register and Home are real so far.
 export const routes = [
@@ -25,7 +27,7 @@ export const routes = [
         children: [
           {
             path: '/onboarding',
-            element: <NarrowPlaceholder title="Onboarding" />,
+            element: <Onboarding />,
             errorElement: <ErrorPage />,
           },
           { path: '/workout/:sessionId', element: <WorkoutPlaceholder />, errorElement: <ErrorPage /> },
@@ -37,7 +39,7 @@ export const routes = [
               { path: '/plan', element: <Placeholder title="Plan" /> },
               { path: '/sessions/:sessionId', element: <Placeholder title="Session summary" /> },
               { path: '/history', element: <Placeholder title="History" /> },
-              { path: '/settings', element: <Placeholder title="Settings" /> },
+              { path: '/settings', element: <Settings /> },
             ],
           },
         ],

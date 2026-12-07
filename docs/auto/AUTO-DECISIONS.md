@@ -81,3 +81,11 @@ Options: fix all · fix high only
 Why: harness/rules/auto-mode.md "Fix every high and medium finding".
 Reversible: yes
 Confidence: high
+
+## D-11 · S11, S16, S19 · review of sessions, onboarding and settings
+Question a human would have answered: Accept the reviewers' findings?
+Decision: No highs. Fixed every medium (saved-set retry after completion now 409, client set-log clamping, Esc during account deletion, duplicate queries, save button state, deletion e2e proof, audit rows, kit accessibility gaps) and the lows. Logged as D-35 and D-36.
+Options: fix all · fix high only
+Why: harness/rules/auto-mode.md "Fix every high and medium finding".
+Reversible: yes
+Confidence: high

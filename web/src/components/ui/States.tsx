@@ -71,7 +71,9 @@ export function EmptyState({
         </IconWell>
       </div>
       <Heading className="mb-2 text-lg font-medium tracking-tight text-ds-text">{title}</Heading>
-      {description && <p className="mx-auto mb-4 max-w-sm text-[15px] leading-relaxed text-ds-muted">{description}</p>}
+      {description && (
+        <p className="mx-auto mb-4 max-w-sm text-[15px] leading-relaxed text-ds-muted">{description}</p>
+      )}
       {action}
     </div>
   );

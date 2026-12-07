@@ -29,7 +29,12 @@ export function DataTable<T>({
   const align = (c: Column<T>) => (c.numeric ? 'text-right tabular-nums' : 'text-left');
   const hide = (c: Column<T>) => (c.hideOnMobile ? 'hidden md:table-cell' : '');
   return (
-    <div className="overflow-x-auto">
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label={caption}
+      className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ds-accent"
+    >
       <table className="w-full divide-y divide-ds-border">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-ds-canvas">

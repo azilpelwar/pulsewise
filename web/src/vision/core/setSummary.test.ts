@@ -111,7 +111,9 @@ describe('summariseSet', () => {
   });
 
   it('produces exactly the docs/API.md set-log body', () => {
-    // The POST /api/sessions/:id/sets request, written from docs/API.md (strict: no extra keys).
+    // The POST /api/sessions/:id/sets request, written from docs/API.md (strict: no extra keys). The limits are
+    // copied from src/modules/sessions/schema.ts (setLogBody); web does not import server files (Node-side zod
+    // schema pulling server modules), so keep the two in step.
     const ruleId = z.enum([
       'forward_lean',
       'heels_lifting',
@@ -191,5 +193,70 @@ describe('summariseSet', () => {
     expect(setLog.parse(plankBody)).toEqual(plankBody);
     expect(plankBody).toMatchObject({ holdSeconds: 31, topFormIssue: 'hips_sagging', reps: [] });
     expect(plankBody).not.toHaveProperty('targetReps');
+  });
+
+  it('clamps a long rep, a long hold and oversized counts so the API accepts the body', () => {
+    const setLog = z.object({
+      exerciseId: z.string(),
+      setNumber: z.number().int().min(1).max(5),
+      targetReps: z.number().int().min(3).max(20).optional(),
+      targetSeconds: z.number().int().min(10).max(90).optional(),
+      repsDone: z.number().int().min(0).max(200),
+      repsLeft: z.number().int().min(0).max(200).nullable(),
+      repsRight: z.number().int().min(0).max(200).nullable(),
+      partialReps: z.number().int().min(0).max(200),
+      holdSeconds: z.number().int().min(0).max(600),
+      avgRepMs: z.number().int().min(0).max(60_000), // copied from src/modules/sessions/schema.ts
+      topFormIssue: z.string().nullable(),
+      reps: z
+        .array(
+          z.object({
+            durationMs: z.number().min(0).max(600_000),
+            minAngle: z.number(),
+            maxAngle: z.number(),
+            rules: z.array(z.string()),
+          }),
+        )
+        .max(200),
+      rpe: z.number().int().min(1).max(10),
+      pain: z.enum(['none', 'mild_discomfort', 'pain']),
+    });
+    const slow = summariseSet({
+      exerciseId: 'squat',
+      mode: 'reps',
+      reps: [{ durationMs: 70_000, minAngle: 90, maxAngle: 170, rules: [] }],
+      partialReps: 250,
+      ruleFirings: [],
+    });
+    const slowBody = toSetLogBody(slow, { setNumber: 1, targetReps: 5, rpe: 5, pain: 'none' });
+    expect(slow.avgRepMs).toBe(70_000);
+    expect(slowBody.avgRepMs).toBe(60_000);
+    expect(slowBody.partialReps).toBe(200);
+    expect(setLog.safeParse(slowBody).success).toBe(true);
+
+    const many = summariseSet({
+      exerciseId: 'squat',
+      mode: 'reps',
+      reps: Array.from({ length: 230 }, () => ({ durationMs: 2000, minAngle: 90, maxAngle: 170, rules: [] })),
+      partialReps: 0,
+      ruleFirings: [],
+    });
+    const manyBody = toSetLogBody(many, { setNumber: 1, targetReps: 5, rpe: 5, pain: 'none' });
+    expect(manyBody.reps).toHaveLength(200);
+    expect(manyBody.repsDone).toBe(200);
+    expect(setLog.safeParse(manyBody).success).toBe(true);
+
+    const hold = summariseSet({
+      exerciseId: 'plank',
+      mode: 'hold',
+      reps: [],
+      partialReps: 0,
+      ruleFirings: [],
+      holdMs: 700_000,
+    });
+    const holdBody = toSetLogBody(hold, { setNumber: 1, targetSeconds: 30, rpe: 5, pain: 'none' });
+    expect(hold.holdSeconds).toBe(700);
+    expect(holdBody.holdSeconds).toBe(600);
+    expect(setLog.safeParse(holdBody).success).toBe(true);
   });
 });

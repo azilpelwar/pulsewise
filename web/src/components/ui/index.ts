@@ -7,7 +7,7 @@ export { DataTable, type Column } from './DataTable';
 export { DescriptionList, type DescriptionItem } from './DescriptionList';
 export { Dialog } from './Dialog';
 export { ErrorPage } from './ErrorPage';
-export { Input, Select, Toggle } from './Field';
+export { Checkbox, Input, RadioGroup, Range, Select, Toggle, type RadioOption } from './Field';
 export { Icon, type IconName } from './Icon';
 export { IconWell } from './IconWell';
 export { Kbd } from './Kbd';
