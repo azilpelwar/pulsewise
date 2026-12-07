@@ -15,7 +15,7 @@
 | S11 | sessions | slice | sessions | w5 | done | ST-07 |
 | S12 | coach-next-set-summary | slice | coach-next-set-summary | w6 | done | ST-08 |
 | S13 | deployment | slice | deployment | w6 | done | ST-11 |
-| S14 | redteam mid-way | redteam | | | todo | after the API slices |
+| S14 | redteam mid-way | redteam | | | done | 0 FAIL, 3 RISK fixed or accepted (docs/REDTEAM.md) |
 | S15 | auth screens | ui-slice | auth-screens | w7 | done | ST-12 |
 | S16 | onboarding | ui-slice | onboarding | w7 | done | ST-13 |
 | S17 | today | ui-slice | today | w7 | done | ST-14 |

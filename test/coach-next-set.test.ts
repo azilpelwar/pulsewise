@@ -724,6 +724,20 @@ describe('POST /coach/next-set safety review fixes', () => {
     expect(second.targetReps).toBe(12); // 10 + 20%
   });
 
+  it('gives the coach the server reference target, so a rules answer inside the step is not clamped', async () => {
+    const c = await setup({ squat: 8 });
+    await logSet(c, squatSet({ targetReps: 10, repsDone: 10, reps: ruleReps(10, 0), rpe: 5 }));
+    const res = await base.inject({
+      method: 'POST',
+      url: '/api/coach/next-set',
+      headers: c.h,
+      payload: { sessionId: c.sessionId, exerciseId: 'squat', setNumber: 1 },
+    });
+    const body = res.json() as Rec;
+    expect(res.statusCode).toBe(200);
+    expect(body).toMatchObject({ targetReps: 9, clamped: false, clampedBy: [], source: 'rules' });
+  });
+
   it('computes the form-rule share from the logged reps, ignoring the client topFormIssue', async () => {
     const c = await setup();
     await logSet(c, squatSet({ topFormIssue: null, reps: ruleReps(10, 6), rpe: 5 }));

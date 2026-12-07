@@ -88,6 +88,16 @@ export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {
     exposeChain: deps.coach?.exposeChain,
   });
 
+  // An empty body sent with a JSON content type means "no body" (D-43): no-body POSTs such as /coach/plan must not
+  // fail only because a client always sends the header. Non-empty bodies use Fastify's own JSON parser.
+  const jsonParser = app.getDefaultJsonParser('error', 'error');
+  app.removeContentTypeParser('application/json');
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (req, body, done) => {
+    const text = typeof body === 'string' ? body : body.toString('utf8');
+    if (text.trim() === '') return done(null, undefined);
+    jsonParser(req, text, done);
+  });
+
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 

@@ -110,3 +110,7 @@ Confidence: high
 - Reviewers found 5 high and 18 medium issues across ST-17/18/19/21 (shared offline queue between users, pain
   forgotten on reload, `make eval` hiding failures, unlogged clip format, no failure-path e2e). All fixed with tests;
   decisions in D-40–D-42. Audit rows updated; clip and coach-quality items are `needs-human-data`.
+
+## D-15 · S14 · mid-way red team
+- No signed-in `claude` CLI: attacker was a fresh-context Opus subagent on the prepared sandbox. 0 FAIL, 3 RISK: two
+  fixed (D-43), `limit>100 → 400` accepted. Load numbers deferred to S27 (template not adapted yet).

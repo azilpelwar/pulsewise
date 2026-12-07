@@ -88,6 +88,26 @@ afterAll(async () => {
 });
 
 describe('POST /coach/plan', () => {
+  it('accepts an empty body sent with a JSON content type, and still rejects malformed JSON', async () => {
+    const app = await appWith();
+    const { token } = await userWithProfile(app);
+    const empty = await app.inject({
+      method: 'POST',
+      url: '/api/coach/plan',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      payload: '',
+    });
+    expect(empty.statusCode, empty.body).toBe(201);
+    const bad = await app.inject({
+      method: 'POST',
+      url: '/api/coach/plan',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      payload: '{"x":',
+    });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error.code).toBe('VALIDATION_ERROR');
+  });
+
   it('generates a bounded 4-week plan', async () => {
     const app = await appWith();
     const { token } = await userWithProfile(app);

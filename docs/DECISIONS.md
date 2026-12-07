@@ -334,3 +334,12 @@ the app port exposed must keep 0. IPv6 clients are keyed by their /64 (`ipKey`),
 - Voice input starts only from a click on its toggle in the current visit; recognition stops on `network` and
   permission errors and backs off (1 s → 30 s) on `no-speech`/`aborted`. Kit `Toggle` gained an optional `disabled`.
 - The fixture e2e expects the plan to start with squat because the landmark fixture only performs squats.
+
+## D-43 Mid-way red team fixes (2026-12-07)
+- An empty body with `content-type: application/json` is treated as no body (custom JSON parser in `src/app.ts`
+  wrapping Fastify's own); malformed JSON is still 400 VALIDATION_ERROR.
+- `POST /coach/next-set` gives the coach the same reference target the guardrails step from (previous stored
+  recommendation, else the plan block), not the client-logged target, so an answer inside the step is not flagged
+  `clamped`. The client-logged target is still stored with the set.
+- `limit` above 100 stays a 400 VALIDATION_ERROR (explicit, matches the validation of every other field) instead of
+  silently clamping.

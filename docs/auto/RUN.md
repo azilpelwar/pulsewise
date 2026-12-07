@@ -12,3 +12,4 @@
 20:57 · S12+Today · 🔴 · done (reviewers: 2 high/7 med fixed) · coach 97, web 155 + e2e · 35 · pending
 21:32 · S18,S20 · 🟡 · done (reviewers: 1 high/7 med fixed) · web 215 + e2e · 50 · pending
 22:28 · S21-S24 · 🔴 · done (reviewers: 5 high/18 med fixed) · full make check green incl. e2e · 90 · pending
+22:52 · S14 · 🔴 · done (0 FAIL, 3 RISK: 2 fixed, 1 accepted) · redteam 46 PASS · 25 · pending

@@ -89,6 +89,22 @@ export async function nextSet(
   const input = toNextSetInput(set, profile.experience ?? 'beginner');
   const hold = exerciseMode(input.exerciseId) === 'hold';
 
+  // Step reference: set 1 steps from the plan block; later sets from the previous set's stored (clamped)
+  // recommendation, else the plan block. Never the target the client logged.
+  const session = await getSessionForCoach(deps.db, userId, req.sessionId);
+  const block = session?.blocks.find((b) => b.exerciseId === req.exerciseId);
+  const planTarget = hold ? block?.targetSeconds : block?.targetReps;
+  const previous = earlier.find((s) => s.setNumber === req.setNumber - 1)?.recommendation;
+  const storedTarget =
+    previous?.action === 'continue' ? previous[hold ? 'targetSeconds' : 'targetReps'] : undefined;
+  const previousTarget = req.setNumber > 1 && typeof storedTarget === 'number' ? storedTarget : undefined;
+  const prevTarget = previousTarget ?? planTarget;
+  // The coach sees the same reference target the guardrails step from (D-43), so a correct answer is not clamped.
+  if (prevTarget !== undefined) {
+    if (hold) input.targetSeconds = prevTarget;
+    else input.targetReps = prevTarget;
+  }
+
   // FR-31: pain is answered by code alone. It never reaches the coach, so it cannot be refused by a limit (429)
   // or lost to a model failure, and it does not count toward any limit.
   if (input.pain === 'pain') {
@@ -102,17 +118,6 @@ export async function nextSet(
     await saveSetRecommendation(deps.db, userId, set.id, response as unknown as Record<string, unknown>);
     return response;
   }
-
-  // Step reference: set 1 steps from the plan block; later sets from the previous set's stored (clamped)
-  // recommendation, else the plan block. Never the target the client logged.
-  const session = await getSessionForCoach(deps.db, userId, req.sessionId);
-  const block = session?.blocks.find((b) => b.exerciseId === req.exerciseId);
-  const planTarget = hold ? block?.targetSeconds : block?.targetReps;
-  const previous = earlier.find((s) => s.setNumber === req.setNumber - 1)?.recommendation;
-  const storedTarget =
-    previous?.action === 'continue' ? previous[hold ? 'targetSeconds' : 'targetReps'] : undefined;
-  const previousTarget = req.setNumber > 1 && typeof storedTarget === 'number' ? storedTarget : undefined;
-  const prevTarget = previousTarget ?? planTarget;
 
   const answer = await deps.coachCall(userId, 'nextSet', (coach) =>
     coach.nextSet(input, { signal: opts.signal }),
