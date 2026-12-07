@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+.harness/
+*.log
+.DS_Store
+.claude/settings.local.json
+playwright-report/
+test-results/
+
+# Load-bench scratch (fixture may hold short-lived tokens); load/results/ is kept
+load/.bench/

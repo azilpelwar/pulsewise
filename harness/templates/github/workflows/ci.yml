@@ -1,0 +1,42 @@
+# Copied by /scaffold. Every pull request runs the definition of done (make check, e2e included when web/ exists),
+# the spec audit's format and coverage check (inside make check), and a secret scan.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: '[ ! -f web/package.json ] || npm ci --prefix web'
+      - run: '[ ! -f web/package.json ] || npx --prefix web playwright install --with-deps chromium'
+      # make check starts Postgres itself (make db: docker compose, 127.0.0.1:DB_DEV_PORT from harness.env).
+      - run: FORCE=1 CHECK_SCOPE=full make check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: .harness/screenshots/
+          if-no-files-found: ignore
+  secrets:
+    runs-on: ubuntu-latest
+    # gitleaks-action lists the PR's commits through the API, which needs pull-requests: read.
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
