@@ -1,0 +1,28 @@
+# Copied by /scaffold to .github/dependabot.yml. Remove the /web entries for an API-only project.
+# Minor and patch updates come as one grouped PR per directory; each major comes alone, because a major can change
+# APIs and gets its own story card (/deps). Security updates are opened as soon as an alert appears.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions:
+        patterns: ['*']

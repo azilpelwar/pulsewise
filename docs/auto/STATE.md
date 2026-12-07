@@ -3,7 +3,7 @@
 | id | step | command | args | group | status | notes |
 |----|------|---------|------|-------|--------|-------|
 | S01 | plan | spec-to-plan | | | done | reviewer + product-owner passes done |
-| S02 | scaffold | scaffold | | | todo | |
+| S02 | scaffold | scaffold | | | done | Playwright uses PLAYWRIGHT_CHROMIUM_EXECUTABLE in this sandbox |
 | S03 | auth | slice | auth | w1 | todo | ST-01 |
 | S04 | profile-safety | slice | profile-safety | w2 | todo | ST-02 |
 | S05 | exercises | slice | exercises | w2 | todo | ST-03 |

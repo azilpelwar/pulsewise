@@ -136,3 +136,11 @@ Q4: both deletes as specified (FR-49). Q5: no WebLLM.
 
 ## D-24 Hidden-tab camera release (MED-1)
 Tab hidden > 60 s (injectable clock) → stop tracks, cancel loop, release model; returning shows "Start camera" again.
+
+## D-25 No-flash theme script is external because of the CSP
+The no-flash theme snippet from `harness/rules/design-system.md` is inline, but the CSP required by NFR-8 has
+`script-src 'self' 'wasm-unsafe-eval'` (no `unsafe-inline`, `harness/rules/security.md`), so an inline script would be
+blocked. The same code lives in `web/public/theme-init.js` and `web/index.html` loads it with a plain
+`<script src="/theme-init.js"></script>` in `<head>` (synchronous, so there is still no flash). nginx sends the CSP and
+the other security headers on every response (`web/security-headers.conf`, included in each location because
+`add_header` is not inherited into a location that defines its own).

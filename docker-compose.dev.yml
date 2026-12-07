@@ -1,0 +1,5 @@
+# Local tests only: publishes Postgres on loopback (DB_DEV_PORT in harness.env).
+services:
+  db:
+    ports:
+      - '127.0.0.1:55432:5432'
