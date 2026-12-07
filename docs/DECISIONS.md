@@ -144,3 +144,22 @@ blocked. The same code lives in `web/public/theme-init.js` and `web/index.html` 
 `<script src="/theme-init.js"></script>` in `<head>` (synchronous, so there is still no flash). nginx sends the CSP and
 the other security headers on every response (`web/security-headers.conf`, included in each location because
 `add_header` is not inherited into a location that defines its own).
+
+## D-26 Client IP and proxy trust (AB-3, AB-4)
+Per-IP limits key on the client address. `TRUST_PROXY_HOPS` (default 0) is how many reverse proxies in front of the
+app are trusted to append to `X-Forwarded-For`. docker-compose sets it to 1 (nginx in the web container) and binds the
+app port to 127.0.0.1 only, so no client can reach the app without passing nginx and forge the header. Anyone running
+the app port exposed must keep 0. IPv6 clients are keyed by their /64 (`ipKey`), since one client usually holds one.
+
+## D-27 Auth details settled while building ST-01
+- Register order: validation → mode (closed = 403 before counting) → per-IP limit → invite → email. Every request that
+  passes validation and mode counts; validation failures do not.
+- Login checks the IP limit, then the email limit; a request blocked on IP is not counted against the email. Login
+  uses the same 8–128 password rule as register, so a too-short password is 400, not 401.
+- Invite codes are normalised (whitespace removed, upper-cased) before sha256; `inviteCode: null` means missing.
+- Refresh is refused when now − authTime > 12 h (exactly 12 h still refreshes) and does not restart the 12 h.
+- Token claims `{ sub, authTime, iat, exp }`, HS256 only.
+- `rate_limit_counters`: each call deletes older windows of its key, and about 1 call in 100 sweeps windows older than
+  a day for all keys.
+- Not handled yet (for the deployment slice, ST-11): refusing the dev JWT_SECRET in production, and shipping the
+  invite script in the production image (today it runs through tsx locally against DATABASE_URL).

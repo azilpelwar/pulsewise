@@ -18,9 +18,11 @@ services:
   app:
     build: .
     ports:
-      - '3000:3000'
+      # Loopback only: the public entry is nginx on 8080, which is why the app trusts one proxy hop (D-26).
+      - '127.0.0.1:3000:3000'
     environment:
       PORT: '3000'
+      TRUST_PROXY_HOPS: '1'
       DATABASE_URL: postgres://app:app@db:5432/app
       JWT_SECRET: dev-only-change-me
       APP_NAME: Health

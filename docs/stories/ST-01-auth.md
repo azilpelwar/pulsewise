@@ -1,5 +1,5 @@
 # ST-01 · auth · slice
-Status: todo
+Status: done
 Spec ids: FR-1, FR-43, API-1, API-2, DM-1, DM-7, AB-3, AB-4, AB-5, AC-14, NFR-15, EC-11
 Goal: As a visitor I can register (subject to the registration mode) and log in, so that my data is mine.
 Depends on: —
@@ -30,6 +30,7 @@ Capabilities: api, db
 - migrations/002_users_invites.sql: users, invite_codes, rate_limit_counters
 
 ## Files
+- Writes (also touched, additive): src/db/pool.ts (createPool, Queryable), src/server.ts, src/routes/config.ts, scripts-app/invite-create.ts, test/rate-limit.test.ts, tsconfig.json, package.json, .env.example, docker-compose.yml
 - Writes: src/modules/auth/**, src/lib/rate-limit.ts, scripts-app/invite-create.ts (npm run invite:create), test/auth.test.ts, test/invite-script.test.ts, migrations/002_users_invites.sql
 - Shared lines: src/app.ts (routes), src/lib/errors.ts, src/config.ts (REGISTRATION_MODE, JWT_SECRET, APP_NAME), src/plugins/auth.ts
 - @covers: auth

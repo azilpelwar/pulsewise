@@ -41,3 +41,19 @@ Options: fix all · fix high only
 Why: harness/rules/auto-mode.md "Fix every high and medium finding".
 Reversible: yes
 Confidence: high
+
+## D-6 · S03 · parallel test databases
+Question a human would have answered: Subagents build slices in parallel, but the harness says only the main agent runs DB tests. Allow subagents to run DB tests?
+Decision: Each build subagent gets its own database `app_test_stNN` on the dev Postgres and runs only its own tests there; the main agent still runs the full suite and `make check` on the shared test DB before every checkpoint.
+Options: own DB per subagent · main agent runs all DB tests
+Why: parallel waves need test-first feedback; separate databases cannot collide.
+Reversible: yes
+Confidence: high
+
+## D-7 · S03 · review of ST-01
+Question a human would have answered: Accept the reviewer's findings on auth?
+Decision: Fixed the high (forgeable X-Forwarded-For: default TRUST_PROXY_HOPS=0, app port bound to loopback, D-26), both mediums (fixed clock in the login-limit test, new proxy-trust test) and the lows on rate-limit sweeping, IPv6 /64 keys, audit rows and card files.
+Options: fix all · fix high only
+Why: harness/rules/auto-mode.md "Fix every high and medium finding".
+Reversible: yes
+Confidence: high

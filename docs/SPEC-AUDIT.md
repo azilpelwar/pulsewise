@@ -2,7 +2,7 @@
 
 | ID | SPEC line | Requirement | Status | Evidence |
 |---|---|---|---|---|
-| FR-1 | 128 | A visitor can register with email and password and a registered user can log in; every stored resource | planned | — |
+| FR-1 | 128 | A visitor can register with email and password and a registered user can log in; every stored resource | delivered | test/auth.test.ts › registers a user in open mode; logs in and hides which credential was wrong (API side; screens in ST-12) |
 | FR-2 | 132 | Before the first workout the user must accept a safety notice: the app is not medical advice, stop on | planned | — |
 | FR-3 | 137 | Onboarding asks a readiness questionnaire of 7 yes/no questions modelled on a standard pre-exercise | planned | — |
 | FR-4 | 143 | Profile fields: display name (1–50 chars), experience (beginner / returning), goal | planned | — |
@@ -44,7 +44,7 @@
 | FR-40 | 322 | Developer panel (Settings and an overlay toggle on Workout): live processed FPS, inference time in ms, | planned | — |
 | FR-41 | 183 | The catalogue served by GET /api/exercises and the one used by the vision engine come from the same | planned | — |
 | FR-42 | 327 | Outside localhost the app is served only over HTTPS, because browsers only allow camera access in a | planned | — |
-| FR-43 | 331 | Registration mode is set by REGISTRATION_MODE=open/invite/closed (default open in local, invite | planned | — |
+| FR-43 | 331 | Registration mode is set by REGISTRATION_MODE=open/invite/closed (default open in local, invite | delivered | test/auth.test.ts › enforces invite codes in invite mode; rejects registration but allows login in closed mode; test/invite-script.test.ts |
 | FR-44 | 337 | Global coach budget across all users: COACH_DAILY_REQUEST_CAP (default 500) and COACH_DAILY_TOKEN_CAP | planned | — |
 | FR-45 | 340 | Each provider has a concurrency limit COACH_<NAME>_MAX_CONCURRENCY (default 2 for a local model, 10 for | planned | — |
 | FR-46 | 343 | GET /api/health returns { "status": "ok", "version": <build id>, "coach": [{ "name", "kind", "model", | planned | — |
@@ -57,11 +57,11 @@
 | DM-4 | 512 | plans: id, user_id FK, source text, goal, weeks jsonb (FR-27 shape), active boolean, created_at. Partial | planned | — |
 | DM-5 | 514 | sessions: id, user_id FK, plan_id FK, week 1–4, session_index, status in_progress/completed, blocks | planned | — |
 | DM-6 | 516 | set_logs: id, session_id FK cascade, user_id FK, exercise_id, set_number 1–5, targets, reps_done, | planned | — |
-| DM-7 | 519 | invite_codes: code_hash text PK (codes stored hashed), max_uses ≥ 1, uses ≥ 0, expires_at, created_at. | planned | — |
+| DM-7 | 519 | invite_codes: code_hash text PK (codes stored hashed), max_uses ≥ 1, uses ≥ 0, expires_at, created_at. | delivered | migrations/002_users_invites.sql; test/invite-script.test.ts › creates a hashed invite code with uses and expiry |
 | DM-8 | 521 | coach_usage: provider, utc_day date, requests int, tokens int; PK (provider, utc_day). Atomic increments | planned | — |
 | DM-9 | 112 | In this build: FR-1–FR-49, NFR-1–NFR-15, API-1–API-19, UI-1–UI-9, DM-1–DM-9, LLM-1–LLM-3, ML-1, MED-1–MED-2, I… | planned | — |
-| API-1 | 366 | / POST /auth/register / public / email string ≤254, password string 8–128, inviteCode string ≤64 optional (FR-… | planned | — |
-| API-2 | 367 | / POST /auth/login / public / email, password / 200 { "token", "user" } / 400, 401 INVALID_CREDENTIALS, 429 RA… | planned | — |
+| API-1 | 366 | / POST /auth/register / public / email string ≤254, password string 8–128, inviteCode string ≤64 optional (FR-… | delivered | test/auth.test.ts › registers a user in open mode; rejects invalid registration input |
+| API-2 | 367 | / POST /auth/login / public / email, password / 200 { "token", "user" } / 400, 401 INVALID_CREDENTIALS, 429 RA… | delivered | test/auth.test.ts › logs in and hides which credential was wrong |
 | API-3 | 368 | / GET /me/profile / user / — / 200 { "displayName", "experience", "goal", "daysPerWeek", "sessionMinutes", "he… | planned | — |
 | API-4 | 369 | / PUT /me/profile / user / FR-4 fields; settings object (voice, camera, developer prefs, FR-25/FR-26/FR-40) / … | planned | — |
 | API-5 | 370 | / POST /me/safety / user / accepted: true, answers object of 7 booleans (FR-3 keys), clearanceAcknowledged boo… | planned | — |
@@ -109,7 +109,7 @@
 | NFR-12 | 557 | (asset delivery): The MediaPipe model and WASM files are served from the app's own origin with | planned | — |
 | NFR-13 | 559 | (secrets): Provider tokens and database credentials come only from environment variables or the host's | planned | — |
 | NFR-14 | 562 | (API latency): p95 ≤ 200 ms for non-coach endpoints at 50 concurrent users on the local stack | planned | — |
-| NFR-15 | 564 | (tokens): Auth tokens expire after 1 hour; the web app renews its token through POST /api/auth/refresh | planned | — |
+| NFR-15 | 564 | (tokens): Auth tokens expire after 1 hour; the web app renews its token through POST /api/auth/refresh | partial | server: test/auth.test.ts › refreshes a valid token and rejects an expired one; web renewal comes with ST-12 |
 | EC-1 | 569 | Two people in frame → setup item 1 fails with "ask others to step out"; counting pauses mid-set. | planned | — |
 | EC-2 | 570 | Landmarks flicker below visibility 0.5 for < 1 s → no pause; ≥ 1 s → FR-13 pause. | planned | — |
 | EC-3 | 571 | Steady pose with ±5° noise → zero reps (AC-2); noise near a threshold does not double-count (debounce). | planned | — |
@@ -120,15 +120,15 @@
 | EC-8 | 576 | Network offline at set end → set kept locally, retry banner, no data lost (NFR-6). | planned | — |
 | EC-9 | 577 | Same set posted twice (double click, retry) → second gets 409 SET_EXISTS; UI treats it as saved. | planned | — |
 | EC-10 | 578 | Two POST /coach/plan calls at once → exactly one active plan afterwards. | planned | — |
-| EC-11 | 579 | Invite code with 1 use redeemed by two registrations at once → exactly one succeeds. | planned | — |
+| EC-11 | 579 | Invite code with 1 use redeemed by two registrations at once → exactly one succeeds. | delivered | test/auth.test.ts › redeems a single-use invite exactly once under concurrency |
 | EC-12 | 580 | Coach budget reached mid-day → provider skipped until 00:00 UTC; GET /api/health shows | planned | — |
 | EC-13 | 582 | Next-set for set 1 of an exercise → change bounded relative to the plan target; for a set after | planned | — |
 | EC-14 | 584 | Session from a replaced (inactive) plan → still loads and completes; new sessions only from the active | planned | — |
 | AB-1 | 589 | Coach endpoints used to run up the hosted bill → per-user limit (FR-36, 30/hour), global daily request | planned | — |
 | AB-2 | 592 | Coach used as a free chatbot → impossible by design: requests carry only numbers and enums, no free text | planned | — |
-| AB-3 | 595 | Signup farming in open mode → per-IP signup limit 5 per hour, email normalised (case) (harness default). | planned | — |
-| AB-4 | 596 | Password guessing → login limited to 10 attempts per 15 minutes per IP and per email (assumed); 429. | planned | — |
-| AB-5 | 597 | Invite code guessing → codes ≥ 10 random characters, stored hashed; register limited per IP (AB-3); | planned | — |
+| AB-3 | 595 | Signup farming in open mode → per-IP signup limit 5 per hour, email normalised (case) (harness default). | delivered | test/auth.test.ts › limits registrations per IP; derives the client IP from trusted proxy hops only |
+| AB-4 | 596 | Password guessing → login limited to 10 attempts per 15 minutes per IP and per email (assumed); 429. | delivered | test/auth.test.ts › limits login attempts per email and IP |
+| AB-5 | 597 | Invite code guessing → codes ≥ 10 random characters, stored hashed; register limited per IP (AB-3); | delivered | test/invite-script.test.ts (160-bit codes, sha256 stored); test/auth.test.ts › limits registrations per IP |
 | AB-6 | 599 | Bulk reads → lists paginated (max 100), only the user's own rows; no endpoint lists other users. | planned | — |
 | AB-7 | 600 | Oversized set logs to fill storage → body ≤ 50 KB, reps ≤ 200 entries, ≤ 5 sets per exercise per | planned | — |
 | AC-1 | 606 | The vision core is tested with generated landmark sequences (no video): for each exercise, sequences for N | planned | — |
@@ -144,7 +144,7 @@
 | AC-11 | 649 | NFR-2 and NFR-3 are verified by hand on the owner's Mac using the developer panel, because headless CI | planned | — |
 | AC-12 | 637 | Provider chain tests with the fake provider scripted to time out, return invalid JSON twice, exceed its | planned | — |
 | AC-13 | 627 | An e2e test loads the Workout screen in an insecure context and sees the FR-42 message, and no camera | planned | — |
-| AC-14 | 643 | With REGISTRATION_MODE=invite, registration without a code, with an unknown code, an expired code or a | planned | — |
+| AC-14 | 643 | With REGISTRATION_MODE=invite, registration without a code, with an unknown code, an expired code or a | delivered | test/auth.test.ts › enforces invite codes in invite mode |
 | AC-15 | 646 | Deployment smoke check (manual, run by the owner after a deploy) against https://health.zilpelwar.com | planned | — |
 | AC-16 | 651 | docker compose up --build from a fresh clone serves the UI on :8080 and GET /api/healthz returns | planned | — |
 | AC-17 | 654 | API tests cover every API-n row: happy path, validation error, auth error, not found and another user's | planned | — |

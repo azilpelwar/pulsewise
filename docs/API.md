@@ -42,13 +42,14 @@ without a cap (local, rules, fake) (EC-12, D-18). Never URLs, tokens or keys (AC
 200 `{ "appName": "Health", "registrationMode": "open" | "invite" | "closed" }`.
 
 ### POST /api/auth/register (API-1, FR-1, FR-43)
-Request `{ "email": string ≤254 valid, "password": string 8–128, "inviteCode"?: string ≤64 }` (empty or whitespace-only = missing).
+Request `{ "email": string ≤254 valid, "password": string 8–128, "inviteCode"?: string ≤64 | null }` (empty, whitespace-only
+or `null` = missing; codes are matched case-insensitively with whitespace ignored).
 201 `{ "token": "<jwt>", "user": { "id": "uuid", "email": "a@b.com", "createdAt": "…" } }` (email stored lower-case).
 Errors: 400 `VALIDATION_ERROR` · 400 `INVITE_REQUIRED` (mode `invite`, no code) · 422 `INVITE_INVALID` (unknown, expired
 or used up; one message) · 403 `REGISTRATION_CLOSED` (mode `closed`) · 409 `EMAIL_TAKEN` · 429 `RATE_LIMITED`
 (5 per hour per IP, AB-3).
-The token carries `authTime` (first login); refresh is refused after 12 h from `authTime` (D-6). Check order: validation → mode → invite → email uniqueness; the invite use and the user
-insert are one transaction, so a failed insert does not burn a use (D-12).
+The token carries `authTime` (first login); refresh is refused after 12 h from `authTime` (D-6). Check order: validation → mode (`closed` → 403) → per-IP
+limit (every attempt that reaches it counts) → invite → email uniqueness; the invite use and the user insert are one transaction, so a failed insert does not burn a use (D-12).
 
 ### POST /api/auth/login (API-2)
 Request `{ "email", "password" }` (same limits; any length password over 128 → 400). 200 `{ "token", "user" }`.

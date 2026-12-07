@@ -9,12 +9,36 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
+import type pg from 'pg';
 import { config as defaultConfig, type Config } from './config.js';
-import { AppError } from './lib/errors.js';
+import { createPool } from './db/pool.js';
+import { AppError, retryAfterOf } from './lib/errors.js';
+import { authRoutes } from './modules/auth/routes.js';
+import { createAuthService } from './modules/auth/service.js';
+import { registerAuth } from './plugins/auth.js';
+import { configRoutes } from './routes/config.js';
 import { healthRoutes } from './routes/health.js';
 
-export async function buildApp(config: Config = defaultConfig): Promise<FastifyInstance> {
+declare module 'fastify' {
+  interface FastifyInstance {
+    /** The app's pg Pool (injected, or created from config and closed with the app). */
+    db: pg.Pool;
+    /** The app clock; tests inject one so expiry is checked without sleeping. */
+    now: () => Date;
+  }
+}
+
+export interface AppDeps {
+  /** Use this pool instead of creating one; the caller owns it (it is not ended on app.close()). */
+  pool?: pg.Pool;
+  /** Clock for token expiry, invite expiry, refresh cap and rate-limit windows. Default: real time. */
+  now?: () => Date;
+}
+
+export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {}): Promise<FastifyInstance> {
   const app = Fastify({
+    // request.ip = client address as seen by the trusted reverse proxy (nginx), used by per-IP limits.
+    trustProxy: (_address: string, hop: number) => hop < config.TRUST_PROXY_HOPS,
     bodyLimit: 100 * 1024,
     genReqId: (req) => {
       const incoming = req.headers['x-request-id'];
@@ -36,6 +60,13 @@ export async function buildApp(config: Config = defaultConfig): Promise<FastifyI
     },
   }).withTypeProvider<ZodTypeProvider>();
 
+  const ownPool = !deps.pool;
+  const db = deps.pool ?? createPool(config);
+  const now = deps.now ?? (() => new Date());
+  app.decorate('db', db);
+  app.decorate('now', now);
+  if (ownPool) app.addHook('onClose', async () => db.end());
+
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
@@ -53,6 +84,8 @@ export async function buildApp(config: Config = defaultConfig): Promise<FastifyI
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof AppError) {
+      const retryAfter = retryAfterOf(err);
+      if (retryAfter !== undefined) reply.header('retry-after', String(retryAfter));
       return reply
         .status(err.statusCode)
         .send({ error: { code: err.code, message: err.message, details: err.details } });
@@ -93,8 +126,19 @@ export async function buildApp(config: Config = defaultConfig): Promise<FastifyI
       .send({ error: { code: 'INTERNAL', message: 'Something went wrong', details: [] } });
   });
 
+  await registerAuth(app, { secret: config.JWT_SECRET, tokenTtlSeconds: config.AUTH_TOKEN_TTL_SECONDS, now });
+
   // Every route lives under /api (D-4).
   await app.register(healthRoutes, { prefix: '/api', buildId: config.BUILD_ID });
+  await app.register(configRoutes, {
+    prefix: '/api',
+    appName: config.APP_NAME,
+    registrationMode: config.REGISTRATION_MODE,
+  });
+  await app.register(authRoutes, {
+    prefix: '/api',
+    service: createAuthService({ db, config, now, signToken: app.signToken }),
+  });
 
   return app;
 }

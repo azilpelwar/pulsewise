@@ -5,7 +5,7 @@ import { pool } from './db/pool.js';
 
 async function main() {
   await migrate(pool);
-  const app = await buildApp(config);
+  const app = await buildApp(config, { pool });
 
   let closing = false;
   const shutdown = async (signal: string) => {

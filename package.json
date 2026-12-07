@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "eval": "echo \"No eval runner yet (ST-21)\""
+    "eval": "echo \"No eval runner yet (ST-21)\"",
+    "invite:create": "tsx scripts-app/invite-create.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",
