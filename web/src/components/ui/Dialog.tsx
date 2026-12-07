@@ -38,7 +38,7 @@ export function Dialog({
       onClose={onClose}
       onCancel={dismissible ? undefined : (e) => e.preventDefault()}
       aria-labelledby={titleId}
-      className="w-full max-w-lg rounded-ds-lg border border-ds-border bg-ds-card p-0 text-ds-text backdrop:bg-black/50 open:animate-scale-in"
+      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-ds-lg border border-ds-border bg-ds-card p-0 text-ds-text backdrop:bg-black/50 open:animate-scale-in"
     >
       <div className="flex items-center justify-between border-b border-ds-border px-6 py-4">
         <h2 id={titleId} className="text-lg font-medium tracking-tight">

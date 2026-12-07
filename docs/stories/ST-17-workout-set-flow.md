@@ -1,5 +1,5 @@
 # ST-17 · workout-set-flow · screen
-Status: todo
+Status: done
 Spec ids: FR-12, FR-16, FR-17, FR-24, FR-25, FR-26, FR-39, UI-6, MED-2, NFR-1, NFR-6, NFR-10, AC-5, AC-6, EC-7, EC-8
 Goal: As a user I go through intro, setup check, calibration, counted sets with ghost overlay and cues, feedback and rest.
 Depends on: ST-08, ST-10, ST-16

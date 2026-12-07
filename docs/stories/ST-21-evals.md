@@ -1,5 +1,5 @@
 # ST-21 · evals · slice
-Status: todo
+Status: done
 Spec ids: AC-3, AC-4, AC-10, AC-11, NFR-2, NFR-3, NFR-4, NFR-5, NFR-14
 Goal: As the owner I can measure rep and form accuracy on my labelled clips, coach quality on a real model, and record the manual FPS check.
 Depends on: ST-10, ST-08

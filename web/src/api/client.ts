@@ -3,9 +3,12 @@ import type {
   AppConfig,
   AuthResponse,
   CoachStatus,
+  CoachSummary,
   DeleteAccountRequest,
   ExerciseList,
   Healthz,
+  NextSetRequest,
+  Recommendation,
   LoginRequest,
   Plan,
   Profile,
@@ -16,6 +19,8 @@ import type {
   Session,
   SessionDetail,
   SessionList,
+  SetLog,
+  SetLogRequest,
   StartSessionRequest,
   RegisterRequest,
 } from './types';
@@ -38,6 +43,10 @@ const BASE = '/api';
 let authToken: string | null = null;
 export function setAuthToken(token: string | null): void {
   authToken = token;
+}
+/** The token held in memory now (null when signed out). */
+export function getAuthToken(): string | null {
+  return authToken;
 }
 
 let onUnauthenticated: (() => void) | null = null;
@@ -107,5 +116,17 @@ export const api = {
   startSession: (body: StartSessionRequest) =>
     request<Session>('/sessions', { method: 'POST', body: JSON.stringify(body) }),
   getSession: (id: string) => request<SessionDetail>(`/sessions/${encodeURIComponent(id)}`),
+  deleteSession: (id: string) => request<void>(`/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  summariseSession: (sessionId: string) =>
+    request<CoachSummary>('/coach/summary', { method: 'POST', body: JSON.stringify({ sessionId }) }),
+  logSet: (sessionId: string, body: SetLogRequest) =>
+    request<SetLog>(`/sessions/${encodeURIComponent(sessionId)}/sets`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  completeSession: (sessionId: string) =>
+    request<Session>(`/sessions/${encodeURIComponent(sessionId)}/complete`, { method: 'POST' }),
+  nextSet: (body: NextSetRequest) =>
+    request<Recommendation>('/coach/next-set', { method: 'POST', body: JSON.stringify(body) }),
   listSessions: (limit = 20, offset = 0) => request<SessionList>(`/sessions?limit=${limit}&offset=${offset}`),
 };

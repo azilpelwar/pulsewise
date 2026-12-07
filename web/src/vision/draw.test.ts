@@ -1,7 +1,8 @@
 // @covers vision-core
 import { describe, expect, it, vi } from 'vitest';
 import { LM, type Landmark } from './core';
-import { containRect, drawPose, toCanvas } from './draw';
+import { buildGhost } from './core';
+import { containRect, drawFailingJoints, drawGhost, drawPose, toCanvas } from './draw';
 
 describe('draw', () => {
   it('letterboxes the video the way object-fit: contain does', () => {
@@ -48,5 +49,69 @@ describe('draw', () => {
     expect(vi.mocked(ctx.moveTo).mock.calls[0]).toEqual([60, 30]); // mirrored x: 1 - 0.4
     expect(vi.mocked(ctx.arc)).toHaveBeenCalledTimes(4);
     expect(JSON.stringify(pose)).toBe(before);
+  });
+
+  it('draws ghost skeleton and failing joints with labels', () => {
+    const calls: string[] = [];
+    const texts: [string, number, number][] = [];
+    const fills: string[] = [];
+    const lineDash: number[][] = [];
+    const ctx = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(() => void calls.push('stroke')),
+      arc: vi.fn(),
+      fill: vi.fn(() => void fills.push(ctx.fillStyle as string)),
+      fillRect: vi.fn(),
+      measureText: vi.fn((t: string) => ({ width: t.length * 7 })),
+      fillText: vi.fn((t: string, x: number, y: number) => void texts.push([t, x, y])),
+      setLineDash: vi.fn((d: number[]) => void lineDash.push(d)),
+      lineCap: '',
+      lineWidth: 0,
+      strokeStyle: '',
+      fillStyle: '',
+      font: '',
+      textBaseline: '',
+    } as unknown as CanvasRenderingContext2D;
+    const palette = {
+      accent: '#2563eb',
+      accentText: '#1d4ed8',
+      card: '#ffffff',
+      danger: '#b91c1c',
+      text: '#14161a',
+    };
+    const rect = { x: 0, y: 0, w: 200, h: 100 };
+
+    // The ghost: dashed accent outline, one stroke per bone, mirrored x when drawing only.
+    const ghost = buildGhost({
+      segments: { upperArm: 0.12, forearm: 0.11, torso: 0.21, thigh: 0.16, shin: 0.154 },
+      keyframe: { torsoLean: 10, hip: 120, knee: 100 },
+      anchor: { x: 0.5, y: 0.5 },
+    });
+    drawGhost(ctx, ghost, { rect, mirror: false, palette });
+    expect(vi.mocked(ctx.stroke)).toHaveBeenCalledTimes(ghost.bones.length);
+    expect(lineDash[0]!.length).toBeGreaterThan(0);
+
+    // Failing joints: a danger-coloured marker and a text label that repeats the cue (never colour alone).
+    drawFailingJoints(
+      ctx,
+      [
+        { point: { x: 0.25, y: 0.5 }, label: 'Chest up' },
+        { point: { x: 0.9, y: 0.2 }, label: 'Heels down' },
+      ],
+      { rect, mirror: true, palette },
+    );
+    expect(fills).toContain(palette.danger);
+    expect(texts.map((t) => t[0])).toEqual(['Chest up', 'Heels down']);
+    // Mirrored x: 1 - 0.25 = 0.75 of 200 px (the label sits beside that point), and every label stays inside the
+    // picture, even next to the edge.
+    expect(Math.abs(texts[0]![1] - 150)).toBeLessThan(100);
+    for (const [label, x] of texts) {
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x + label.length * 7).toBeLessThanOrEqual(rect.w);
+    }
   });
 });

@@ -301,3 +301,36 @@ the app port exposed must keep 0. IPv6 clients are keyed by their /64 (`ipKey`),
   ending, model load failure, or 30 consecutive frame errors. GPU delegate falls back to CPU.
 - The CSP e2e runs against a production build (vite preview with the nginx CSP parsed from security-headers.conf);
   zod's one-time `Function('')` probe at page load is the only CSP report and is harmless.
+
+## D-40 Clip eval format and runner (ST-21)
+- Context: AC-3/AC-4 ask for a labelled clip set and a runner "through the real pose model". The spec fixes no file format.
+- Decision: labels in `evals/ground-truth/clips/<name>.json` (human-owned), landmarks in `evals/landmarks/<name>.json`
+  extracted once by `evals/tools/extract_landmarks.py` (MediaPipe Pose, Python, CPU). `t` is in seconds; a labelled rep
+  or rule occurrence matches a detection within 1 s. `make eval` is defined in Makefile.local because the root recipe
+  hides failures (`2>/dev/null || echo`); `EVAL_CLIPS_DIR`, `EVAL_LANDMARKS_DIR`, `EVAL_RESULTS_DIR` redirect it.
+  Synthetic clips (`model: "synthetic"`) are `excluded` from NFR-4/NFR-5 scoring; `synth-clips.ts` refuses any
+  `ground-truth` path. `make coach-check`'s `schemaValidRate` counts only invalid-output fallbacks; timeouts and
+  limit fallbacks are reported separately (`CoachAnswer.fallbackReasons`, added to the adapter). `ollama-check` calls
+  `fetch` outside `src/modules/coach/providers/`: it is a dev tool, not app code.
+- Trade-off: the Python CPU model is not the in-browser WASM model, so AC-4 stays `partial` until a browser-run eval exists.
+
+## D-41 Session summary and history screens (ST-18, ST-19)
+- Summary table is one row per exercise (sets, reps or hold seconds, partials, top issue, status: Completed / Mild
+  discomfort / Pain reported / Stopped). Delete lives on the summary too (confirm dialog), then returns to `/history`.
+- History: per-row ghost Delete button instead of a row menu (simpler, keyboard reachable); the date cell links to the
+  summary (no whole-row click); extra Session (week/day) column; dates in the viewer's local time from
+  `completedAt ?? startedAt` (list sorted by `startedAt` desc); pager only when total > 20; when a delete empties the
+  last page it steps back a page; previous page stays visible while the next loads.
+- 429 messages use `planErrorMessage(err, noun)`.
+
+## D-42 Workout set flow (ST-17)
+- Offline set queue is per user: `localStorage` key `pending-sets:<jwt sub>` (`anonymous` with no token); the old
+  shared key is ignored. Logout keeps entries under their owner; nobody else can see or send them.
+- Retries: on open, on `online`, on "Retry now", and on a 5 s → 5 min backoff timer while sets wait. 400/404/413/422
+  drop the set with a visible message; 409 SET_EXISTS counts as saved. Finish waits for an in-flight flush and blocks
+  while sets are unsaved; a dropped set shows a message and a second press finishes.
+- A queued or dropped set with a pain answer stops that exercise locally (also after reload) and shows the stop message.
+- No next-set call after the last set of an exercise. Setup cues are text only.
+- Voice input starts only from a click on its toggle in the current visit; recognition stops on `network` and
+  permission errors and backs off (1 s → 30 s) on `no-speech`/`aborted`. Kit `Toggle` gained an optional `disabled`.
+- The fixture e2e expects the plan to start with squat because the landmark fixture only performs squats.

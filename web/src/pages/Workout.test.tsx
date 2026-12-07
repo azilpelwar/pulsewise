@@ -1,17 +1,89 @@
 // @covers Workout, sessions, exercises, vision-core
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, api } from '@/api/client';
-import type { SessionDetail } from '@/api/types';
+import { ApiError, api, setAuthToken } from '@/api/client';
+import type { Profile, Recommendation, SessionDetail } from '@/api/types';
+import { PendingSets, pendingSets } from '@/vision/pendingSets';
 import Workout from './Workout';
 
 vi.mock('@/api/client', async (orig) => ({
   ...(await orig<typeof import('@/api/client')>()),
-  api: { getSession: vi.fn(), getExercises: vi.fn() },
+  api: {
+    getSession: vi.fn(),
+    getExercises: vi.fn(),
+    getProfile: vi.fn(),
+    saveProfile: vi.fn(),
+    logSet: vi.fn(),
+    nextSet: vi.fn(),
+    completeSession: vi.fn(),
+  },
 }));
+// The set engine is covered by its own tests: here it is a stand-in that counts four reps as soon as the set starts.
+const fake = vi.hoisted(() => ({ engines: [] as { options: Record<string, unknown> }[] }));
+vi.mock('@/components/workout/setEngine', () => {
+  const summary = {
+    exerciseId: 'squat',
+    repsDone: 4,
+    partialReps: 0,
+    repsLeft: null,
+    repsRight: null,
+    holdSeconds: 0,
+    avgRepMs: 2000,
+    reps: Array.from({ length: 4 }, () => ({ durationMs: 2000, minAngle: 90, maxAngle: 170, rules: [] })),
+    topFormIssue: null,
+  };
+  const base = {
+    phase: 'idle',
+    status: 'running',
+    version: 0,
+    setup: null,
+    calibrationMs: 0,
+    reps: 0,
+    partialReps: 0,
+    sides: null,
+    holdMs: 0,
+    holdState: null,
+    angle: null,
+    visibility: null,
+    pauseReason: null,
+    stopCue: null,
+    autoEndPending: false,
+    endReason: null,
+    summary: null,
+    cue: null,
+    failing: [],
+  };
+  class FakeEngine {
+    snapshot = { ...base };
+    constructor(public options: Record<string, unknown>) {
+      fake.engines.push(this);
+    }
+    private set(patch: Record<string, unknown>) {
+      this.snapshot = { ...this.snapshot, ...patch, version: this.snapshot.version + 1 };
+    }
+    begin() {
+      this.set({ phase: 'counting', reps: 4 });
+    }
+    frame() {
+      return { ghost: null, failing: [] };
+    }
+    endSet() {
+      if (this.snapshot.phase !== 'ended') this.set({ phase: 'ended', endReason: 'user', summary });
+    }
+    pause() {}
+    resume() {}
+    continueSet() {}
+    confirmAutoEnd() {}
+    cancel() {
+      this.set({ phase: 'idle' });
+    }
+    setRepVoice() {}
+  }
+  return { SetEngine: FakeEngine };
+});
 // The pose model is never loaded in component tests (jsdom has no WebAssembly GPU or video decoding).
 vi.mock('@/vision/landmarker', () => ({
   createPoseDetector: vi.fn(() => new Promise(() => undefined)),
@@ -56,6 +128,7 @@ function renderWorkout() {
       <MemoryRouter initialEntries={['/workout/s-1']}>
         <Routes>
           <Route path="/workout/:sessionId" element={<Workout />} />
+          <Route path="/sessions/:id" element={<p>Summary page</p>} />
           <Route path="/" element={<p>Today page</p>} />
         </Routes>
       </MemoryRouter>
@@ -63,7 +136,32 @@ function renderWorkout() {
   );
 }
 
+const profile: Profile = {
+  displayName: 'Sam',
+  experience: 'beginner',
+  goal: 'general_fitness',
+  daysPerWeek: 3,
+  sessionMinutes: 30,
+  heightCm: null,
+  weightKg: null,
+  settings: {},
+  safetyAcceptedAt: '2026-12-01T00:00:00.000Z',
+  onboardingComplete: true,
+};
+
 beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+  fake.engines.length = 0;
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  localStorage.clear();
+  vi.mocked(api.getProfile).mockResolvedValue(profile);
+  vi.mocked(api.saveProfile).mockResolvedValue(profile);
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
   getUserMedia.mockReset();
   vi.mocked(api.getSession).mockResolvedValue(session);
@@ -165,6 +263,7 @@ describe('Workout shell', () => {
 
   it('leaves for Today with Leave workout', async () => {
     renderWorkout();
+    await screen.findByText('Set 1 of 3'); // the session has loaded: the bar is not replaced while the click lands
     await userEvent.click(await screen.findByRole('button', { name: 'Leave workout' }));
     expect(await screen.findByText('Today page')).toBeInTheDocument();
   });
@@ -179,5 +278,218 @@ describe('Workout shell', () => {
     renderWorkout();
     expect(await screen.findByRole('alert')).toHaveTextContent('Session not found');
     expect(screen.getByRole('button', { name: 'Leave workout' })).toBeInTheDocument();
+  });
+});
+
+/** A camera whose single track can be unplugged by the test. */
+function liveCamera() {
+  const handlers: Record<string, () => void> = {};
+  const track = {
+    readyState: 'live',
+    stop: vi.fn(() => void (track.readyState = 'ended')),
+    addEventListener: vi.fn((type: string, cb: () => void) => void (handlers[type] = cb)),
+    removeEventListener: vi.fn(),
+  };
+  getUserMedia.mockResolvedValue({ getTracks: () => [track] });
+  return { track, unplug: () => handlers.ended?.() };
+}
+const recommendation: Recommendation = {
+  action: 'continue',
+  targetReps: 11,
+  restSeconds: 60,
+  message: 'Nice control. One more rep next set.',
+  clamped: false,
+  clampedBy: [],
+  source: 'rules',
+};
+async function startSet() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Start camera' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Start set' }));
+  expect(await screen.findByText('4')).toBeInTheDocument(); // the rep count from the engine
+}
+async function giveFeedback(rpe = '6', pain = 'None') {
+  const dialog = await screen.findByRole('dialog', { name: 'Set done' });
+  await userEvent.click(within(dialog).getByRole('radio', { name: new RegExp(`^${rpe} `) }));
+  await userEvent.click(within(dialog).getByRole('radio', { name: pain }));
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Continue' }));
+  return dialog;
+}
+
+describe('Workout set flow', () => {
+  it('handles a disconnected camera', async () => {
+    const cam = liveCamera();
+    vi.mocked(api.logSet).mockResolvedValue({} as never);
+    vi.mocked(api.nextSet).mockResolvedValue(recommendation);
+    renderWorkout();
+    await startSet();
+
+    act(() => cam.unplug());
+    expect(await screen.findByText('Camera disconnected')).toBeInTheDocument();
+    // The set is still there: it can be ended and saved.
+    await userEvent.click(screen.getByRole('button', { name: 'End set' }));
+    const dialog = await giveFeedback();
+    expect(api.logSet).toHaveBeenCalledWith(
+      's-1',
+      expect.objectContaining({
+        exerciseId: 'squat',
+        setNumber: 1,
+        targetReps: 10,
+        repsDone: 4,
+        rpe: 6,
+        pain: 'none',
+      }),
+    );
+    expect(await within(dialog).findByText(recommendation.message)).toBeInTheDocument();
+  });
+
+  it('keeps a set that could not be saved, shows the retry banner and saves it when the server is back', async () => {
+    liveCamera();
+    vi.mocked(api.logSet).mockRejectedValueOnce(new ApiError(0, 'NETWORK', 'Could not reach the server.'));
+    vi.mocked(api.nextSet).mockResolvedValue(recommendation);
+    renderWorkout();
+    await startSet();
+    await userEvent.click(screen.getByRole('button', { name: 'End set' }));
+    const dialog = await giveFeedback();
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/kept on this device/i);
+    expect(new PendingSets().count).toBe(1);
+    expect(api.nextSet).not.toHaveBeenCalled();
+
+    vi.mocked(api.logSet).mockResolvedValue({} as never);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Try again' }));
+    expect(await within(dialog).findByText(recommendation.message)).toBeInTheDocument();
+    expect(pendingSets.count).toBe(0);
+  });
+
+  it('sends the saved set back to the server on its own when the browser comes online', async () => {
+    liveCamera();
+    vi.mocked(api.logSet).mockRejectedValueOnce(new ApiError(0, 'NETWORK', 'offline'));
+    renderWorkout();
+    await startSet();
+    await userEvent.click(screen.getByRole('button', { name: 'End set' }));
+    const dialog = await giveFeedback();
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Continue without saving now' }));
+    expect(await screen.findByText(/1 set waiting to be saved/i)).toBeInTheDocument();
+
+    vi.mocked(api.logSet).mockResolvedValue({} as never);
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(screen.queryByText(/waiting to be saved/i)).not.toBeInTheDocument());
+    expect(pendingSets.count).toBe(0);
+  });
+
+  it('counts SET_EXISTS as saved and says so when the server drops a set', async () => {
+    liveCamera();
+    vi.mocked(api.logSet).mockRejectedValueOnce(new ApiError(409, 'SET_EXISTS', 'Already saved'));
+    vi.mocked(api.nextSet).mockResolvedValue(recommendation);
+    renderWorkout();
+    await startSet();
+    await userEvent.click(screen.getByRole('button', { name: 'End set' }));
+    const dialog = await giveFeedback();
+    expect(await within(dialog).findByText(recommendation.message)).toBeInTheDocument();
+    expect(pendingSets.count).toBe(0);
+  });
+
+  it('shows the plan intro, rests between sets and finishes into the summary', async () => {
+    liveCamera();
+    vi.mocked(api.getSession).mockResolvedValue({
+      ...session,
+      blocks: [{ exerciseId: 'squat', sets: 1, targetReps: 10, restSeconds: 30 }],
+    });
+    vi.mocked(api.logSet).mockResolvedValue({} as never);
+    vi.mocked(api.completeSession).mockResolvedValue({ ...session, status: 'completed' });
+    renderWorkout();
+    // FR-39: the intro comes before the camera and the first set.
+    expect(await screen.findByRole('heading', { name: /Get ready/ })).toBeInTheDocument();
+    await startSet();
+    await userEvent.click(screen.getByRole('button', { name: 'End set' }));
+    const dialog = await giveFeedback();
+    // A single-set plan has no next set: no coach call, and the way forward is Finish.
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Finish workout' }));
+    expect(api.nextSet).not.toHaveBeenCalled();
+    await userEvent.click(await screen.findByRole('button', { name: 'Finish workout' }));
+    expect(api.completeSession).toHaveBeenCalledWith('s-1');
+    expect(await screen.findByText('Summary page')).toBeInTheDocument();
+  });
+
+  it('asks for the stop message, not targets, after pain, and moves to the next exercise', async () => {
+    liveCamera();
+    vi.mocked(api.logSet).mockResolvedValue({} as never);
+    vi.mocked(api.nextSet).mockResolvedValue({
+      action: 'stop_exercise',
+      message: 'Rest now. Do not continue this exercise today.',
+      clamped: true,
+      clampedBy: ['pain_stop'],
+      source: 'rules',
+    });
+    renderWorkout();
+    await startSet();
+    await userEvent.click(screen.getByRole('button', { name: 'End set' }));
+    const dialog = await giveFeedback('7', 'Pain');
+    expect(await within(dialog).findByText(/Do not continue this exercise today/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: /Start rest|Continue/ }));
+    // Rest, then the next exercise (plank) with its own intro.
+    await userEvent.click(await screen.findByRole('button', { name: /Skip rest|Start next set/ }));
+    expect(await screen.findByRole('heading', { name: /Get ready: Plank/ })).toBeInTheDocument();
+  });
+
+  it('retries a waiting set on its own with growing waits and saves it without user action', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      liveCamera();
+      vi.mocked(api.logSet).mockRejectedValue(new ApiError(503, 'UNAVAILABLE', 'down'));
+      renderWorkout();
+      await startSet();
+      await userEvent.click(screen.getByRole('button', { name: 'End set' }));
+      const dialog = await giveFeedback();
+      await userEvent.click(
+        await within(dialog).findByRole('button', { name: 'Continue without saving now' }),
+      );
+      expect(pendingSets.count).toBe(1);
+
+      const calls = () => vi.mocked(api.logSet).mock.calls.length;
+      const before = calls();
+      await act(() => vi.advanceTimersByTimeAsync(5_000));
+      expect(calls()).toBe(before + 1); // first retry after 5 s: 503 again
+      await act(() => vi.advanceTimersByTimeAsync(5_000));
+      expect(calls()).toBe(before + 1); // the wait doubled to 10 s
+      vi.mocked(api.logSet).mockResolvedValue({} as never);
+      await act(() => vi.advanceTimersByTimeAsync(5_000));
+      expect(calls()).toBe(before + 2);
+      expect(pendingSets.count).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not touch another user's queued sets", async () => {
+    const payload = (sub: string) => `h.${btoa(JSON.stringify({ sub })).replace(/=+$/, '')}.s`;
+    setAuthToken(payload('user-a'));
+    const set = { exerciseId: 'squat', setNumber: 1 } as never;
+    pendingSets.add('s-a', set);
+    setAuthToken(payload('user-b'));
+    vi.mocked(api.logSet).mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'Session not found'));
+    renderWorkout();
+    await screen.findByRole('button', { name: 'Start camera' });
+    expect(api.logSet).not.toHaveBeenCalled();
+    setAuthToken(payload('user-a'));
+    expect(pendingSets.list('s-a')).toHaveLength(1);
+    setAuthToken(null);
+  });
+
+  it('shows the drop message when Finish sends a queued set the server refuses', async () => {
+    liveCamera();
+    vi.mocked(api.getSession).mockResolvedValue({
+      ...session,
+      blocks: [{ exerciseId: 'squat', sets: 1, targetReps: 10, restSeconds: 30 }],
+    });
+    vi.mocked(api.logSet).mockRejectedValueOnce(new ApiError(0, 'NETWORK', 'offline'));
+    renderWorkout();
+    await startSet();
+    await userEvent.click(screen.getByRole('button', { name: 'End set' }));
+    const dialog = await giveFeedback();
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Continue without saving now' }));
+    vi.mocked(api.logSet).mockRejectedValue(new ApiError(422, 'VALIDATION', 'Set is not valid'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Finish workout' }));
+    expect(await screen.findByText(/This set could not be saved: Set is not valid/)).toBeInTheDocument();
+    expect(api.completeSession).not.toHaveBeenCalled();
   });
 });

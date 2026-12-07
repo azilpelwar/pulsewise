@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '@/api/client';
 import type { Plan, StartSessionRequest } from '@/api/types';
 import { setLastCoachSource } from './lastCoachSource';
@@ -57,5 +57,6 @@ export function useSessions(limit = 20, offset = 0) {
   return useQuery({
     queryKey: [...SESSIONS_KEY, limit, offset],
     queryFn: () => api.listSessions(limit, offset),
+    placeholderData: keepPreviousData,
   });
 }

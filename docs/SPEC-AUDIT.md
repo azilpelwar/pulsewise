@@ -17,7 +17,7 @@
 | FR-13 | 213 | If tracking is lost during a set (required landmarks missing for > 1 s), counting pauses, the overlay | partial | core on synthetic frames: web/src/vision/core/tracking.test.ts; screen in ST-16 |
 | FR-14 | 217 | Calibration: at the start of each set the user stands still for 2 seconds in the starting position. The | partial | core on synthetic frames: web/src/vision/core/calibration.test.ts; screen in ST-16 |
 | FR-15 | 220 | Each exercise defines target keyframes as joint angles (for example, squat bottom: knee 90°, hip 80°, | partial | core on synthetic frames: web/src/vision/core/ghost.test.ts; drawing in ST-16 |
-| FR-16 | 224 | The ghost shows the keyframe for the phase the user is moving toward (going down → bottom keyframe, going | planned | — |
+| FR-16 | 224 | The ghost shows the keyframe for the phase the user is moving toward (going down → bottom keyframe, going | delivered | web/src/vision/draw.test.ts › draws ghost skeleton and failing joints with labels; web/e2e/workout-flow.spec.ts (fixture landmarks) |
 | FR-17 | 228 | A toggle hides the ghost; a second toggle hides the user skeleton (video only). | planned | — |
 | FR-18 | 231 | Rep counting is a state machine on the exercise's primary angle with hysteresis: | partial | web/src/vision/core/repCounter.test.ts on synthetic frames (B-2) |
 | FR-19 | 234 | A movement that leaves top, gets within 30° of the down threshold but returns to top without | partial | web/src/vision/core/repCounter.test.ts, setFlow.test.ts on synthetic frames (B-2) |
@@ -25,13 +25,13 @@
 | FR-21 | 237 | For hold exercises (plank) a timer runs only while the hold condition is met; it pauses (and shows | partial | web/src/vision/core/holdTimer.test.ts on synthetic frames (B-2) |
 | FR-22 | 239 | Each completed rep records: duration in ms, minimum/maximum primary angle, and which form rules fired. | partial | web/src/vision/core/setSummary.test.ts; saving in ST-07/ST-17 |
 | FR-23 | 241 | The set ends when the target reps are reached, the hold target time is reached, the user presses | partial | web/src/vision/core/setFlow.test.ts; screen in ST-17 |
-| FR-24 | 245 | Spoken cues use the browser's speech synthesis. Cue policy: at most one cue every 3 seconds; a given cue | partial | web/src/vision/core/cuePolicy.test.ts; speech output in ST-17 |
-| FR-25 | 248 | A mute toggle, a volume slider and a voice picker (from the browser's available voices) are on the | partial | volume, mute and voice settings saved in web/src/pages/Settings.test.tsx, web/e2e/settings.spec.ts; speech output in ST-17 |
-| FR-26 | 250 | Voice input is optional and off by default. When enabled it uses the browser's speech recognition to | planned | — |
+| FR-24 | 245 | Spoken cues use the browser's speech synthesis. Cue policy: at most one cue every 3 seconds; a given cue | delivered | web/src/vision/core/cuePolicy.test.ts; speech + aria-live text: VoiceControls.test.tsx; e2e workout-flow.spec.ts |
+| FR-25 | 248 | A mute toggle, a volume slider and a voice picker (from the browser's available voices) are on the | delivered | Settings.test.tsx; VoiceControls.test.tsx › persists voice settings and mirrors cues as text |
+| FR-26 | 250 | Voice input is optional and off by default. When enabled it uses the browser's speech recognition to | delivered | VoiceInput.test.tsx (toggle starts recognition, commands map to buttons, vendor note); real-mic recognition not exercised in CI |
 | FR-27 | 256 | A plan has weeks → sessions → exercise blocks (exercise id, sets, target reps or hold seconds, rest | delivered | test/plans.test.ts (plan shape validated before storing) |
 | FR-28 | 258 | Plan generation: POST /api/coach/plan builds a 4-week beginner plan from the profile using the coach | partial | test/plans.test.ts via the scripted fake provider and rules template; real model output not verified (B-1) |
-| FR-29 | 263 | After each set the user rates effort (RPE 1–10, with plain-language labels) and answers "Any pain?" | partial | API stores RPE and pain: test/sessions.test.ts; post-set form in ST-17 |
-| FR-30 | 265 | POST /api/coach/next-set returns the recommendation for the next set of the same exercise (target reps | partial | test/coach-next-set.test.ts on the scripted fake provider and rules; real model not verified (B-1); UI in ST-17 |
+| FR-29 | 263 | After each set the user rates effort (RPE 1–10, with plain-language labels) and answers "Any pain?" | delivered | SetFeedback.test.tsx; e2e workout-flow.spec.ts › runs a full set, pain answer test |
+| FR-30 | 265 | POST /api/coach/next-set returns the recommendation for the next set of the same exercise (target reps | partial | rules fallback shown in e2e workout-flow.spec.ts; real model not reachable here (B-1) |
 | FR-31 | 271 | Whatever the model says, the backend clamps the recommendation: | delivered | test/coach-guardrails.test.ts (every clamp rule), test/coach-next-set.test.ts (API-level AC-9 table) |
 | FR-32 | 280 | Session summary: POST /api/coach/summary returns 3–5 short bullet points about the session (what went | partial | test/coach-summary.test.ts on fake/rules; real model not verified (B-1); summary screen in ST-18 |
 | FR-33 | 285 | The backend talks to the model through one adapter interface (generatePlan, nextSet, summarise). | partial | test/coach-chain.test.ts (provider chain, rules fallback); limits in ST-05 |
@@ -40,7 +40,7 @@
 | FR-36 | 310 | The coach endpoints are rate limited per user (default 30 requests per hour, COACH_USER_HOURLY_LIMIT) | partial | test/coach-limits.test.ts (per-user minute/hour limits via coachCall); coach routes in ST-06/ST-08 |
 | FR-37 | 314 | The web UI has the nine screens listed in §7 (UI-1–UI-9). | partial | UI-1 done (ST-12); UI-2..UI-9 in ST-13..ST-20 |
 | FR-38 | 315 | The Workout screen is a full-viewport layout (video fills the available area, controls in a thin bar and | partial | full-viewport layout and small-screen gate in web/e2e/workout-camera.spec.ts; set controls in ST-17 |
-| FR-39 | 319 | Exercise intro: before the first set of each exercise, the Workout screen shows a short animated | planned | — |
+| FR-39 | 319 | Exercise intro: before the first set of each exercise, the Workout screen shows a short animated | delivered | ExerciseIntro.test.tsx › shows the exercise intro |
 | FR-40 | 322 | Developer panel (Settings and an overlay toggle on Workout): live processed FPS, inference time in ms, | partial | developer overlay (FPS, inference ms, delegate, angle, state, visibility, last coach source) in web/src/components/workout/DevOverlay.test.tsx; Settings developer panel; real numbers need a real camera |
 | FR-41 | 183 | The catalogue served by GET /api/exercises and the one used by the vision engine come from the same | delivered | web/src/vision/catalogue.test.ts; test/exercises.test.ts (same fixture both sides) |
 | FR-42 | 327 | Outside localhost the app is served only over HTTPS, because browsers only allow camera access in a | partial | insecure-context message in web/e2e/workout-camera.spec.ts; API/nginx HTTPS redirect and HSTS in test/deployment.test.ts and web/e2e/headers.spec.ts; live domain is the owner's check (AC-15) |
@@ -50,7 +50,7 @@
 | FR-46 | 343 | GET /api/health returns { "status": "ok", "version": <build id>, "coach": [{ "name", "kind", "model", | delivered | test/health.test.ts (GET /api/health shape) |
 | FR-47 | 345 | Settings shows where the coach runs: "Local model", "Hosted model (<provider label>)" or "Built-in | delivered | GET /api/coach/status in test/coach-limits.test.ts; web/src/pages/Settings.test.tsx, web/e2e/settings.spec.ts; onboarding disclosure in web/src/pages/Onboarding.test.tsx, web/e2e/onboarding.spec.ts |
 | FR-48 | 347 | Open-ended naming. The app's display name (APP_NAME, default "Health") and public origin | delivered | test/deployment.test.ts › reads app name and origin from config |
-| FR-49 | 354 | A user can delete one of their sessions (with its set logs) and can delete their account with all their | delivered | account: test/profile.test.ts › deletes the account and all its data, web/src/pages/Settings.test.tsx, web/e2e/settings.spec.ts; session: test/sessions.test.ts |
+| FR-49 | 354 | A user can delete one of their sessions (with its set logs) and can delete their account with all their | delivered | account: test/profile.test.ts; session delete: test/sessions.test.ts, web/e2e/history.spec.ts › deletes a session after confirming, SessionSummary.test.tsx |
 | DM-1 | 112 | In this build: FR-1–FR-49, NFR-1–NFR-15, API-1–API-19, UI-1–UI-9, DM-1–DM-9, LLM-1–LLM-3, ML-1, MED-1–MED-2, I… | planned | — |
 | DM-2 | 249 | Workout screen and remembered per user (stored in the profile's settings, DM-2). | delivered | migrations/003_profiles_safety.sql; test/profile.test.ts › saves a valid profile |
 | DM-3 | 510 | safety_acceptances: user_id FK, accepted_at, answers jsonb of 7 booleans, any_yes boolean, | delivered | migrations/003_profiles_safety.sql; test/safety.test.ts › stores safety acceptance |
@@ -83,24 +83,24 @@
 | UI-2 | 394 | / Onboarding / /onboarding / user / Current step (safety notice → readiness → profile) / Continue / no | delivered | web/src/pages/Onboarding.test.tsx, web/e2e/onboarding.spec.ts |
 | UI-3 | 395 | / Today / / / user / Today's session card from the active plan, or "Create my plan" / Start workout / no | delivered | web/src/pages/Today.test.tsx, web/e2e/today.spec.ts |
 | UI-4 | 396 | / Plan / /plan / user / Current week of the 4-week plan, with source shown / Regenerate plan (confirm dialog) … | delivered | web/src/pages/Plan.test.tsx, web/e2e/plan.spec.ts |
-| UI-5 | 397 | / Workout / /workout/:sessionId / user / Camera view with rep count / Start set / End set / yes | partial | camera shell: web/e2e/workout-camera.spec.ts, web/src/pages/Workout.test.tsx; set flow in ST-17 |
+| UI-5 | 397 | / Workout / /workout/:sessionId / user / Camera view with rep count / Start set / End set / yes | delivered | web/e2e/workout-flow.spec.ts (fake camera + fixture landmarks), web/e2e/workout-camera.spec.ts; real webcam not exercised |
 | UI-6 | 398 | / Set feedback / dialog inside Workout / user / Set summary (reps, partials, avg rep time, top issue) / Contin… | planned | — |
-| UI-7 | 399 | / Session summary / /sessions/:id / user / Total reps and sets / Back to Today / no | planned | — |
-| UI-8 | 400 | / History / /history / user / Session list, paginated, newest first / — (row opens summary; delete per row, FR… | planned | — |
+| UI-7 | 399 | / Session summary / /sessions/:id / user / Total reps and sets / Back to Today / no | delivered | web/e2e/session-summary.spec.ts › shows a real session summary, axe+overflow incl. skeleton |
+| UI-8 | 400 | / History / /history / user / Session list, paginated, newest first / — (row opens summary; delete per row, FR… | delivered | web/e2e/history.spec.ts › paginates and opens sessions, deletes, delete-failure path, axe+overflow on both pages |
 | UI-9 | 401 | / Settings / /settings / user / Profile form / Save / no | delivered | web/src/pages/Settings.test.tsx, web/e2e/settings.spec.ts |
 | LLM-1 | 112 | In this build: FR-1–FR-49, NFR-1–NFR-15, API-1–API-19, UI-1–UI-9, DM-1–DM-9, LLM-1–LLM-3, ML-1, MED-1–MED-2, I… | fixture-only | plan prompt/schema on fixtures; quality needs make coach-check with a model (B-1) |
 | LLM-2 | 450 | Next set (nextSet). Input: FR-30 fields only. Output: JSON { "action", "targetReps"/"targetSeconds", | fixture-only | next-set prompt/schema on fixtures (B-1) |
 | LLM-3 | 112 | In this build: FR-1–FR-49, NFR-1–NFR-15, API-1–API-19, UI-1–UI-9, DM-1–DM-9, LLM-1–LLM-3, ML-1, MED-1–MED-2, I… | fixture-only | summary prompt/schema on fixtures (B-1) |
 | ML-1 | 472 | Pose detection: MediaPipe Pose Landmarker (@mediapipe/tasks-vision, pinned), task = 33 body landmarks | partial | model and WASM self-hosted with hashed names, no third-party requests, loads under the production CSP (web/e2e/workout-camera.spec.ts); accuracy on real video is needs-human-data (B-2) |
 | MED-1 | 483 | Live camera capture: video only, from the user's webcam, requested when the user presses "Start camera" | delivered | web/src/vision/camera.test.ts (60 s hidden release), web/e2e/workout-camera.spec.ts (tracks end on leave) |
-| MED-2 | 487 | Microphone: only when voice input is enabled (FR-26), requested on that toggle, used by the browser's | planned | — |
+| MED-2 | 487 | Microphone: only when voice input is enabled (FR-26), requested on that toggle, used by the browser's | delivered | VoiceInput.test.tsx › does not start listening from a saved on setting; mic requested only on toggle click |
 | INT-1 | 112 | In this build: FR-1–FR-49, NFR-1–NFR-15, API-1–API-19, UI-1–UI-9, DM-1–DM-9, LLM-1–LLM-3, ML-1, MED-1–MED-2, I… | fixture-only | openai_compatible provider tested on a stub server only (B-1) |
 | NFR-1 | 530 | (privacy): No camera frame, image, video or audio is ever sent over the network by the app. Only numeric | planned | — |
 | NFR-2 | 532 | (frame rate): On a 2020-or-newer MacBook (Apple silicon) in current Chrome with the lite model and GPU | manual-pending | frame rate on the owner's Mac (AC-11); headless Chrome ran ~3 FPS on software GL |
 | NFR-3 | 534 | (latency): Overlay reflects a movement within 100 ms (median inference + draw time ≤ 40 ms on the NFR-2 | manual-pending | latency on the owner's Mac (AC-11) |
-| NFR-4 | 536 | (rep accuracy): On the labelled clip set, rep count is exact on ≥ 90% of clips and never off by more | planned | — |
-| NFR-5 | 538 | (form accuracy): On the labelled clip set, each warn rule's labelled occurrences are detected with | planned | — |
-| NFR-6 | 540 | (offline vision): After the first load, the vision engine (camera, model, rules, counting, voice cues) | planned | — |
+| NFR-4 | 536 | (rep accuracy): On the labelled clip set, rep count is exact on ≥ 90% of clips and never off by more | needs-human-data | runner ready: make eval (test/evals/clip-runner.test.ts); no labelled clips in evals/ground-truth/clips/ |
+| NFR-5 | 538 | (form accuracy): On the labelled clip set, each warn rule's labelled occurrences are detected with | needs-human-data | runner ready: make eval; no labelled clips |
+| NFR-6 | 540 | (offline vision): After the first load, the vision engine (camera, model, rules, counting, voice cues) | partial | offline set queue + retry: pendingSets.test.ts, e2e workout-flow.spec.ts save-failure test; full offline reload (service worker) not verified |
 | NFR-7 | 543 | (resource hygiene): Leaving the Workout screen stops every camera and microphone track, cancels the frame | delivered | web/e2e/workout-camera.spec.ts › ends all media tracks on leave; web/src/vision/camera.test.ts |
 | NFR-8 | 545 | (security headers): The web container sends a Content Security Policy that allows only same-origin | delivered | web/e2e/headers.spec.ts › sends the NFR-8 security headers (real nginx image) |
 | NFR-9 | 548 | (portability): The vision core (smoothing, angles, setup check, form rules, rep state machine, ghost | partial | web/src/vision/core/purity.test.ts + eslint rule; rules and rep machine in ST-10 |
@@ -117,8 +117,8 @@
 | EC-5 | 573 | Plank form breaks for exactly 1 s → timer keeps running; > 1 s → paused. | delivered | web/src/vision/core/holdTimer.test.ts (exactly 1 s keeps running, > 1 s pauses) |
 | EC-6 | 574 | User stays out of frame 10 s → auto-end confirmation; returning before confirming resumes. | partial | web/src/vision/core/setFlow.test.ts (auto-end prompt and cancel); dialog in ST-17 |
 | EC-7 | 575 | Camera unplugged mid-set → tracks end, message "Camera disconnected", set can be ended and saved. | partial | track ended stops the session in web/src/vision/camera.test.ts; the set-end dialog is ST-17 |
-| EC-8 | 576 | Network offline at set end → set kept locally, retry banner, no data lost (NFR-6). | planned | — |
-| EC-9 | 577 | Same set posted twice (double click, retry) → second gets 409 SET_EXISTS; UI treats it as saved. | partial | server returns 409 SET_EXISTS for saved sets: test/sessions.test.ts; pending-sets queue in ST-17 |
+| EC-8 | 576 | Network offline at set end → set kept locally, retry banner, no data lost (NFR-6). | delivered | web/e2e/workout-flow.spec.ts › keeps a set when the save fails…; pendingSets.test.ts |
+| EC-9 | 577 | Same set posted twice (double click, retry) → second gets 409 SET_EXISTS; UI treats it as saved. | delivered | test/sessions.test.ts 409 SET_EXISTS; pendingSets.test.ts treats SET_EXISTS as saved |
 | EC-10 | 578 | Two POST /coach/plan calls at once → exactly one active plan afterwards. | delivered | test/plans.test.ts |
 | EC-11 | 579 | Invite code with 1 use redeemed by two registrations at once → exactly one succeeds. | delivered | test/auth.test.ts › redeems a single-use invite exactly once under concurrency |
 | EC-12 | 580 | Coach budget reached mid-day → provider skipped until 00:00 UTC; GET /api/health shows | delivered | test/coach-limits.test.ts (provider skipped after cap until 00:00 UTC; health shows budget) |
@@ -133,21 +133,21 @@
 | AB-7 | 600 | Oversized set logs to fill storage → body ≤ 50 KB, reps ≤ 200 entries, ≤ 5 sets per exercise per | delivered | test/sessions.test.ts |
 | AC-1 | 606 | The vision core is tested with generated landmark sequences (no video): for each exercise, sequences for N | delivered | web/src/vision/core/setFlow.test.ts, repCounter.test.ts, formRules.test.ts (generated landmark sequences) |
 | AC-2 | 609 | The rep state machine is property-tested: random noise of ±5° around any steady angle produces zero reps. | delivered | web/src/vision/core/repCounter.test.ts (noise property test) |
-| AC-3 | 612 | A labelled clip set of short webcam recordings (at least 2 clean and 2 faulty clips per exercise, side | planned | — |
-| AC-4 | 615 | A clip runner (make eval) feeds each clip frame by frame through the real pose model and vision core and | planned | — |
-| AC-5 | 619 | E2E tests run the real Workout screen in Chromium with a fake camera fed from a small recorded fixture and | planned | — |
-| AC-6 | 623 | An e2e test monitors all network requests during a full set and fails if any request body contains image, | planned | — |
+| AC-3 | 612 | A labelled clip set of short webcam recordings (at least 2 clean and 2 faulty clips per exercise, side | needs-human-data | labelled clip set must be recorded by the human (evals/README.md) |
+| AC-4 | 615 | A clip runner (make eval) feeds each clip frame by frame through the real pose model and vision core and | partial | make eval runs vision core on pre-extracted landmarks (Python MediaPipe CPU, D-40), not the in-browser pose model; no clips yet |
+| AC-5 | 619 | E2E tests run the real Workout screen in Chromium with a fake camera fed from a small recorded fixture and | delivered | web/e2e/workout-flow.spec.ts › runs a full set with injected landmarks |
+| AC-6 | 623 | An e2e test monitors all network requests during a full set and fails if any request body contains image, | delivered | web/e2e/workout-flow.spec.ts › sends no media and no large bodies |
 | AC-7 | 625 | An e2e test checks the camera permission denied and no camera found states (FR-7). | delivered | web/e2e/workout-camera.spec.ts › shows the permission denied message, shows the no camera found message |
 | AC-8 | 626 | An e2e test navigates away from the Workout screen and asserts all media tracks are ended (NFR-7). | delivered | web/e2e/workout-camera.spec.ts › ends all media tracks on leave |
 | AC-9 | 631 | Guardrail tests: for a table of inputs (pain, mild discomfort, extreme RPE, model asking for +100% reps, | delivered | test/coach-guardrails.test.ts, test/coach-next-set.test.ts |
-| AC-10 | 634 | Coach quality check (manual target make coach-check, not in the default run): runs ~20 scripted set | planned | — |
+| AC-10 | 634 | Coach quality check (manual target make coach-check, not in the default run): runs ~20 scripted set | needs-human-data | make coach-check ready (test/evals/coach-check.test.ts); needs a reachable model (B-1) |
 | AC-11 | 649 | NFR-2 and NFR-3 are verified by hand on the owner's Mac using the developer panel, because headless CI | manual-pending | owner runs the manual FPS/latency check on a Mac |
 | AC-12 | 637 | Provider chain tests with the fake provider scripted to time out, return invalid JSON twice, exceed its | partial | test/coach-limits.test.ts via coachCall; POST /api/coach/next-set with FR-31 clamp in ST-08 |
 | AC-13 | 627 | An e2e test loads the Workout screen in an insecure context and sees the FR-42 message, and no camera | delivered | web/e2e/workout-camera.spec.ts › blocks the camera in an insecure context |
 | AC-14 | 643 | With REGISTRATION_MODE=invite, registration without a code, with an unknown code, an expired code or a | delivered | test/auth.test.ts › enforces invite codes in invite mode |
 | AC-15 | 646 | Deployment smoke check (manual, run by the owner after a deploy) against https://health.zilpelwar.com | manual-pending | owner runs `make -f Makefile.local smoke URL=https://health.zilpelwar.com` after deploying (docs/DEPLOY.md) |
 | AC-16 | 651 | docker compose up --build from a fresh clone serves the UI on :8080 and GET /api/healthz returns | partial | images built and compose stack answered /api/healthz and served :8080 by hand in the sandbox; scripts/fresh-clone-check.sh to run at release |
-| AC-17 | 654 | API tests cover every API-n row: happy path, validation error, auth error, not found and another user's | partial | API: test/sessions.test.ts; offline e2e in ST-17 |
+| AC-17 | 654 | API tests cover every API-n row: happy path, validation error, auth error, not found and another user's | delivered | API: test/*.test.ts per module; offline e2e in workout-flow.spec.ts |
 | AC-18 | 656 | Every UI-n screen passes axe (WCAG AA) and has no horizontal overflow at its viewports, in light and dark. | partial | web/e2e/auth.spec.ts axe + overflow for login/register; other screens later |
 | AC-19 | 657 | A test asserts the exercise catalogue in the API response equals the one bundled in the web build (FR-41). | delivered | web/src/vision/catalogue.test.ts + test/exercises.test.ts compare against web/src/vision/fixtures/exercises-response.json |
 | AC-20 | 658 | A test asserts GET /api/health and logs contain no tokens, keys or credentialed URLs (FR-46, NFR-13). | delivered | test/health.test.ts › logs contain no secrets; health output test |

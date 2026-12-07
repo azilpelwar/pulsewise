@@ -168,12 +168,36 @@ export interface SetLog {
   repsDone: number;
   holdSeconds: number;
   createdAt: string;
+  /** Present on every set the API returns; optional here so other screens' fixtures stay minimal. */
+  partialReps?: number;
+  rpe?: number;
+  pain?: string;
+  topFormIssue?: string | null;
+  targetReps?: number;
+  targetSeconds?: number;
+  recommendation?: SetRecommendation | null;
+}
+
+/** The stored next-set recommendation on a set log (API-14 body). */
+export interface SetRecommendation {
+  action: string;
+  targetReps?: number;
+  targetSeconds?: number;
+  restSeconds?: number;
+  message: string;
+  source?: string;
+}
+
+/** POST /api/coach/summary (API-15). */
+export interface CoachSummary {
+  bullets: string[];
+  source: string;
 }
 
 /** GET /api/sessions/:id (API-11): the session plus its sets and stored summary. */
 export interface SessionDetail extends Session {
   sets: SetLog[];
-  summary: { bullets: string[]; source: string } | null;
+  summary: CoachSummary | null;
 }
 
 /** GET /api/sessions (API-10). */
@@ -194,4 +218,29 @@ export interface SessionList {
   total: number;
   limit: number;
   offset: number;
+}
+
+/** `pain` answer of a set (FR-29). */
+export type Pain = 'none' | 'mild_discomfort' | 'pain';
+
+/** POST /api/sessions/:id/sets request body (API-12): built by `toSetLogBody` in the vision core. */
+export type SetLogRequest = import('@/vision/core').SetLogBody;
+
+/** POST /api/coach/next-set request and answer (API-14, FR-30, FR-31). */
+export interface NextSetRequest {
+  sessionId: string;
+  exerciseId: string;
+  setNumber: number;
+}
+export interface Recommendation {
+  action: 'continue' | 'stop_exercise';
+  /** Absent on `stop_exercise`; plank answers `targetSeconds` instead of `targetReps`. */
+  targetReps?: number;
+  targetSeconds?: number;
+  restSeconds?: number;
+  message: string;
+  clamped: boolean;
+  clampedBy: string[];
+  /** The model provider that answered, or "rules". */
+  source: string;
 }

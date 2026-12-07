@@ -1,5 +1,5 @@
 # ST-19 · history · screen
-Status: todo
+Status: done
 Spec ids: UI-8, FR-49
 Goal: As a user I browse past sessions and delete one.
 Depends on: ST-07, ST-18

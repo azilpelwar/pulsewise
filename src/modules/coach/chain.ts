@@ -13,6 +13,7 @@ import type {
   CoachAdapter,
   CoachAnswer,
   CoachCallOptions,
+  CoachFailure,
   CoachLogger,
   CoachProvider,
   CoachUsage,
@@ -130,6 +131,7 @@ export class ProviderChain implements CoachAdapter {
     const rules = this.providers.filter((p) => p.kind === 'rules');
     // `rules` is always last, even if listed earlier.
     const ordered = [...this.providers.filter((p) => p.kind !== 'rules'), ...rules];
+    const failed = new Map<string, CoachFailure>(); // last failure per model provider
     for (const p of ordered) {
       const isRules = p.kind === 'rules';
       for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
@@ -152,7 +154,12 @@ export class ProviderChain implements CoachAdapter {
             },
             'coach call',
           );
-          return { result: reply.result, source: p.name, kind: p.kind };
+          return {
+            result: reply.result,
+            source: p.name,
+            kind: p.kind,
+            ...(isRules && failed.size > 0 ? { fallbackReasons: [...failed.values()] } : {}),
+          };
         } catch (e) {
           const latencyMs = Date.now() - started;
           const outcome =
@@ -165,6 +172,7 @@ export class ProviderChain implements CoachAdapter {
                   : e instanceof InvalidOutputError
                     ? 'invalid_output'
                     : 'error';
+          if (!isRules) failed.set(p.name, outcome);
           // A skip made no call and an abort is the caller's doing: neither says anything about the provider.
           if (outcome !== 'skipped' && outcome !== 'aborted')
             this.record(p, outcome === 'invalid_output', latencyMs);
@@ -195,7 +203,12 @@ export class ProviderChain implements CoachAdapter {
       { provider: 'rules', use, source: 'rules', outcome: 'direct' },
       'coach rules fallback',
     );
-    return { result: direct(), source: rules[0]?.name ?? 'rules', kind: 'rules' };
+    return {
+      result: direct(),
+      source: rules[0]?.name ?? 'rules',
+      kind: 'rules',
+      ...(failed.size > 0 ? { fallbackReasons: [...failed.values()] } : {}),
+    };
   }
 
   private chargeInvalid(p: CoachProvider, use: CoachUse, usage: CoachUsage) {

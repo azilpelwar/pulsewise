@@ -105,3 +105,8 @@ Options: fix all · fix high only
 Why: harness/rules/auto-mode.md "Fix every high and medium finding".
 Reversible: yes
 Confidence: high
+
+## D-14 · S21-S24 · review of workout set flow, summary, history, evals
+- Reviewers found 5 high and 18 medium issues across ST-17/18/19/21 (shared offline queue between users, pain
+  forgotten on reload, `make eval` hiding failures, unlogged clip format, no failure-path e2e). All fixed with tests;
+  decisions in D-40–D-42. Audit rows updated; clip and coach-quality items are `needs-human-data`.

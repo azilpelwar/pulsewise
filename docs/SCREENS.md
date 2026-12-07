@@ -75,12 +75,13 @@ Token: memory + `sessionStorage`; refreshed every 30 min.
 - States: saving, save failed (kept locally, retry), loading recommendation, shown.
 
 ## UI-7 Session summary
-- Lead: `StatCard` total reps (and sets, and total hold seconds). Per-exercise `DataTable`. Coach bullets `Card` with source.
+- Lead: `StatCard` total reps (and sets, and total hold seconds). Per-exercise `DataTable` (sets, reps or hold seconds, partials, top issue, status). Coach bullets `Card` with source.
 - Primary: Back to Today. Summary missing → generated once on open. Loading, error with retry, 404 view.
+- Delete session (danger, confirm `Dialog`) → `DELETE /api/sessions/:id` → back to `/history` (D-41).
 
 ## UI-8 History
-- Lead: session list (`DataTable` in `Card flush`): date, exercises, sets, reps, status. 20 per page, Previous/Next.
-- Row → `/sessions/:id`. Row menu Delete → confirm `Dialog` → `DELETE`. Empty: "No workouts yet" + "Go to Today".
+- Lead: session list (`DataTable` in `Card flush`): date (local time, links to the summary), session (week/day), exercises, sets, reps, status. 20 per page, Previous/Next shown only above 20.
+- Row → `/sessions/:id`. Per-row ghost Delete → confirm `Dialog` → `DELETE`. Empty: "No workouts yet" + "Go to Today".
 
 ## UI-9 Settings
 - Lead: profile form. Primary: Save. Sections (cards): Profile; Voice (mute, volume, voice, speak rep numbers);

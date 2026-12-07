@@ -12,6 +12,9 @@ interface Props {
   onSkeleton: (on: boolean) => void;
   devOverlay: boolean;
   onDevOverlay: (on: boolean) => void;
+  /** Ghost overlay on or off (FR-17). Both are given or neither. */
+  showGhost?: boolean;
+  onGhost?: (on: boolean) => void;
   /** The set flow's panel content (rep count, cue, commands): ST-17. */
   children?: ReactNode;
 }
@@ -56,8 +59,17 @@ export function SidePanel(p: Props) {
       {p.children}
       <section aria-label="Display" className="mt-auto space-y-3">
         <p className="text-[11px] font-medium uppercase tracking-wider text-ds-muted">Display</p>
-        <Toggle label="Show skeleton" checked={p.showSkeleton} onChange={p.onSkeleton} />
-        <Toggle label="Developer overlay" checked={p.devOverlay} onChange={p.onDevOverlay} />
+        {p.onGhost && (
+          <div>
+            <Toggle label="Show ghost" checked={p.showGhost ?? true} onChange={p.onGhost} />
+          </div>
+        )}
+        <div>
+          <Toggle label="Show skeleton" checked={p.showSkeleton} onChange={p.onSkeleton} />
+        </div>
+        <div>
+          <Toggle label="Developer overlay" checked={p.devOverlay} onChange={p.onDevOverlay} />
+        </div>
       </section>
     </aside>
   );

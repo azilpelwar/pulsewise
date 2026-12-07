@@ -44,6 +44,8 @@ export interface UseWorkoutCameraOptions {
   /** Skeleton overlay on or off (read each frame). */
   showSkeleton: boolean;
   mirror?: boolean;
+  /** Replaces the pose model (the `?landmarkSource=fixture` test source, D-16). Default: MediaPipe. */
+  createDetector?: () => Promise<PoseDetector>;
 }
 
 /** Consecutive frames that throw (only the CPU delegate throws) before the camera is given back. */
@@ -57,7 +59,12 @@ function theme(): ThemeName {
  * Owns the camera, the pose model and the frame loop for the Workout screen. Frame data lives in refs and the
  * canvas; React state changes only for camera and model status. Everything is released on unmount.
  */
-export function useWorkoutCamera({ onFrame, showSkeleton, mirror = true }: UseWorkoutCameraOptions) {
+export function useWorkoutCamera({
+  onFrame,
+  showSkeleton,
+  mirror = true,
+  createDetector,
+}: UseWorkoutCameraOptions) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [state, setState] = useState<CameraState>(() => {
@@ -77,6 +84,7 @@ export function useWorkoutCamera({ onFrame, showSkeleton, mirror = true }: UseWo
   const onFrameRef = useRef(onFrame);
   const showSkeletonRef = useRef(showSkeleton);
   const mirrorRef = useRef(mirror);
+  const createDetectorRef = useRef(createDetector);
   /** Values only the set flow knows (angle, state, visibility): it writes here, the overlay reads. */
   const extraMetrics = useRef<Pick<DevMetrics, 'angle' | 'state' | 'visibility'>>({
     angle: null,
@@ -87,6 +95,7 @@ export function useWorkoutCamera({ onFrame, showSkeleton, mirror = true }: UseWo
     onFrameRef.current = onFrame;
     showSkeletonRef.current = showSkeleton;
     mirrorRef.current = mirror;
+    createDetectorRef.current = createDetector;
   });
 
   const readMetrics = useCallback((): DevMetrics => {
@@ -129,11 +138,14 @@ export function useWorkoutCamera({ onFrame, showSkeleton, mirror = true }: UseWo
     (session: CameraSession) => {
       setModel('loading');
       frameErrors.current = 0;
-      createPoseDetector({
-        onDelegateChange: (d) => {
-          if (mounted.current && session.active) setDelegate(d);
-        },
-      }).then(
+      (
+        createDetectorRef.current?.() ??
+        createPoseDetector({
+          onDelegateChange: (d) => {
+            if (mounted.current && session.active) setDelegate(d);
+          },
+        })
+      ).then(
         (detector) => {
           // The camera may have been released while the model loaded: give it back at once.
           session.addCleanup(() => detector.close());
@@ -175,8 +187,9 @@ export function useWorkoutCamera({ onFrame, showSkeleton, mirror = true }: UseWo
     sessionRef.current?.stop(reason);
   }, []);
 
-  const start = useCallback(async () => {
-    if (sessionRef.current?.active) return;
+  /** Opens the camera. Resolves true when it is live (the pose model may still be loading). */
+  const start = useCallback(async (): Promise<boolean> => {
+    if (sessionRef.current?.active) return true;
     const mine = ++attempt.current;
     setState('requesting');
     let stream: MediaStream;
@@ -185,11 +198,11 @@ export function useWorkoutCamera({ onFrame, showSkeleton, mirror = true }: UseWo
     } catch (err) {
       if (mine === attempt.current && mounted.current)
         setState(err instanceof CameraError ? err.kind : 'unknown');
-      return;
+      return false;
     }
     if (mine !== attempt.current || !mounted.current) {
       stream.getTracks().forEach((t) => t.stop()); // left or stopped while the browser prompt was open
-      return;
+      return false;
     }
     const video = videoRef.current;
     const session = new CameraSession(stream, {
@@ -214,9 +227,10 @@ export function useWorkoutCamera({ onFrame, showSkeleton, mirror = true }: UseWo
         // autoplay is allowed for a muted stream the user just asked for; ignore a refused play()
       }
     }
-    if (!session.active) return;
+    if (!session.active) return false;
     setState('live');
     loadModel(session);
+    return true;
   }, [loadModel]);
 
   useEffect(() => {

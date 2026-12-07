@@ -10,10 +10,11 @@ import Login from '@/pages/Login';
 import Onboarding from '@/pages/Onboarding';
 import Register from '@/pages/Register';
 import Settings from '@/pages/Settings';
-import Placeholder from '@/pages/Placeholder';
+import History from '@/pages/History';
 import Workout from '@/pages/Workout';
+import SessionSummary from '@/pages/SessionSummary';
 
-// One route per screen in docs/SCREENS.md. Login, Register, Onboarding, Settings and Today are real so far.
+// One route per screen in docs/SCREENS.md. Login, Register, Onboarding, Settings, Today, Plan, Workout, Summary and History are all real.
 export const routes = [
   {
     element: <AuthRoot />,
@@ -39,8 +40,8 @@ export const routes = [
             children: [
               { path: '/', element: <Today /> },
               { path: '/plan', element: <Plan /> },
-              { path: '/sessions/:sessionId', element: <Placeholder title="Session summary" /> },
-              { path: '/history', element: <Placeholder title="History" /> },
+              { path: '/sessions/:sessionId', element: <SessionSummary /> },
+              { path: '/history', element: <History /> },
               { path: '/settings', element: <Settings /> },
             ],
           },

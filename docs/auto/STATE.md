@@ -22,10 +22,10 @@
 | S18 | plan screen | ui-slice | plan | w7 | done | ST-15 |
 | S19 | settings | ui-slice | settings | w7 | done | ST-20 |
 | S20 | workout camera | ui-slice | workout-camera | w8 | done | ST-16 |
-| S21 | session summary | ui-slice | session-summary | w8 | todo | ST-18 |
-| S22 | history | ui-slice | history | w8 | todo | ST-19 |
-| S23 | workout set flow | ui-slice | workout-set-flow | w9 | todo | ST-17 |
-| S24 | evals | slice | evals | w10 | todo | ST-21 |
+| S21 | session summary | ui-slice | session-summary | w8 | done | ST-18 |
+| S22 | history | ui-slice | history | w8 | done | ST-19 |
+| S23 | workout set flow | ui-slice | workout-set-flow | w9 | done | ST-17 |
+| S24 | evals | slice | evals | w10 | done | ST-21 |
 | S25 | edge cases | edge-cases | | harden-1 | todo | |
 | S26 | security audit | security-audit | | harden-1 | todo | |
 | S27 | load test | load-test | | | todo | |

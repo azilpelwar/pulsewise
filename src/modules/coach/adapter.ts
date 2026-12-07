@@ -32,7 +32,11 @@ export interface CoachAnswer<T> {
   source: string;
   /** Kind of that provider. Callers map by kind: `rules` is the plan source "template" (D-7). */
   kind: CoachKind;
+  /** Why model providers did not answer, last failure per provider (set only when `rules` answered after failures). */
+  fallbackReasons?: CoachFailure[];
 }
+
+export type CoachFailure = 'invalid_output' | 'timeout' | 'error' | 'skipped' | 'aborted';
 
 /** Per-call options. `deadlineMs` is the overall budget across all providers; the per-attempt timeout still applies. */
 export interface CoachCallOptions {

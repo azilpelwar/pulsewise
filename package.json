@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "eval": "echo \"No eval runner yet (ST-21)\"",
+    "eval": "tsx --tsconfig evals/tsconfig.json evals/run-clips.ts",
     "invite:create": "tsx scripts-app/invite-create.ts"
   },
   "dependencies": {

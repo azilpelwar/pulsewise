@@ -99,18 +99,21 @@ export function Toggle({
   label,
   checked,
   onChange,
+  disabled = false,
 }: {
   label: string;
   checked: boolean;
   onChange: (next: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="inline-flex items-center gap-3 text-[13px] font-medium text-ds-muted"
+      className="inline-flex items-center gap-3 text-[13px] font-medium text-ds-muted disabled:opacity-50"
     >
       <span
         className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ${

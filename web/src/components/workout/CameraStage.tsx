@@ -11,6 +11,12 @@ interface Props {
   /** Rendered over the picture (the developer overlay). */
   overlay?: React.ReactNode;
   mirror?: boolean;
+  /** The exercise intro (FR-39): shown in the camera prompt, in place of the plain heading. */
+  intro?: React.ReactNode;
+  /** Show the camera prompt (Start camera, failures) while the camera is off. Default true. */
+  showPrompt?: boolean;
+  /** Set-flow content over the whole stage (prompts, rest, finish). Children take their own pointer events. */
+  children?: React.ReactNode;
 }
 
 const FAILURES = ['denied', 'no-camera', 'in-use', 'unsupported', 'model-failed', 'unknown'] as const;
@@ -19,7 +25,17 @@ const FAILURES = ['denied', 'no-camera', 'in-use', 'unsupported', 'model-failed'
  * The area where the camera picture and the skeleton canvas fill the available space. The video is only ever
  * mirrored in drawing (D-28): the canvas flips x itself, and the video element is flipped with CSS to match.
  */
-export function CameraStage({ state, videoRef, canvasRef, onStart, overlay, mirror = true }: Props) {
+export function CameraStage({
+  state,
+  videoRef,
+  canvasRef,
+  onStart,
+  overlay,
+  mirror = true,
+  intro,
+  showPrompt = true,
+  children,
+}: Props) {
   const live = state === 'live';
   return (
     <main
@@ -39,18 +55,27 @@ export function CameraStage({ state, videoRef, canvasRef, onStart, overlay, mirr
         className={`absolute inset-0 h-full w-full ${live ? '' : 'hidden'}`}
       />
       {live && overlay}
-      {!live && (
+      {!live && showPrompt && (
         <div className="absolute inset-0 flex items-center justify-center overflow-y-auto p-6">
           <div className="w-full max-w-md space-y-4 rounded-ds-md border border-ds-border bg-ds-card p-6">
-            <Intro state={state} onStart={onStart} />
+            <Intro state={state} onStart={onStart} intro={intro} />
           </div>
         </div>
       )}
+      {children}
     </main>
   );
 }
 
-function Intro({ state, onStart }: { state: CameraState; onStart: () => void }) {
+function Intro({
+  state,
+  onStart,
+  intro,
+}: {
+  state: CameraState;
+  onStart: () => void;
+  intro?: React.ReactNode;
+}) {
   if (state === 'insecure') {
     return (
       <Alert title={INSECURE_TITLE}>
@@ -68,13 +93,15 @@ function Intro({ state, onStart }: { state: CameraState; onStart: () => void }) 
   const requesting = state === 'requesting';
   return (
     <>
-      <div>
-        <h2 className="text-lg font-medium tracking-tight text-ds-text">Ready when you are</h2>
-        <p className="mt-1 text-sm text-ds-muted">
-          Your camera shows your movement and a skeleton on top. Video stays in your browser: nothing is
-          recorded or sent anywhere.
-        </p>
-      </div>
+      {intro ?? (
+        <div>
+          <h2 className="text-lg font-medium tracking-tight text-ds-text">Ready when you are</h2>
+        </div>
+      )}
+      <p className="text-sm text-ds-muted">
+        Your camera shows your movement and a skeleton on top. Video stays in your browser: nothing is
+        recorded or sent anywhere.
+      </p>
       {failure && <Alert title={failure.title}>{failure.body}</Alert>}
       {state === 'released' && (
         <Alert tone="info" title="Camera turned off">

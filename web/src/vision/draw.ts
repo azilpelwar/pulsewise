@@ -120,3 +120,61 @@ export function drawGhost(
   }
   ctx.restore();
 }
+
+export interface FailingJointMark {
+  /** Normalised image coordinates of the joint. */
+  point: { x: number; y: number };
+  /** The cue text: colour is never the only signal (FR-16). */
+  label: string;
+}
+
+/**
+ * Joints involved in a rule that is failing right now: a danger-coloured marker and a text label beside it that
+ * repeats the cue. Labels stay inside the picture and are nudged apart so they do not overlap.
+ */
+export function drawFailingJoints(
+  ctx: CanvasRenderingContext2D,
+  marks: readonly FailingJointMark[],
+  { rect, mirror, palette }: { rect: Rect; mirror: boolean; palette: Pick<Palette, 'danger' | 'card'> },
+): void {
+  ctx.save();
+  ctx.font = '500 14px Inter, system-ui, sans-serif';
+  ctx.textBaseline = 'middle';
+  const PAD = 6;
+  const BOX_H = 24;
+  const taken: { x: number; y: number; w: number }[] = [];
+  for (const m of marks) {
+    const p = toCanvas(m.point, rect, mirror);
+    // Marker: a danger ring with a solid centre, on a card-coloured halo so it reads on any video.
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = palette.card;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = palette.danger;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = palette.danger;
+    ctx.fill();
+
+    const boxW = ctx.measureText(m.label).width + 2 * PAD;
+    let x = p.x + 16;
+    if (x + boxW > rect.x + rect.w) x = p.x - 16 - boxW;
+    x = Math.min(Math.max(x, rect.x + 2), rect.x + rect.w - boxW - 2);
+    let y = p.y - BOX_H / 2;
+    while (taken.some((t) => x < t.x + t.w && t.x < x + boxW && Math.abs(y - t.y) < BOX_H + 2))
+      y += BOX_H + 4;
+    y = Math.min(Math.max(y, rect.y + 2), rect.y + rect.h - BOX_H - 2);
+    taken.push({ x, y, w: boxW });
+    ctx.fillStyle = palette.card;
+    ctx.fillRect(x, y, boxW, BOX_H);
+    ctx.fillStyle = palette.danger;
+    ctx.fillRect(x, y, 3, BOX_H); // a hairline edge in the danger colour; the words carry the meaning
+    ctx.fillText(m.label, x + PAD + 2, y + BOX_H / 2);
+  }
+  ctx.restore();
+}
