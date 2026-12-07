@@ -12,7 +12,8 @@ import {
 import type pg from 'pg';
 import { config as defaultConfig, secureOriginOf, type Config } from './config.js';
 import { createPool } from './db/pool.js';
-import { AppError, retryAfterOf } from './lib/errors.js';
+import { AppError, appError, retryAfterOf } from './lib/errors.js';
+import { inspectJson } from './lib/json-guard.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { createAuthService } from './modules/auth/service.js';
 import type { BuildChainDeps } from './modules/coach/chain.js';
@@ -95,7 +96,12 @@ export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {
   app.addContentTypeParser('application/json', { parseAs: 'string' }, (req, body, done) => {
     const text = typeof body === 'string' ? body : body.toString('utf8');
     if (text.trim() === '') return done(null, undefined);
-    jsonParser(req, text, done);
+    jsonParser(req, text, (err, parsed) => {
+      if (err) return done(err, undefined);
+      const problem = inspectJson(parsed);
+      if (problem) return done(appError('VALIDATION_ERROR', problem), undefined);
+      done(null, parsed);
+    });
   });
 
   app.setValidatorCompiler(validatorCompiler);
@@ -188,7 +194,14 @@ export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {
   await app.register(coachStatusRoutes, { prefix: '/api' });
   await app.register(coachRoutes, { prefix: '/api' });
   await app.register(planRoutes, { prefix: '/api' });
-  await app.register(sessionRoutes, { prefix: '/api' });
+  await app.register(sessionRoutes, {
+    prefix: '/api',
+    limits: {
+      listUserPerMinute: config.LIST_USER_MINUTE_LIMIT,
+      listIpPerMinute: config.LIST_IP_MINUTE_LIMIT,
+      startUserPerHour: config.SESSION_START_HOURLY_LIMIT,
+    },
+  });
 
   return app;
 }

@@ -21,6 +21,10 @@ const schema = z.object({
   LOGIN_LIMIT_WINDOW_SECONDS: z.coerce.number().int().min(1).default(900),
   // Reverse-proxy hops whose X-Forwarded-For entry is trusted for request.ip (nginx in the web container = 1).
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+  // Read and write limits (harness abuse.md): per user and per IP per minute on list reads, per user per hour on starts.
+  LIST_USER_MINUTE_LIMIT: z.coerce.number().int().min(1).default(120),
+  LIST_IP_MINUTE_LIMIT: z.coerce.number().int().min(1).default(120),
+  SESSION_START_HOURLY_LIMIT: z.coerce.number().int().min(1).default(20),
 });
 
 // Coach (SPEC.md §5.10, INT-1). Global COACH_* keys; per-provider keys are COACH_<NAME>_* (see parseCoach).
@@ -196,8 +200,23 @@ function assertProductionSecret(env: NodeJS.ProcessEnv): void {
     );
 }
 
+/**
+ * The compose default secret is public. Whatever NODE_ENV says, it must not run once the app is reachable by others:
+ * behind a tunnel (two or more proxy hops) or with registration other than open.
+ */
+function assertNotExposedWithDefaultSecret(env: NodeJS.ProcessEnv): void {
+  if (!/not-for-real-use/i.test(env.JWT_SECRET ?? '')) return;
+  const hops = Number(env.TRUST_PROXY_HOPS ?? 0);
+  const mode = env.REGISTRATION_MODE ?? 'open';
+  if (hops >= 2 || mode !== 'open')
+    throw new Error(
+      'JWT_SECRET is the committed docker-compose default; set a random secret when TRUST_PROXY_HOPS >= 2 or REGISTRATION_MODE is not open',
+    );
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   assertProductionSecret(env);
+  assertNotExposedWithDefaultSecret(env);
   return { ...schema.parse(env), coach: parseCoach(env) };
 }
 

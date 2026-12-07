@@ -9,3 +9,12 @@ services:
       - '127.0.0.1:${BENCH_PORT:-18080}:${APP_PORT:-3000}'
     environment:
       LOG_LEVEL: warn
+      # Bench-only: every k6 VU shares one IP and a few seeded users, so the abuse limits would turn load into 429s.
+      # They are raised here and only here; the production defaults (300/min, 5 registers/h, 30 coach calls/h) stay.
+      RATE_LIMIT_MAX: '1000000'
+      REGISTER_LIMIT_PER_HOUR: '100000'
+      LOGIN_LIMIT_PER_15MIN: '100000'
+      COACH_USER_MINUTE_LIMIT: '100000'
+      COACH_USER_HOURLY_LIMIT: '100000'
+      COACH_DAILY_REQUEST_CAP: '10000000'
+      COACH_DAILY_TOKEN_CAP: '1000000000'

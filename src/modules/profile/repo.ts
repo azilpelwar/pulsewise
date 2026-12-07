@@ -86,5 +86,10 @@ export async function findPasswordHash(db: Queryable, userId: string): Promise<s
 
 /** Deletes the user; every user-owned table cascades (FR-49). */
 export async function deleteUser(db: Queryable, userId: string): Promise<void> {
-  await db.query('DELETE FROM users WHERE id = $1', [userId]);
+  // One statement: the user row and the login counters keyed by its email go together (no email left behind).
+  await db.query(
+    `WITH gone AS (DELETE FROM users WHERE id = $1 RETURNING email)
+     DELETE FROM rate_limit_counters WHERE key IN (SELECT 'login:email:' || email FROM gone)`,
+    [userId],
+  );
 }

@@ -114,3 +114,9 @@ Confidence: high
 ## D-15 · S14 · mid-way red team
 - No signed-in `claude` CLI: attacker was a fresh-context Opus subagent on the prepared sandbox. 0 FAIL, 3 RISK: two
   fixed (D-43), `limit>100 → 400` accepted. Load numbers deferred to S27 (template not adapted yet).
+
+## D-16 · S25-S27 · edge cases, security audit, load test
+- Attack tests written by a fresh-context Opus writer (339 cases): 4 real bugs (non-UUID sub, NUL bytes, deep JSON)
+  and 2 missing harness-default read limits, all fixed. Reviewer: 0 high, 2 medium (session start cap, LAN exposure
+  with the default secret), fixed. Edge cases: 2 bugs fixed. Load: p95 35 ms, 0 errors, invariants clean, with
+  limits raised on the bench stack only. Accepted risks logged in D-44.

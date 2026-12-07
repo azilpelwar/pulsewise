@@ -22,6 +22,8 @@ browser --HTTPS--> host TLS proxy --HTTP--> web (nginx, 127.0.0.1:8080) --> app 
 | Demo tunnel | local profile plus a tunnel agent pointing at `localhost:8080`; set `TRUST_PROXY_HOPS=2`, `PUBLIC_ORIGIN=https://<tunnel host>`, `REGISTRATION_MODE=invite` and a real `JWT_SECRET` (below) | `db` service | 2 (tunnel + nginx) |
 | Cloud | `docker compose -f docker-compose.cloud.yml up -d --build` | external, `DATABASE_URL` | 2 (host proxy + nginx) |
 
+Compose publishes the web container on `127.0.0.1:8080` only, so a tunnel agent on the same host works but other machines on the LAN cannot reach it; widen that binding only after setting a real `JWT_SECRET` (the app refuses the compose default secret with `TRUST_PROXY_HOPS` >= 2 or a non-open `REGISTRATION_MODE`).
+
 **Any public profile (demo tunnel or cloud) needs a real `JWT_SECRET`**, generated with `openssl rand -base64 48`. The
 local compose file ships a public default secret and `REGISTRATION_MODE=open`; the app refuses to start when that
 default is combined with a public https `PUBLIC_ORIGIN`, but do not rely on the guard: export your own values, e.g.

@@ -343,3 +343,19 @@ the app port exposed must keep 0. IPv6 clients are keyed by their /64 (`ipKey`),
   `clamped`. The client-logged target is still stored with the set.
 - `limit` above 100 stays a 400 VALIDATION_ERROR (explicit, matches the validation of every other field) instead of
   silently clamping.
+
+## D-44 Hardening: edge cases, security audit, load test (2026-12-07)
+- Query integers (`limit`, `offset`) must be plain digits: `0x10`, `1e2`, ` 2`, empty → 400.
+- `POST /coach/plan` with a token of a deleted account → 401 UNAUTHENTICATED (was 422 PROFILE_REQUIRED).
+- Tokens whose `sub` is not a UUID → 401. JSON bodies with NUL characters or nesting > 32 levels → 400.
+- New limits beyond the spec (harness abuse.md defaults): session list 120/min per user and per IP
+  (`LIST_USER_MINUTE_LIMIT`, `LIST_IP_MINUTE_LIMIT`), session starts 20/hour per user (`SESSION_START_HOURLY_LIMIT`;
+  e2e raises it because history.spec seeds 25 sessions). `/api/health` is under the global limit; `/healthz` is not.
+- The compose default secret is refused when `TRUST_PROXY_HOPS >= 2` or registration is not open; compose publishes
+  web on 127.0.0.1:8080 so a LAN client cannot spoof `X-Forwarded-For` through the tunnel profile.
+- `lockUser` uses `FOR NO KEY UPDATE` (a plain `FOR UPDATE` deadlocked with session inserts' foreign-key locks);
+  session start retries up to 3 times on deadlock.
+- Edge choices: passwords are never trimmed; `weightKg` rounds half away from zero to 2 decimals; the same plan
+  session can be started twice; `GET /exercises` ignores paging; `displayName` length counts UTF-16 units (zod).
+- Accepted risks: tokens are not revocable before their 1 h expiry (refresh up to 12 h after login); anyone can
+  lock an email out of login for 15 minutes with 10 bad passwords (AB-4 as written).

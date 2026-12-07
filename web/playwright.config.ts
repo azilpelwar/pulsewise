@@ -39,6 +39,8 @@ export default defineConfig({
         // Specs register many users from one IP; the production limits (AB-3, AB-4) are covered by API tests.
         REGISTER_LIMIT_PER_HOUR: '10000',
         LOGIN_LIMIT_PER_15MIN: '10000',
+        // history.spec.ts seeds 25 sessions for one user; the production cap (20 per hour) is covered by API tests.
+        SESSION_START_HOURLY_LIMIT: '10000',
       },
       reuseExistingServer: false,
       timeout: 60_000,

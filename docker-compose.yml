@@ -49,7 +49,8 @@ services:
       context: .
       dockerfile: web/Dockerfile
     ports:
-      - '8080:80'
+      # Loopback by default (the app's default secret is public); to share on a LAN, set a real JWT_SECRET first.
+      - '127.0.0.1:8080:80'
     environment:
       # Target of nginx's http->https redirect (only used behind an HTTPS proxy).
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}

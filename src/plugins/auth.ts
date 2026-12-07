@@ -43,6 +43,8 @@ export interface AuthPluginOptions {
   now: () => Date;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const unauthenticated = () => appError('UNAUTHENTICATED', 'Authentication required');
 
 /**
@@ -76,5 +78,7 @@ export async function registerAuth(app: FastifyInstance, opts: AuthPluginOptions
     }
     const user = request.user as Partial<AuthUser> | undefined;
     if (typeof user?.id !== 'string' || typeof user.authTime !== 'number') throw unauthenticated();
+    // Every id column is a uuid: a signed token with any other subject must not reach SQL (it would be a 500).
+    if (!UUID_RE.test(user.id)) throw unauthenticated();
   });
 }

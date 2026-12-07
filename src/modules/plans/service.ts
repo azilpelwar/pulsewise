@@ -4,6 +4,7 @@ import { appError } from '../../lib/errors.js';
 import type { CoachCall } from '../coach/limits.js';
 import { templatePlan } from '../coach/providers/rules.js';
 import type { PlanInput } from '../coach/schemas.js';
+import { userExists } from '../auth/repo.js';
 import { getProfile } from '../profile/service.js';
 import * as repo from './repo.js';
 import type { PlanRow } from './repo.js';
@@ -82,6 +83,8 @@ export async function generatePlan(
     profile.daysPerWeek === null ||
     profile.sessionMinutes === null
   ) {
+    // A token that outlives its deleted account is 401, like the other routes, not a misleading PROFILE_REQUIRED.
+    if (!(await userExists(deps.db, userId))) throw appError('UNAUTHENTICATED', 'Authentication required');
     throw appError('PROFILE_REQUIRED', 'Save your profile before creating a plan');
   }
   const input: PlanInput = {

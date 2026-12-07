@@ -48,9 +48,9 @@ export async function findById(db: Queryable, userId: string, planId: string): P
   return rows[0] ? toPlan(rows[0]) : null;
 }
 
-/** Locks the user row so concurrent plan writes for one user queue up. False when the user no longer exists. */
+/** Locks the user row so concurrent plan writes for one user queue up (NO KEY UPDATE: FK checks of concurrent inserts, which take KEY SHARE, do not wait on it, so no deadlock with session starts). False when the user no longer exists. */
 export async function lockUser(db: Queryable, userId: string): Promise<boolean> {
-  const { rowCount } = await db.query('SELECT 1 FROM users WHERE id = $1 FOR UPDATE', [userId]);
+  const { rowCount } = await db.query('SELECT 1 FROM users WHERE id = $1 FOR NO KEY UPDATE', [userId]);
   return (rowCount ?? 0) > 0;
 }
 

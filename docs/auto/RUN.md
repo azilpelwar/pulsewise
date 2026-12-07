@@ -13,3 +13,4 @@
 21:32 · S18,S20 · 🟡 · done (reviewers: 1 high/7 med fixed) · web 215 + e2e · 50 · pending
 22:28 · S21-S24 · 🔴 · done (reviewers: 5 high/18 med fixed) · full make check green incl. e2e · 90 · pending
 22:52 · S14 · 🔴 · done (0 FAIL, 3 RISK: 2 fixed, 1 accepted) · redteam 46 PASS · 25 · pending
+23:19 · S25-S27 · 🔴 · done (security: 4 bugs + 2 limits fixed; reviewer 2 med fixed; edge: 2 bugs; load p95 35 ms) · 780 api · 60 · pending

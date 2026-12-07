@@ -51,14 +51,26 @@ export async function startSession(
   try {
     // One statement ties the insert to the plan still being the user's active one, so a concurrent regeneration
     // (which deactivates the plan) cannot slip a session onto a replaced plan.
-    const row = await repo.insertSessionFromActivePlan(db, {
-      userId,
-      planId: plan.id,
-      week: input.week,
-      sessionIndex: input.sessionIndex,
-      blocks: planned.blocks,
-      startedAt: now,
-    });
+    const insert = () =>
+      repo.insertSessionFromActivePlan(db, {
+        userId,
+        planId: plan.id,
+        week: input.week,
+        sessionIndex: input.sessionIndex,
+        blocks: planned.blocks,
+        startedAt: now,
+      });
+    let row: Awaited<ReturnType<typeof insert>>;
+    // A concurrent plan regeneration can make Postgres abort one side with a deadlock (40P01); the statement is a
+    // single idempotent-until-committed insert, so retrying it is safe.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        row = await insert();
+        break;
+      } catch (err) {
+        if ((err as { code?: string } | null)?.code !== '40P01' || attempt >= 3) throw err;
+      }
+    }
     if (row) return toSession(row);
   } catch (err) {
     if (isFkViolation(err)) throw gone();

@@ -26,9 +26,9 @@
 | S22 | history | ui-slice | history | w8 | done | ST-19 |
 | S23 | workout set flow | ui-slice | workout-set-flow | w9 | done | ST-17 |
 | S24 | evals | slice | evals | w10 | done | ST-21 |
-| S25 | edge cases | edge-cases | | harden-1 | todo | |
-| S26 | security audit | security-audit | | harden-1 | todo | |
-| S27 | load test | load-test | | | todo | |
+| S25 | edge cases | edge-cases | | harden-1 | done | |
+| S26 | security audit | security-audit | | harden-1 | done | |
+| S27 | load test | load-test | | | done | |
 | S28 | red team | redteam | | | todo | |
 | S29 | spec audit | spec-audit | | | todo | real data; gaps go in REPORT.md |
 | S30 | docs | docs | | | todo | |

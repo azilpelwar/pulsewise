@@ -69,9 +69,16 @@ export const startBody = z.object({
   sessionIndex: z.number().int().min(0).max(1000),
 });
 export const idParams = z.object({ id: z.uuid() });
+/** Plain decimal digits only: no signs, spaces, hex, exponents or decimals (`0x10`, `1e2`, ` 2` are 400, not 16/100/2). */
+const digits = (fallback: number) =>
+  z
+    .string()
+    .regex(/^\d{1,16}$/)
+    .optional()
+    .transform((v) => (v === undefined ? fallback : Number(v)));
 export const listQuery = z.object({
-  limit: z.coerce.number().int().min(1).max(100).default(20),
-  offset: z.coerce.number().int().min(0).default(0),
+  limit: digits(20).pipe(z.number().int().min(1).max(100)),
+  offset: digits(0).pipe(z.number().int().min(0).max(Number.MAX_SAFE_INTEGER)),
 });
 
 const iso = z.string();

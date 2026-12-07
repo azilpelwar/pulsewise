@@ -16,7 +16,7 @@ Enums:
 - `experience`: `beginner` | `returning` · `goal`: `general_fitness` | `strength` | `mobility`
 - `pain`: `none` | `mild_discomfort` | `pain` · `exerciseId`: `squat` | `pushup` | `lunge` | `glute_bridge` | `plank`
 - Session `status`: `in_progress` | `completed` · Recommendation `action`: `continue` | `stop_exercise`
-- Readiness answer keys (FR-3): `heartCondition`, `chestPain`, `dizziness`, `boneJoint`, `bloodPressureMeds`,
+- Readiness answer keys (FR-3): `heartCondition`, `chestPain`, `dizziness`, `boneJointProblem`, `bloodPressureMedication`,
   `otherReason`, `pregnant`.
 
 ---

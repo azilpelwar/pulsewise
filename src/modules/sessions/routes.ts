@@ -1,4 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
+import { checkRateLimit, ipKey } from '../../lib/rate-limit.js';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import {
   idParams,
@@ -19,22 +20,42 @@ import {
   startSession,
 } from './service.js';
 
+export interface SessionLimits {
+  listUserPerMinute: number;
+  listIpPerMinute: number;
+  startUserPerHour: number;
+}
+
 /** API-9 to API-13 and API-18. Mounted under /api. */
-export const sessionRoutes: FastifyPluginAsync = async (app) => {
+export const sessionRoutes: FastifyPluginAsync<{ limits: SessionLimits }> = async (app, opts) => {
+  const { limits } = opts;
   const r = app.withTypeProvider<ZodTypeProvider>();
   const auth = { onRequest: [app.authenticate] };
 
   r.post(
     '/sessions',
     { ...auth, schema: { body: startBody, response: { 201: sessionResponse } } },
-    async (req, reply) =>
-      reply.status(201).send(await startSession(app.db, app.now(), req.user.id, req.body)),
+    async (req, reply) => {
+      await checkRateLimit(
+        app.db,
+        `session-start:user:${req.user.id}`,
+        limits.startUserPerHour,
+        3600,
+        app.now(),
+      );
+      return reply.status(201).send(await startSession(app.db, app.now(), req.user.id, req.body));
+    },
   );
 
   r.get(
     '/sessions',
     { ...auth, schema: { querystring: listQuery, response: { 200: sessionListResponse } } },
-    (req) => listUserSessions(app.db, req.user.id, req.query.limit, req.query.offset),
+    async (req) => {
+      const now = app.now();
+      await checkRateLimit(app.db, `list:user:${req.user.id}:minute`, limits.listUserPerMinute, 60, now);
+      await checkRateLimit(app.db, `list:ip:${ipKey(req.ip)}:minute`, limits.listIpPerMinute, 60, now);
+      return listUserSessions(app.db, req.user.id, req.query.limit, req.query.offset);
+    },
   );
 
   r.get(
