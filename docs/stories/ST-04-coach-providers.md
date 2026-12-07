@@ -1,5 +1,5 @@
 # ST-04 · coach-providers · slice
-Status: todo
+Status: done
 Spec ids: FR-33, FR-35, INT-1, LLM-1, LLM-2, LLM-3, AB-2
 Goal: As the backend I call the coach through one adapter with an ordered provider chain ending in rules, so a coach answer always arrives.
 Depends on: ST-01

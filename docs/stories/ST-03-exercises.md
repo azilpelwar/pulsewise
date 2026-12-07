@@ -1,5 +1,5 @@
 # ST-03 · exercises · slice
-Status: todo
+Status: done
 Spec ids: FR-5, FR-6, FR-41, API-6, AC-19
 Goal: As the vision engine and the API, we read one exercise catalogue, so thresholds never drift.
 Depends on: ST-01

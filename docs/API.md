@@ -78,7 +78,7 @@ profile saved.
 Request (all required except the optional ones): `displayName` 1–50 (trimmed), `experience`, `goal`,
 `daysPerWeek` int 2–5, `sessionMinutes` int 15–60, `heightCm` int 120–220 or null (optional), `weightKg` number
 35–250 or null (optional), `settings` object (optional; ≤ 8 KB serialised; known keys below, unknown keys stripped).
-200 the full profile (GET shape). Errors 400, 401.
+200 the full profile (GET shape). Omitted `settings` keeps the stored settings. Errors 400, 401.
 
 `settings` keys (all optional): `voice: { muted: boolean, volume: number 0–1, voiceName: string ≤100 | null,
 speakReps: boolean }`, `camera: { mirror: boolean }`, `voiceInput: { enabled: boolean }`,
@@ -86,13 +86,13 @@ speakReps: boolean }`, `camera: { mirror: boolean }`, `voiceInput: { enabled: bo
 (knees variant moves the push-up body-line anchor from ankle to knee, D-19).
 
 ### POST /api/me/safety (API-5, FR-2, FR-3)
-Request `{ "accepted": true, "answers": { <7 keys>: boolean }, "clearanceAcknowledged": boolean }`.
+Request `{ "accepted": true, "answers": { "heartCondition", "chestPain", "dizziness", "boneJointProblem", "bloodPressureMedication", "otherReason", "pregnant": boolean (all 7 required) }, "clearanceAcknowledged": boolean (optional, default false) }`.
 200 `{ "safetyAcceptedAt": "…", "anyYes": false, "clearanceAcknowledged": false }`.
 Errors: 400 (`accepted` not `true`, missing key, non-boolean) · 422 `CLEARANCE_REQUIRED` (any answer true and
 `clearanceAcknowledged` not true) · 401. Each call stores a new row; the latest is current.
 
 ### DELETE /api/me (API-19, FR-49)
-Request `{ "password" }`. 204, every row owned by the user deleted (cascade). Errors 400, 401 `INVALID_CREDENTIALS`.
+Request `{ "password" }`. 204, every row owned by the user deleted (cascade). Errors 400, 401 `INVALID_CREDENTIALS`, 429 `RATE_LIMITED` (10 attempts per user per 15 min).
 
 ---
 
@@ -103,12 +103,13 @@ Request `{ "password" }`. 204, every row owned by the user deleted (cascade). Er
 ```json
 { "id": "squat", "name": "Bodyweight squat", "view": "side", "mode": "reps",
   "primaryAngle": { "joints": ["hip","knee","ankle"], "down": 100, "up": 160 },
-  "requiredLandmarks": ["left_shoulder", "…"], "anchor": "hip_center",
-  "keyframes": { "top": { "knee": 175, "hip": 175, "torsoLean": 5 }, "bottom": { "knee": 90, "hip": 80, "torsoLean": 40 } },
+  "requiredLandmarks": ["left_shoulder", "…"], "anchor": "hip",
+  "keyframes": { "top": { "knee": 175, "hip": 175, "torsoLean": 5, "shoulder": 0, "elbow": 180 }, "bottom": { "knee": 90, "hip": 80, "torsoLean": 40, "shoulder": 90, "elbow": 180 } },
   "formPoints": ["Keep your chest up", "Heels stay down", "Knees track over toes"],
   "rules": [ { "id": "forward_lean", "name": "Excessive forward lean", "metric": "torso_from_vertical", "op": ">", "threshold": 50, "phase": "bottom", "minDurationMs": 0, "severity": "warn", "cue": "Chest up" } ] }
 ```
 Plank has `"mode": "hold"` and `"hold": { "metric": "body_line", "min": 160, "max": 195 }` instead of up/down.
+`anchor` is `"hip" | "wrist" | "ankle"` (the ghost joint pinned to the user). A keyframe is `{ torsoLean?, hip?, knee?, shoulder?, elbow? }` in degrees (forward-kinematics angles; push-up, plank and bridge torso ≈ 90). `requiredLandmarks` are MediaPipe names (all 33 are valid); left/right entries mean "at least one full side visible".
 The `all`-exercise `jerky_movement` rule (`primary_angle_velocity > 250`, `stop`) is included in every exercise's rules.
 
 ---

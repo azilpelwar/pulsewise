@@ -38,7 +38,7 @@ describe('app shell and routes', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
   });
 
-  it('resolves the @shared alias to the exercise catalogue placeholder', () => {
-    expect(EXERCISES).toEqual([]);
+  it('resolves the @shared alias to the five-exercise catalogue', () => {
+    expect(EXERCISES.map((e) => e.id)).toEqual(['squat', 'pushup', 'lunge', 'glute_bridge', 'plank']);
   });
 });

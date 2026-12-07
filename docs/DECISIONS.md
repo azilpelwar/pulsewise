@@ -163,3 +163,42 @@ the app port exposed must keep 0. IPv6 clients are keyed by their /64 (`ipKey`),
   a day for all keys.
 - Not handled yet (for the deployment slice, ST-11): refusing the dev JWT_SECRET in production, and shipping the
   invite script in the production image (today it runs through tsx locally against DATABASE_URL).
+
+## D-28 Exercise catalogue and vision core conventions (ST-03, ST-09)
+- One `Keyframe` type (`shared/exercises/types.ts`: torsoLean, hip, knee, shoulder, elbow, degrees) feeds both the
+  catalogue and `buildGhost`. One anchor vocabulary `AnchorJoint = 'hip' | 'wrist' | 'ankle'`: squat and lunge anchor
+  at the hip, push-up at the wrist, bridge and plank at the ankle. Landmarks are named in MediaPipe snake_case
+  (`LANDMARK_INDEX` maps all 33).
+- Keyframe values SPEC does not give are chosen here: push-up elbow 170 top / 80 bottom, torso 90; plank torso 90,
+  hip/knee 180; lunge bottom knee 90, hip 100, torso 10; bridge top hip 185 (reflex values for knees bent away from the
+  head side). The squat values are SPEC's.
+- Body line and shoulder–hip–knee angles are signed, 0–360° relative to the facing side (180 straight, > 180 piking or
+  over-arching), so the > 195 rules can fire.
+- Side view: a required-landmark list is satisfied when one full side is visible (the far side is usually below 0.5
+  visibility). Calibration uses the visible side(s).
+- Distance (setup item 3): the larger of the vertical extent as a fraction of frame height and the horizontal extent as
+  a fraction of frame width must be 0.5–0.9, so horizontal exercises are framed by length on any aspect ratio.
+- One Euro defaults minCutoff 1.0, beta 8, dCutoff 1.0; lighting threshold 0.2 mean luma; stillness tolerance 0.02 of
+  body height for calibration; a second person pauses counting immediately.
+
+## D-29 Profile and safety details (ST-02)
+- Safety answer keys: heartCondition, chestPain, dizziness, boneJointProblem, bloodPressureMedication, otherReason,
+  pregnant. Each POST stores a new row; the latest is current.
+- PUT /api/me/profile replaces all fields (omitted height/weight become null); omitted `settings` keeps stored ones. The
+  8 KB settings cap is measured on the request before unknown keys are stripped.
+- DELETE /api/me: 10 password attempts per user per 15 minutes (429, beyond SPEC's 400/401, so a stolen token cannot
+  brute-force the password). Deleting removes the users row; every user-owned table must cascade, and a test fails if
+  one does not. A deleted account's token gets 401 on every /me route.
+
+## D-30 Coach provider chain details (ST-04)
+- Only invalid output is retried (2 attempts); timeouts and errors move to the next provider. `rules` is always last and
+  answers directly if it ever throws. A caller abort or overall deadline skips to rules.
+- `CoachAnswer = { result, source, kind }`; callers map by kind (rules → plan source "template", D-7). The names rules,
+  fake and template are reserved; `fake` is refused in production.
+- Next-set model numbers are only sanity-checked (integers 0–1000); FR-31 bounds are applied by ST-08's clamp so its
+  clamp flags see the raw values. Plan output keeps strict bounds (4 weeks, daysPerWeek sessions, block counts).
+- Output text must be plain (no `<`, `>`, control, zero-width or bidi characters) and passes an injection-phrase filter.
+- The rules provider weighs how often a form rule fired (> 1/2 of reps decreases, > 1/3 blocks an increase), and
+  `rulesMessageFor` lets ST-08 pick the message after clamping.
+- Provider scope (local or hosted) is inferred from the base URL host; base URLs with credentials are refused. Token
+  usage of invalid answers is reported so ST-05 can charge it.

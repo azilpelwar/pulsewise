@@ -57,3 +57,11 @@ Options: fix all · fix high only
 Why: harness/rules/auto-mode.md "Fix every high and medium finding".
 Reversible: yes
 Confidence: high
+
+## D-8 · S04–S07 · review of wave 2
+Question a human would have answered: Accept the reviewers' findings on profile, catalogue, coach providers and vision core?
+Decision: Fixed all high findings (signed angles for > 180° rules, one keyframe/anchor/landmark vocabulary shared by catalogue and vision core) and every medium (side-view visibility, horizontal framing, mirror test, audit rows, coach usage on invalid output, provider wrapping and skip errors, reserved names, caller abort, raw next-set numbers for the clamp, rules message after clamp) plus most lows. Logged as D-28 to D-30.
+Options: fix all · fix high only
+Why: harness/rules/auto-mode.md "Fix every high and medium finding".
+Reversible: yes
+Confidence: high

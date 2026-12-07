@@ -1,0 +1,16 @@
+{
+  "id": "chatcmpl-fixture-2",
+  "object": "chat.completion",
+  "model": "fixture-model",
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "{\"action\":\"continue\",\"targetReps\":11,\"restSeconds\":60,\"message\":\"Nice control. One more rep next set.\"}"
+      }
+    }
+  ],
+  "usage": { "prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150 }
+}

@@ -1,5 +1,5 @@
 # ST-09 · vision-core-signal · slice
-Status: todo
+Status: done
 Spec ids: FR-10, FR-12, FR-13, FR-14, FR-15, FR-11, NFR-9, EC-1, EC-2
 Goal: As the Workout screen I turn raw landmarks into smoothed, checked, calibrated poses and a ghost skeleton, in framework-free code.
 Depends on: ST-03

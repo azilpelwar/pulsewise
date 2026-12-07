@@ -1,5 +1,5 @@
 # ST-02 · profile-safety · slice
-Status: todo
+Status: done
 Spec ids: FR-2, FR-3, FR-4, API-3, API-4, API-5, API-19, DM-2, DM-3, FR-49
 Goal: As a user I can accept the safety notice, answer the readiness questions and save my profile, so that I can start training.
 Depends on: ST-01
@@ -22,7 +22,7 @@ Capabilities: api, db
 
 ## Interfaces
 - Endpoints: GET/PUT /api/me/profile, POST /api/me/safety, DELETE /api/me
-- Exports: `getSafetyStatus(client,userId)` (used by ST-07), `getProfile(userId)` (ST-06)
+- Exports: `getSafetyStatus(client,userId)` (used by ST-07), `getProfile(db, userId)` (ST-06)
 - Errors: CLEARANCE_REQUIRED
 
 ## Data

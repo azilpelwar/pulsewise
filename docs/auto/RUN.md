@@ -5,3 +5,4 @@
 18:43 · S01 · 🔴 · done (reviewer 3 high/13 med fixed; 6 PO answers) · 0 tests · 25 · pending
 18:55 · S02 · 🟢 · done · 16 unit + 13 e2e · 12 · pending
 19:11 · S03 · 🔴 · done (reviewer 1 high/2 med fixed) · 18 auth tests · 30 · pending
+19:31 · S04-S07 · 🔴 · done (2 reviewers: 4 high/16 med fixed) · profile 11, exercises 4, coach 25, vision 37 tests · 35 · pending

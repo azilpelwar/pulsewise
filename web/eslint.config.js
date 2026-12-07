@@ -23,4 +23,33 @@ export default tseslint.config(
       'react-refresh/only-export-components': 'off',
     },
   },
+  {
+    // NFR-9 / ST-09.10: the vision core is framework-free. No React, no DOM globals.
+    files: ['src/vision/core/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['react', 'react-dom', 'react/*', 'react-dom/*', 'react-*'],
+              message: 'The vision core must not import React.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-globals': [
+        'error',
+        ...[
+          'window',
+          'document',
+          'navigator',
+          'localStorage',
+          'sessionStorage',
+          'requestAnimationFrame',
+          'cancelAnimationFrame',
+        ].map((name) => ({ name, message: 'The vision core must not touch the DOM; pass values in.' })),
+      ],
+    },
+  },
 );

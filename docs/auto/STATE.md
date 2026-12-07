@@ -5,10 +5,10 @@
 | S01 | plan | spec-to-plan | | | done | reviewer + product-owner passes done |
 | S02 | scaffold | scaffold | | | done | Playwright uses PLAYWRIGHT_CHROMIUM_EXECUTABLE in this sandbox |
 | S03 | auth | slice | auth | w1 | done | ST-01 |
-| S04 | profile-safety | slice | profile-safety | w2 | todo | ST-02 |
-| S05 | exercises | slice | exercises | w2 | todo | ST-03 |
-| S06 | coach-providers | slice | coach-providers | w2 | todo | ST-04 |
-| S07 | vision-core-signal | slice | vision-core-signal | w2 | todo | ST-09 |
+| S04 | profile-safety | slice | profile-safety | w2 | done | ST-02 |
+| S05 | exercises | slice | exercises | w2 | done | ST-03 |
+| S06 | coach-providers | slice | coach-providers | w2 | done | ST-04 |
+| S07 | vision-core-signal | slice | vision-core-signal | w2 | done | ST-09 |
 | S08 | coach-limits | slice | coach-limits | w3 | todo | ST-05 |
 | S09 | vision-core-counting | slice | vision-core-counting | w3 | todo | ST-10 |
 | S10 | plans | slice | plans | w4 | todo | ST-06 |

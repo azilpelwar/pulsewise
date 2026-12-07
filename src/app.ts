@@ -15,6 +15,9 @@ import { createPool } from './db/pool.js';
 import { AppError, retryAfterOf } from './lib/errors.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { createAuthService } from './modules/auth/service.js';
+import { profileRoutes } from './modules/profile/routes.js';
+import { safetyRoutes } from './modules/safety/routes.js';
+import { exerciseRoutes } from './modules/exercises/routes.js';
 import { registerAuth } from './plugins/auth.js';
 import { configRoutes } from './routes/config.js';
 import { healthRoutes } from './routes/health.js';
@@ -139,6 +142,9 @@ export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {
     prefix: '/api',
     service: createAuthService({ db, config, now, signToken: app.signToken }),
   });
+  await app.register(profileRoutes, { prefix: '/api' });
+  await app.register(safetyRoutes, { prefix: '/api' });
+  await app.register(exerciseRoutes, { prefix: '/api' });
 
   return app;
 }

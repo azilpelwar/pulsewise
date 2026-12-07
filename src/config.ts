@@ -23,10 +23,144 @@ const schema = z.object({
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
 });
 
-export type Config = z.infer<typeof schema>;
+// Coach (SPEC.md §5.10, INT-1). Global COACH_* keys; per-provider keys are COACH_<NAME>_* (see parseCoach).
+const coachSchema = z.object({
+  COACH_PROVIDERS: z.string().default('rules'),
+  COACH_TIMEOUT_MS: z.coerce.number().int().min(1).max(120000).default(20000),
+  COACH_DAILY_REQUEST_CAP: z.coerce.number().int().min(1).default(500),
+  COACH_DAILY_TOKEN_CAP: z.coerce.number().int().min(1).default(500000),
+  COACH_USER_HOURLY_LIMIT: z.coerce.number().int().min(1).default(30),
+  COACH_USER_MINUTE_LIMIT: z.coerce.number().int().min(1).default(5),
+});
+
+export type CoachKind = 'openai_compatible' | 'rules' | 'fake';
+export type CoachScope = 'local' | 'hosted' | 'builtin';
+interface CoachProviderBase {
+  /** Lower-case provider name from COACH_PROVIDERS. */
+  name: string;
+  label: string;
+  scope: CoachScope;
+  maxConcurrency: number;
+}
+export type CoachProviderConfig =
+  | (CoachProviderBase & { kind: 'rules' | 'fake' })
+  | (CoachProviderBase & {
+      kind: 'openai_compatible';
+      baseUrl: string;
+      model: string;
+      /** From COACH_<NAME>_AUTH_TOKEN. Env only; never log or return it. */
+      authToken: string | null;
+    });
+export interface CoachConfig {
+  /** Ordered chain; `rules` is always present and last. */
+  providers: CoachProviderConfig[];
+  timeoutMs: number;
+  /** FR-44: per hosted provider per UTC day. */
+  dailyRequestCap: number;
+  dailyTokenCap: number;
+  userHourlyLimit: number;
+  userMinuteLimit: number;
+}
+
+/** Names tied to a built-in kind. `template` would collide with the plan source "template" (D-7), so it is not usable. */
+const BUILTIN_KIND: Record<string, CoachKind | undefined> = {
+  rules: 'rules',
+  fake: 'fake',
+  template: undefined,
+};
+
+const LOCAL_HOST = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|host\.docker\.internal)$/i;
+
+function parseCoach(env: NodeJS.ProcessEnv): CoachConfig {
+  const g = coachSchema.parse(env);
+  const names = g.COACH_PROVIDERS.split(',')
+    .map((n) => n.trim().toLowerCase())
+    .filter(Boolean);
+  if (names.length === 0) names.push('rules');
+  const seen = new Set<string>();
+  const providers: CoachProviderConfig[] = [];
+  for (const name of names) {
+    if (!/^[a-z][a-z0-9_]{0,31}$/.test(name))
+      throw new Error(`COACH_PROVIDERS: invalid provider name "${name}"`);
+    if (seen.has(name)) throw new Error(`COACH_PROVIDERS: duplicate provider "${name}"`);
+    seen.add(name);
+    const key = (suffix: string) => env[`COACH_${name.toUpperCase()}_${suffix}`]?.trim() || undefined;
+    const prefix = `COACH_${name.toUpperCase()}`;
+    if (name in BUILTIN_KIND && !BUILTIN_KIND[name])
+      throw new Error(`COACH_PROVIDERS: "${name}" is a reserved provider name`);
+    const kind = key('KIND') ?? BUILTIN_KIND[name] ?? undefined;
+    if (name in BUILTIN_KIND && kind !== BUILTIN_KIND[name])
+      throw new Error(
+        `${prefix}_KIND: "${name}" is reserved for the built-in ${BUILTIN_KIND[name]} provider`,
+      );
+    if (kind === 'fake' && env.NODE_ENV === 'production')
+      throw new Error(`${prefix}: the fake provider is not allowed in production`);
+    const label = key('LABEL') ?? name;
+    const maxOverride = key('MAX_CONCURRENCY');
+    const maxConcurrency =
+      maxOverride === undefined ? undefined : z.coerce.number().int().min(1).max(1000).parse(maxOverride);
+    if (kind === 'rules' || kind === 'fake') {
+      providers.push({ name, kind, label, scope: 'builtin', maxConcurrency: maxConcurrency ?? 10 });
+    } else if (kind === 'openai_compatible') {
+      const baseUrl = key('BASE_URL');
+      const model = key('MODEL');
+      if (!baseUrl || !model) throw new Error(`COACH_${name.toUpperCase()}: BASE_URL and MODEL are required`);
+      let url: URL;
+      try {
+        url = new URL(baseUrl);
+      } catch {
+        // never echo the input: it may hold a secret
+        throw new Error(`${prefix}_BASE_URL is not a valid URL`);
+      }
+      if (url.protocol !== 'http:' && url.protocol !== 'https:')
+        throw new Error(`${prefix}_BASE_URL must be http(s)`);
+      if (url.username || url.password)
+        throw new Error(`${prefix}_BASE_URL must not contain credentials (use ${prefix}_AUTH_TOKEN)`);
+      const scope: CoachScope = LOCAL_HOST.test(url.hostname) ? 'local' : 'hosted';
+      providers.push({
+        name,
+        kind,
+        label,
+        scope,
+        maxConcurrency: maxConcurrency ?? (scope === 'local' ? 2 : 10), // FR-45
+        baseUrl: baseUrl.replace(/\/+$/, ''),
+        model,
+        authToken: key('AUTH_TOKEN') ?? null,
+      });
+    } else {
+      throw new Error(`COACH_${name.toUpperCase()}_KIND must be openai_compatible, rules or fake`);
+    }
+  }
+  // FR-33: `rules` is always the last provider, even if not listed.
+  const rules = providers.filter((p) => p.kind === 'rules');
+  const ordered = [
+    ...providers.filter((p) => p.kind !== 'rules'),
+    ...(rules.length > 0
+      ? rules
+      : [
+          {
+            name: 'rules',
+            kind: 'rules' as const,
+            label: 'Built-in rules',
+            scope: 'builtin' as const,
+            maxConcurrency: 10,
+          },
+        ]),
+  ];
+  return {
+    providers: ordered,
+    timeoutMs: g.COACH_TIMEOUT_MS,
+    dailyRequestCap: g.COACH_DAILY_REQUEST_CAP,
+    dailyTokenCap: g.COACH_DAILY_TOKEN_CAP,
+    userHourlyLimit: g.COACH_USER_HOURLY_LIMIT,
+    userMinuteLimit: g.COACH_USER_MINUTE_LIMIT,
+  };
+}
+
+export type Config = z.infer<typeof schema> & { coach: CoachConfig };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  return schema.parse(env);
+  return { ...schema.parse(env), coach: parseCoach(env) };
 }
 
 export const config: Config = loadConfig();
