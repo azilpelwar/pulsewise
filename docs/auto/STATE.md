@@ -1,0 +1,35 @@
+# Auto-mode state
+
+| id | step | command | args | group | status | notes |
+|----|------|---------|------|-------|--------|-------|
+| S01 | plan | spec-to-plan | | | done | reviewer + product-owner passes done |
+| S02 | scaffold | scaffold | | | todo | |
+| S03 | auth | slice | auth | w1 | todo | ST-01 |
+| S04 | profile-safety | slice | profile-safety | w2 | todo | ST-02 |
+| S05 | exercises | slice | exercises | w2 | todo | ST-03 |
+| S06 | coach-providers | slice | coach-providers | w2 | todo | ST-04 |
+| S07 | vision-core-signal | slice | vision-core-signal | w2 | todo | ST-09 |
+| S08 | coach-limits | slice | coach-limits | w3 | todo | ST-05 |
+| S09 | vision-core-counting | slice | vision-core-counting | w3 | todo | ST-10 |
+| S10 | plans | slice | plans | w4 | todo | ST-06 |
+| S11 | sessions | slice | sessions | w5 | todo | ST-07 |
+| S12 | coach-next-set-summary | slice | coach-next-set-summary | w6 | todo | ST-08 |
+| S13 | deployment | slice | deployment | w6 | todo | ST-11 |
+| S14 | redteam mid-way | redteam | | | todo | after the API slices |
+| S15 | auth screens | ui-slice | auth-screens | w7 | todo | ST-12 |
+| S16 | onboarding | ui-slice | onboarding | w7 | todo | ST-13 |
+| S17 | today | ui-slice | today | w7 | todo | ST-14 |
+| S18 | plan screen | ui-slice | plan | w7 | todo | ST-15 |
+| S19 | settings | ui-slice | settings | w7 | todo | ST-20 |
+| S20 | workout camera | ui-slice | workout-camera | w8 | todo | ST-16 |
+| S21 | session summary | ui-slice | session-summary | w8 | todo | ST-18 |
+| S22 | history | ui-slice | history | w8 | todo | ST-19 |
+| S23 | workout set flow | ui-slice | workout-set-flow | w9 | todo | ST-17 |
+| S24 | evals | slice | evals | w10 | todo | ST-21 |
+| S25 | edge cases | edge-cases | | harden-1 | todo | |
+| S26 | security audit | security-audit | | harden-1 | todo | |
+| S27 | load test | load-test | | | todo | |
+| S28 | red team | redteam | | | todo | |
+| S29 | spec audit | spec-audit | | | todo | real data; gaps go in REPORT.md |
+| S30 | docs | docs | | | todo | |
+| S31 | release check | release | | | todo | local only, never push |

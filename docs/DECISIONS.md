@@ -1,0 +1,138 @@
+# Decisions
+
+Every interpretation of SPEC.md made while planning and building. Auto-mode calls with options and confidence are
+also in `docs/auto/AUTO-DECISIONS.md`.
+
+## Suspicious spec content
+None found. `./scripts/spec-scan.sh SPEC.md`: 20 hits, all benign (product URLs, the CSP text, `make eval` and
+command names in acceptance criteria).
+
+## D-1 Capabilities
+Context: SPEC.md §1 follows the template. Decision: copied as is into `harness.env`: `CAP_UI=yes` (§7, nine screens),
+`CAP_API=yes` (§6), `CAP_DB=postgres` (§12), `CAP_AUTH=password` (FR-1), `CAP_LLM=yes` (§8, coach), `CAP_MEDIA='camera
+microphone'` (§9 MED-1, MED-2), `CAP_ML=browser` (§8b ML-1), `CAP_JOBS=no`, `CAP_REALTIME=no`. Rules switched on:
+`ui.md`, `design-system.md`, `llm.md`, `media.md`, `evals.md`, `abuse.md`.
+
+## D-2 Runtime profile
+`APP_PORT=3000`, `WEB_PORT=8080`, `BOOT_TIMEOUT=180` (SPEC.md §16). `HEALTH_PATH=/api/healthz`, `HEALTH_BODY={"status":"ok"}`
+(API-17, §16): FR-46's `/api/health` carries a version and live coach data, so it cannot be an exact-body check.
+`SPEC_ID_PATTERN` from SPEC.md §0.
+
+## D-3 Repository layout for the shared catalogue (FR-41)
+`shared/exercises/` holds one TS module per exercise plus `index.ts`. The API imports it with a relative path
+(`../../shared/exercises`, compiled by the root `tsconfig` with `rootDir: "."`). `web/` imports it through the Vite
+and TS alias `@shared`. The web Docker build uses the repo root as context. AC-19 compares `GET /api/exercises`
+with the catalogue bundled in the web build (both serialise the same module).
+
+## D-4 `/api` prefix in the API itself
+FR-48 and §6 say every route is under `/api` in every deployed profile. The API registers all routes under the
+`/api` prefix, and nginx proxies `/api/` to it unchanged. Dev (Vite proxy), e2e and fresh-clone all use the same paths,
+so no profile rewrites paths.
+
+## D-5 Error codes and statuses not fixed by v1
+Added in SPEC.md v2 (`assumed` tags) and docs/API.md: `INVITE_REQUIRED` 400, `INVITE_INVALID` 422 (one message for
+unknown, expired, used-up), `REGISTRATION_CLOSED` 403, `SAFETY_NOT_ACCEPTED` 422, `CLEARANCE_REQUIRED` 422,
+`PROFILE_REQUIRED` 422, `NO_ACTIVE_PLAN` 404, `SET_EXISTS` 409, `SESSION_COMPLETED` 422, `EXERCISE_STOPPED` 422,
+`PLAN_NOT_ACTIVE` 422, `NO_SETS` 422, `PAYLOAD_TOO_LARGE` 413.
+
+## D-6 Token lifetime
+SPEC.md v2 first proposed 7-day tokens; `harness/rules/security.md` requires `exp` ≤ 1 h. Decision: 1 h tokens plus
+`POST /api/auth/refresh` (valid token → new token), called by the web app every 30 min and before a workout.
+Tokens carry `authTime`; refresh is refused 12 h after it and when the user no longer exists. NFR-15 updated. Trade-off: a stolen token lives ≤ 1 h but can be refreshed while valid; no server-side revocation in v1.
+
+## D-7 Template plans and the `source` field (FR-28)
+When a model provider answers, `source` is that provider's name. Whenever the plan comes from the built-in template
+(every model failed or was invalid twice, or the chain is only `rules`), `source` is `"template"` (FR-28; `rules` is
+"no model at all"). Next-set and summary keep `source: "rules"` when rules answers. UI badge: `template` →
+"Template", anything else → "Coach model".
+
+## D-8 Next-set clamping reference values (FR-31)
+- "Between consecutive sets": the reference is the previous set's target (the target the user just attempted).
+- ±20% "rounded, minimum change 1": max step = max(1, round(0.2 × previous target)). Example: 10 → 8..12; 3 → 2..4
+  then bounds → 3..4.
+- Increase allowed only if RPE ≤ 6 AND pain = none AND no single rule fired on more than 1/3 of reps. Decrease
+  required if RPE ≥ 9 OR any rule fired on more than 1/2 of reps: the model's value is kept if it is 1..step below the
+  previous target, else it is clamped into that range (`required_decrease`). Otherwise targets stay
+  within [previous − step, previous] (no increase).
+- `mild_discomfort` → no increase in reps, sets or hold. `pain` → `stop_exercise`.
+- Hold: step ±10 s, bounds 10–90. Rest: 30–180. Sets per exercise: 1–5 (the recommendation never schedules a 6th set:
+  after set 5 the action is `continue` with no further set, see D-15).
+- For a hold set, "reps" for rule fractions = 1-second hold windows (`reps` array entries are the windows).
+
+## D-9 `/api/health` provider fields (FR-46)
+`reachable` reflects the last call outcome in this process (`null` before any call); `/api/health` never makes a
+provider call itself, so it cannot be used to run up provider cost or to probe the network. `budgetRemaining` is
+read from `coach_usage` for providers with a daily cap.
+
+## D-10 What counts as a "hosted" provider (FR-44, FR-45, FR-47)
+Each provider entry has `COACH_<NAME>_KIND` (`openai_compatible` | `fake` | `rules`) and `COACH_<NAME>_HOSTED`
+(`true` | `false`, default `true` unless the base URL host is `localhost`, `127.0.0.1` or `host.docker.internal`).
+Daily caps (FR-44) apply to hosted providers; concurrency default 10 hosted, 2 local (FR-45).
+
+## D-11 Endpoints the UI needs that §6 lists only as "also needed"
+`GET /api/coach/status` (FR-47, and the hosted line in the FR-2 notice) and `GET /api/config` (FR-43 register form,
+FR-48 app name). Both added to docs/API.md.
+
+## D-12 Invite redemption under concurrency (FR-43, EC-11)
+One transaction: `UPDATE invite_codes SET uses = uses + 1 WHERE code_hash = $1 AND uses < max_uses AND expires_at > now()
+RETURNING *` (0 rows → 422 `INVITE_INVALID`), then insert the user. A 23505 on email rolls back the use. Codes are
+32 random base32 characters (160 bits, ≥ 128 per security.md) shown once by the script; only `sha256(code)` is stored.
+
+## D-13 Rate limits (FR-36, AB-3, AB-4)
+Stored in Postgres (`rate_limit_counters`, NFR-11), fixed windows aligned to UTC: coach 30 per clock hour per user
+(only plan, next-set and summary count; `retryAfterSeconds` = seconds to the window end);
+register 5 per hour per IP; login: every attempt counts, 10 per 15 min per IP and separately per email. `@fastify/rate-limit` (in-memory) also runs as
+a coarse global guard (300 req/min per IP), documented as per-instance.
+
+## D-14 Abuse defaults applied (`harness/rules/abuse.md`)
+LLM block: no free text reaches any prompt (structured numeric input only), so the scope guard and prompt-extraction
+cases have no user channel; output caps (`max_tokens` 800 per call, server-set, no client control of model,
+temperature or tokens); per-user quota = FR-36 (30/hour, the spec's value replaces the 50/day default) plus the harness's per-minute default
+(`COACH_USER_MINUTE_LIMIT=5`, not ruled out by the spec); global cost
+cap = FR-44 request and token caps (the spec's value replaces `LLM_DAILY_BUDGET_USD`). Accounts block: AB-3/AB-4.
+Bulk reads: AB-6. Storage: AB-7. Invite codes: AB-5. No payments, messaging, uploads or jobs.
+
+## D-15 Session flow details
+- A session copies its plan's blocks at creation (later plan regeneration does not change it).
+- `POST /api/coach/next-set` after a block's last planned set still answers (`continue` with targets) so the UI can
+  show "Done with this exercise"; the UI decides to move on when `setNumber` = block `sets`.
+- A session can be completed with zero sets; `POST /api/coach/summary` then returns 422 `NO_SETS`.
+
+## D-16 Vision e2e on a fake camera (AC-5)
+Headless Chromium has no GPU and the MediaPipe model may not run in CI. The Workout e2e uses Chromium's fake camera
+(`--use-fake-device-for-media-stream`, small `.y4m` fixture) for the camera path, and a test-only landmark source
+(`?landmarkSource=fixture`, enabled only when the web build has `VITE_E2E=1`) that feeds synthetic landmark
+sequences into the vision core, so reps, feedback, save and recommendation are asserted. Test names say
+"injected landmarks". The real-model path is covered by `make eval` (AC-4) and the manual check (AC-11).
+
+## D-17 Offline sets (NFR-6, EC-8)
+A finished set that fails to save is kept in `localStorage` (`pending-sets`, numbers only) and retried when the
+browser goes online or the Workout screen opens; `SET_EXISTS` counts as saved.
+
+## D-18 `budgetRemaining` is a number (FR-46, EC-12)
+Requests left today for capped (hosted) providers, `0` once either cap is reached, `null` without a cap.
+
+## D-19 Knees-down push-up is a setting (SPEC §17 Q2, product-owner)
+`settings.exercise.pushupVariant: "full"|"knees"` (default full). The `pushup` definition gets `variants.knees`, which
+swaps body-line joints to shoulder–hip–knee for `hips_sagging`/`hips_piking` and drops ankles from required
+landmarks. Toggle in the Workout intro for push-ups and in Settings. The catalogue stays at five exercises.
+
+## D-20 Which session Today shows (product-owner, medium confidence)
+Server-computed `progress` on the plan responses: `currentWeek` = min(4, floor(elapsed / 7 days) + 1) (injectable
+clock); `todaySessionIndex` = lowest index in that week without a `completed` session (in-progress and deleted ones
+do not count); missed sessions are not carried over. Null index: weeks 1–3 show "This week's sessions are done" with
+the next week's start date; week 4 shows "Plan complete" with "Create a new plan". Plan opens on `currentWeek`.
+
+## D-21 Tracking-lost edge (FR-13 vs EC-2)
+FR-13 says "> 1 s", EC-2 says "≥ 1 s". Decision: strict `> 1 s` (FR-13, matches FR-21 and EC-5); exactly 1.0 s does
+not pause. Flag for the owner: EC-2 wording.
+
+## D-22 Logout on 401 only for `UNAUTHENTICATED`
+`INVALID_CREDENTIALS` from `DELETE /api/me` is shown as a field error, not a logout.
+
+## D-23 Open questions answered by product-owner (SPEC §17)
+Q1 provider/host: provider-agnostic env config, owner picks later (B-1). Q2: setting (D-19). Q3: front-view squat v2.
+Q4: both deletes as specified (FR-49). Q5: no WebLLM.
+
+## D-24 Hidden-tab camera release (MED-1)
+Tab hidden > 60 s (injectable clock) → stop tracks, cancel loop, release model; returning shows "Start camera" again.

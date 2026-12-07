@@ -1,0 +1,159 @@
+# Spec audit
+
+| ID | SPEC line | Requirement | Status | Evidence |
+|---|---|---|---|---|
+| FR-1 | 128 | A visitor can register with email and password and a registered user can log in; every stored resource | planned | — |
+| FR-2 | 132 | Before the first workout the user must accept a safety notice: the app is not medical advice, stop on | planned | — |
+| FR-3 | 137 | Onboarding asks a readiness questionnaire of 7 yes/no questions modelled on a standard pre-exercise | planned | — |
+| FR-4 | 143 | Profile fields: display name (1–50 chars), experience (beginner / returning), goal | planned | — |
+| FR-5 | 154 | The catalogue contains exactly these five exercises in v1: | planned | — |
+| FR-6 | 164 | Form rules per exercise (defaults; each has an id, a threshold, a severity warn or stop, and a cue): | planned | — |
+| FR-7 | 188 | The Workout screen requests camera access only when the user presses "Start camera". It shows a distinct | planned | — |
+| FR-8 | 192 | Pose detection uses the MediaPipe Pose Landmarker (33 body landmarks with visibility scores) via the | planned | — |
+| FR-9 | 196 | Frames are processed on each new video frame (requestVideoFrameCallback where available, else | planned | — |
+| FR-10 | 199 | Landmarks are smoothed with a One Euro filter (configurable min cutoff and beta) before any angle is | planned | — |
+| FR-11 | 201 | When the front-facing camera is used the video and overlay are mirrored together so movement feels | planned | — |
+| FR-12 | 205 | Before counting starts, the app runs a setup check and shows a live checklist until all items pass for | planned | — |
+| FR-13 | 213 | If tracking is lost during a set (required landmarks missing for > 1 s), counting pauses, the overlay | planned | — |
+| FR-14 | 217 | Calibration: at the start of each set the user stands still for 2 seconds in the starting position. The | planned | — |
+| FR-15 | 220 | Each exercise defines target keyframes as joint angles (for example, squat bottom: knee 90°, hip 80°, | planned | — |
+| FR-16 | 224 | The ghost shows the keyframe for the phase the user is moving toward (going down → bottom keyframe, going | planned | — |
+| FR-17 | 228 | A toggle hides the ghost; a second toggle hides the user skeleton (video only). | planned | — |
+| FR-18 | 231 | Rep counting is a state machine on the exercise's primary angle with hysteresis: | planned | — |
+| FR-19 | 234 | A movement that leaves top, gets within 30° of the down threshold but returns to top without | planned | — |
+| FR-20 | 236 | For alternating exercises (lunge) reps are counted per side and the display shows left and right. | planned | — |
+| FR-21 | 237 | For hold exercises (plank) a timer runs only while the hold condition is met; it pauses (and shows | planned | — |
+| FR-22 | 239 | Each completed rep records: duration in ms, minimum/maximum primary angle, and which form rules fired. | planned | — |
+| FR-23 | 241 | The set ends when the target reps are reached, the hold target time is reached, the user presses | planned | — |
+| FR-24 | 245 | Spoken cues use the browser's speech synthesis. Cue policy: at most one cue every 3 seconds; a given cue | planned | — |
+| FR-25 | 248 | A mute toggle, a volume slider and a voice picker (from the browser's available voices) are on the | planned | — |
+| FR-26 | 250 | Voice input is optional and off by default. When enabled it uses the browser's speech recognition to | planned | — |
+| FR-27 | 256 | A plan has weeks → sessions → exercise blocks (exercise id, sets, target reps or hold seconds, rest | planned | — |
+| FR-28 | 258 | Plan generation: POST /api/coach/plan builds a 4-week beginner plan from the profile using the coach | planned | — |
+| FR-29 | 263 | After each set the user rates effort (RPE 1–10, with plain-language labels) and answers "Any pain?" | planned | — |
+| FR-30 | 265 | POST /api/coach/next-set returns the recommendation for the next set of the same exercise (target reps | planned | — |
+| FR-31 | 271 | Whatever the model says, the backend clamps the recommendation: | planned | — |
+| FR-32 | 280 | Session summary: POST /api/coach/summary returns 3–5 short bullet points about the session (what went | planned | — |
+| FR-33 | 285 | The backend talks to the model through one adapter interface (generatePlan, nextSet, summarise). | planned | — |
+| FR-34 | 297 | Three deployment profiles, each documented in the README: | planned | — |
+| FR-35 | 308 | Every model call has a 20 s timeout, at most one retry, structured JSON output validated by a zod schema, | planned | — |
+| FR-36 | 310 | The coach endpoints are rate limited per user (default 30 requests per hour, COACH_USER_HOURLY_LIMIT) | planned | — |
+| FR-37 | 314 | The web UI has the nine screens listed in §7 (UI-1–UI-9). | planned | — |
+| FR-38 | 315 | The Workout screen is a full-viewport layout (video fills the available area, controls in a thin bar and | planned | — |
+| FR-39 | 319 | Exercise intro: before the first set of each exercise, the Workout screen shows a short animated | planned | — |
+| FR-40 | 322 | Developer panel (Settings and an overlay toggle on Workout): live processed FPS, inference time in ms, | planned | — |
+| FR-41 | 183 | The catalogue served by GET /api/exercises and the one used by the vision engine come from the same | planned | — |
+| FR-42 | 327 | Outside localhost the app is served only over HTTPS, because browsers only allow camera access in a | planned | — |
+| FR-43 | 331 | Registration mode is set by REGISTRATION_MODE=open/invite/closed (default open in local, invite | planned | — |
+| FR-44 | 337 | Global coach budget across all users: COACH_DAILY_REQUEST_CAP (default 500) and COACH_DAILY_TOKEN_CAP | planned | — |
+| FR-45 | 340 | Each provider has a concurrency limit COACH_<NAME>_MAX_CONCURRENCY (default 2 for a local model, 10 for | planned | — |
+| FR-46 | 343 | GET /api/health returns { "status": "ok", "version": <build id>, "coach": [{ "name", "kind", "model", | planned | — |
+| FR-47 | 345 | Settings shows where the coach runs: "Local model", "Hosted model (<provider label>)" or "Built-in | planned | — |
+| FR-48 | 347 | Open-ended naming. The app's display name (APP_NAME, default "Health") and public origin | planned | — |
+| FR-49 | 354 | A user can delete one of their sessions (with its set logs) and can delete their account with all their | planned | — |
+| DM-1 | 112 | In this build: FR-1–FR-49, NFR-1–NFR-15, API-1–API-19, UI-1–UI-9, DM-1–DM-9, LLM-1–LLM-3, ML-1, MED-1–MED-2, I… | planned | — |
+| DM-2 | 249 | Workout screen and remembered per user (stored in the profile's settings, DM-2). | planned | — |
+| DM-3 | 510 | safety_acceptances: user_id FK, accepted_at, answers jsonb of 7 booleans, any_yes boolean, | planned | — |
+| DM-4 | 512 | plans: id, user_id FK, source text, goal, weeks jsonb (FR-27 shape), active boolean, created_at. Partial | planned | — |
+| DM-5 | 514 | sessions: id, user_id FK, plan_id FK, week 1–4, session_index, status in_progress/completed, blocks | planned | — |
+| DM-6 | 516 | set_logs: id, session_id FK cascade, user_id FK, exercise_id, set_number 1–5, targets, reps_done, | planned | — |
+| DM-7 | 519 | invite_codes: code_hash text PK (codes stored hashed), max_uses ≥ 1, uses ≥ 0, expires_at, created_at. | planned | — |
+| DM-8 | 521 | coach_usage: provider, utc_day date, requests int, tokens int; PK (provider, utc_day). Atomic increments | planned | — |
+| DM-9 | 112 | In this build: FR-1–FR-49, NFR-1–NFR-15, API-1–API-19, UI-1–UI-9, DM-1–DM-9, LLM-1–LLM-3, ML-1, MED-1–MED-2, I… | planned | — |
+| API-1 | 366 | / POST /auth/register / public / email string ≤254, password string 8–128, inviteCode string ≤64 optional (FR-… | planned | — |
+| API-2 | 367 | / POST /auth/login / public / email, password / 200 { "token", "user" } / 400, 401 INVALID_CREDENTIALS, 429 RA… | planned | — |
+| API-3 | 368 | / GET /me/profile / user / — / 200 { "displayName", "experience", "goal", "daysPerWeek", "sessionMinutes", "he… | planned | — |
+| API-4 | 369 | / PUT /me/profile / user / FR-4 fields; settings object (voice, camera, developer prefs, FR-25/FR-26/FR-40) / … | planned | — |
+| API-5 | 370 | / POST /me/safety / user / accepted: true, answers object of 7 booleans (FR-3 keys), clearanceAcknowledged boo… | planned | — |
+| API-6 | 371 | / GET /exercises / user / — / 200 { "items": [<exercise definition>] } exactly the five of FR-5 / 401 | planned | — |
+| API-7 | 372 | / GET /plans/active / user / — / 200 plan { "id", "source", "goal", "weeks": [{ "week", "sessions": [{ "index"… | planned | — |
+| API-8 | 373 | / POST /coach/plan / user / — (uses the stored profile) / 201 plan with source = provider name or "template" /… | planned | — |
+| API-9 | 374 | / POST /sessions / user / planId uuid, week 1–4, sessionIndex ≥ 0 / 201 { "id", "planId", "week", "sessionInde… | planned | — |
+| API-10 | 375 | / GET /sessions / user / limit, offset / 200 { "items": [...], "total", "limit", "offset" } newest first / 400… | planned | — |
+| API-11 | 376 | / GET /sessions/:id / user / — / 200 session with sets and summary / 401, 404 | planned | — |
+| API-12 | 377 | / POST /sessions/:id/sets / user / exerciseId (FR-5 id), setNumber 1–5, targetReps 3–20 or targetSeconds 10–90… | planned | — |
+| API-13 | 378 | / POST /sessions/:id/complete / user / — / 200 session with status: "completed", completedAt (repeat call retu… | planned | — |
+| API-14 | 379 | / POST /coach/next-set / user / sessionId uuid, exerciseId, setNumber (of the set just done) / 200 { "action":… | planned | — |
+| API-15 | 380 | / POST /coach/summary / user / sessionId uuid / 200 { "bullets": [3–5 strings ≤ 160 chars], "source" }, stored… | planned | — |
+| API-16 | 381 | / GET /health / public / — / 200 FR-46 shape / — | planned | — |
+| API-17 | 382 | / GET /healthz / public / — / 200 exactly {"status":"ok"}, no database or provider call (liveness for the cont… | planned | — |
+| API-18 | 383 | / DELETE /sessions/:id / user / — / 204 (FR-49) / 401, 404 | planned | — |
+| API-19 | 384 | / DELETE /me / user / password (re-auth) / 204; all the user's rows deleted (FR-49) / 400, 401 INVALID_CREDENT… | planned | — |
+| UI-1 | 393 | / Login / Register / /login, /register / visitor / Form; invite code field when mode is invite; "Registration … | planned | — |
+| UI-2 | 394 | / Onboarding / /onboarding / user / Current step (safety notice → readiness → profile) / Continue / no | planned | — |
+| UI-3 | 395 | / Today / / / user / Today's session card from the active plan, or "Create my plan" / Start workout / no | planned | — |
+| UI-4 | 396 | / Plan / /plan / user / Current week of the 4-week plan, with source shown / Regenerate plan (confirm dialog) … | planned | — |
+| UI-5 | 397 | / Workout / /workout/:sessionId / user / Camera view with rep count / Start set / End set / yes | planned | — |
+| UI-6 | 398 | / Set feedback / dialog inside Workout / user / Set summary (reps, partials, avg rep time, top issue) / Contin… | planned | — |
+| UI-7 | 399 | / Session summary / /sessions/:id / user / Total reps and sets / Back to Today / no | planned | — |
+| UI-8 | 400 | / History / /history / user / Session list, paginated, newest first / — (row opens summary; delete per row, FR… | planned | — |
+| UI-9 | 401 | / Settings / /settings / user / Profile form / Save / no | planned | — |
+| LLM-1 | 112 | In this build: FR-1–FR-49, NFR-1–NFR-15, API-1–API-19, UI-1–UI-9, DM-1–DM-9, LLM-1–LLM-3, ML-1, MED-1–MED-2, I… | planned | — |
+| LLM-2 | 450 | Next set (nextSet). Input: FR-30 fields only. Output: JSON { "action", "targetReps"/"targetSeconds", | planned | — |
+| LLM-3 | 112 | In this build: FR-1–FR-49, NFR-1–NFR-15, API-1–API-19, UI-1–UI-9, DM-1–DM-9, LLM-1–LLM-3, ML-1, MED-1–MED-2, I… | planned | — |
+| ML-1 | 472 | Pose detection: MediaPipe Pose Landmarker (@mediapipe/tasks-vision, pinned), task = 33 body landmarks | planned | — |
+| MED-1 | 483 | Live camera capture: video only, from the user's webcam, requested when the user presses "Start camera" | planned | — |
+| MED-2 | 487 | Microphone: only when voice input is enabled (FR-26), requested on that toggle, used by the browser's | planned | — |
+| INT-1 | 112 | In this build: FR-1–FR-49, NFR-1–NFR-15, API-1–API-19, UI-1–UI-9, DM-1–DM-9, LLM-1–LLM-3, ML-1, MED-1–MED-2, I… | planned | — |
+| NFR-1 | 530 | (privacy): No camera frame, image, video or audio is ever sent over the network by the app. Only numeric | planned | — |
+| NFR-2 | 532 | (frame rate): On a 2020-or-newer MacBook (Apple silicon) in current Chrome with the lite model and GPU | planned | — |
+| NFR-3 | 534 | (latency): Overlay reflects a movement within 100 ms (median inference + draw time ≤ 40 ms on the NFR-2 | planned | — |
+| NFR-4 | 536 | (rep accuracy): On the labelled clip set, rep count is exact on ≥ 90% of clips and never off by more | planned | — |
+| NFR-5 | 538 | (form accuracy): On the labelled clip set, each warn rule's labelled occurrences are detected with | planned | — |
+| NFR-6 | 540 | (offline vision): After the first load, the vision engine (camera, model, rules, counting, voice cues) | planned | — |
+| NFR-7 | 543 | (resource hygiene): Leaving the Workout screen stops every camera and microphone track, cancels the frame | planned | — |
+| NFR-8 | 545 | (security headers): The web container sends a Content Security Policy that allows only same-origin | planned | — |
+| NFR-9 | 548 | (portability): The vision core (smoothing, angles, setup check, form rules, rep state machine, ghost | planned | — |
+| NFR-10 | 551 | (accessibility): All non-camera screens meet WCAG 2.1 AA. On the Workout screen, every visual cue has a | planned | — |
+| NFR-11 | 553 | (stateless backend): The backend keeps no state in process memory that matters across requests or | planned | — |
+| NFR-12 | 557 | (asset delivery): The MediaPipe model and WASM files are served from the app's own origin with | planned | — |
+| NFR-13 | 559 | (secrets): Provider tokens and database credentials come only from environment variables or the host's | planned | — |
+| NFR-14 | 562 | (API latency): p95 ≤ 200 ms for non-coach endpoints at 50 concurrent users on the local stack | planned | — |
+| NFR-15 | 564 | (tokens): Auth tokens expire after 1 hour; the web app renews its token through POST /api/auth/refresh | planned | — |
+| EC-1 | 569 | Two people in frame → setup item 1 fails with "ask others to step out"; counting pauses mid-set. | planned | — |
+| EC-2 | 570 | Landmarks flicker below visibility 0.5 for < 1 s → no pause; ≥ 1 s → FR-13 pause. | planned | — |
+| EC-3 | 571 | Steady pose with ±5° noise → zero reps (AC-2); noise near a threshold does not double-count (debounce). | planned | — |
+| EC-4 | 572 | Lunge with uneven sides → left and right counted separately; a set ends on total reps reaching target. | planned | — |
+| EC-5 | 573 | Plank form breaks for exactly 1 s → timer keeps running; > 1 s → paused. | planned | — |
+| EC-6 | 574 | User stays out of frame 10 s → auto-end confirmation; returning before confirming resumes. | planned | — |
+| EC-7 | 575 | Camera unplugged mid-set → tracks end, message "Camera disconnected", set can be ended and saved. | planned | — |
+| EC-8 | 576 | Network offline at set end → set kept locally, retry banner, no data lost (NFR-6). | planned | — |
+| EC-9 | 577 | Same set posted twice (double click, retry) → second gets 409 SET_EXISTS; UI treats it as saved. | planned | — |
+| EC-10 | 578 | Two POST /coach/plan calls at once → exactly one active plan afterwards. | planned | — |
+| EC-11 | 579 | Invite code with 1 use redeemed by two registrations at once → exactly one succeeds. | planned | — |
+| EC-12 | 580 | Coach budget reached mid-day → provider skipped until 00:00 UTC; GET /api/health shows | planned | — |
+| EC-13 | 582 | Next-set for set 1 of an exercise → change bounded relative to the plan target; for a set after | planned | — |
+| EC-14 | 584 | Session from a replaced (inactive) plan → still loads and completes; new sessions only from the active | planned | — |
+| AB-1 | 589 | Coach endpoints used to run up the hosted bill → per-user limit (FR-36, 30/hour), global daily request | planned | — |
+| AB-2 | 592 | Coach used as a free chatbot → impossible by design: requests carry only numbers and enums, no free text | planned | — |
+| AB-3 | 595 | Signup farming in open mode → per-IP signup limit 5 per hour, email normalised (case) (harness default). | planned | — |
+| AB-4 | 596 | Password guessing → login limited to 10 attempts per 15 minutes per IP and per email (assumed); 429. | planned | — |
+| AB-5 | 597 | Invite code guessing → codes ≥ 10 random characters, stored hashed; register limited per IP (AB-3); | planned | — |
+| AB-6 | 599 | Bulk reads → lists paginated (max 100), only the user's own rows; no endpoint lists other users. | planned | — |
+| AB-7 | 600 | Oversized set logs to fill storage → body ≤ 50 KB, reps ≤ 200 entries, ≤ 5 sets per exercise per | planned | — |
+| AC-1 | 606 | The vision core is tested with generated landmark sequences (no video): for each exercise, sequences for N | planned | — |
+| AC-2 | 609 | The rep state machine is property-tested: random noise of ±5° around any steady angle produces zero reps. | planned | — |
+| AC-3 | 612 | A labelled clip set of short webcam recordings (at least 2 clean and 2 faulty clips per exercise, side | planned | — |
+| AC-4 | 615 | A clip runner (make eval) feeds each clip frame by frame through the real pose model and vision core and | planned | — |
+| AC-5 | 619 | E2E tests run the real Workout screen in Chromium with a fake camera fed from a small recorded fixture and | planned | — |
+| AC-6 | 623 | An e2e test monitors all network requests during a full set and fails if any request body contains image, | planned | — |
+| AC-7 | 625 | An e2e test checks the camera permission denied and no camera found states (FR-7). | planned | — |
+| AC-8 | 626 | An e2e test navigates away from the Workout screen and asserts all media tracks are ended (NFR-7). | planned | — |
+| AC-9 | 631 | Guardrail tests: for a table of inputs (pain, mild discomfort, extreme RPE, model asking for +100% reps, | planned | — |
+| AC-10 | 634 | Coach quality check (manual target make coach-check, not in the default run): runs ~20 scripted set | planned | — |
+| AC-11 | 649 | NFR-2 and NFR-3 are verified by hand on the owner's Mac using the developer panel, because headless CI | planned | — |
+| AC-12 | 637 | Provider chain tests with the fake provider scripted to time out, return invalid JSON twice, exceed its | planned | — |
+| AC-13 | 627 | An e2e test loads the Workout screen in an insecure context and sees the FR-42 message, and no camera | planned | — |
+| AC-14 | 643 | With REGISTRATION_MODE=invite, registration without a code, with an unknown code, an expired code or a | planned | — |
+| AC-15 | 646 | Deployment smoke check (manual, run by the owner after a deploy) against https://health.zilpelwar.com | planned | — |
+| AC-16 | 651 | docker compose up --build from a fresh clone serves the UI on :8080 and GET /api/healthz returns | planned | — |
+| AC-17 | 654 | API tests cover every API-n row: happy path, validation error, auth error, not found and another user's | planned | — |
+| AC-18 | 656 | Every UI-n screen passes axe (WCAG AA) and has no horizontal overflow at its viewports, in light and dark. | planned | — |
+| AC-19 | 657 | A test asserts the exercise catalogue in the API response equals the one bundled in the web build (FR-41). | planned | — |
+| AC-20 | 658 | A test asserts GET /api/health and logs contain no tokens, keys or credentialed URLs (FR-46, NFR-13). | planned | — |
+| S-1 | 387 | GET /api/config returns appName and registrationMode (D-11) | planned | — |
+| S-2 | 386 | GET /api/coach/status returns runsOn and label (D-11, FR-47) | planned | — |
+| S-3 | 564 | POST /api/auth/refresh renews a 1 h token (D-6, NFR-15) | planned | — |
+| S-4 | 423 | RPE labels shown in plain language in Set feedback (FR-29) | planned | — |
+| S-5 | 436 | Light and dark themes following the system, with a toggle (§7) | planned | — |
+| S-6 | 334 | Admin script npm run invite:create (FR-43) | planned | — |
