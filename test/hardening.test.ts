@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
 import { inspectJson } from '../src/lib/json-guard.js';
 import { makeApp } from './helpers/app.js';
-import { authHeader, createUser, randomIp } from './helpers/auth.js';
+import { authHeader, createUser, randomIp, emailCode } from './helpers/auth.js';
 import { closeTestPool, resetDb, testPool } from './helpers/db.js';
 
 const profile = {
@@ -88,21 +88,16 @@ describe('GET /api/health', () => {
 describe('DELETE /api/me', () => {
   it('leaves no rate-limit counter key that contains the email', async () => {
     const app = await appWith({});
+    // Signing in by email (createUser) and asking for a delete code leave counters keyed by the email.
     const u = await createUser(app);
-    const login = await app.inject({
-      method: 'POST',
-      url: '/api/auth/login',
-      remoteAddress: randomIp(),
-      payload: { email: u.user.email, password: u.password },
-    });
-    expect(login.statusCode).toBe(200);
+    const code = await emailCode(app, u.user.email);
     const q = "SELECT key FROM rate_limit_counters WHERE key LIKE '%' || $1 || '%'";
     expect((await testPool().query(q, [u.user.email])).rowCount).toBeGreaterThan(0);
     const del = await app.inject({
       method: 'DELETE',
       url: '/api/me',
       headers: authHeader(u.token),
-      payload: { password: u.password },
+      payload: { code },
     });
     expect(del.statusCode).toBe(204);
     expect((await testPool().query(q, [u.user.email])).rowCount).toBe(0);

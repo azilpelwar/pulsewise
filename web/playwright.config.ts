@@ -41,6 +41,18 @@ export default defineConfig({
         LOGIN_LIMIT_PER_15MIN: '10000',
         // history.spec.ts seeds 25 sessions for one user; the production cap (20 per hour) is covered by API tests.
         SESSION_START_HOURLY_LIMIT: '10000',
+        // Sign-in emails go to Mailpit (docker compose up -d mailpit); helpers/auth.ts reads them (D-46).
+        MAIL_TRANSPORT: 'smtp',
+        MAIL_SMTP_URL: process.env.E2E_MAIL_SMTP_URL ?? 'smtp://127.0.0.1:1025',
+        PUBLIC_BASE_URL: `http://localhost:${WEB_PORT}`,
+        COOKIE_SECURE: 'false',
+        // Every spec signs in by email from one IP, often several times per account; production limits (CR-1.1)
+        // are covered by API tests.
+        EMAIL_START_EMAIL_LIMIT_PER_HOUR: '10000',
+        EMAIL_START_IP_LIMIT_PER_HOUR: '10000',
+        EMAIL_VERIFY_IP_LIMIT_PER_15MIN: '10000',
+        AUTH_REFRESH_IP_LIMIT_PER_HOUR: '10000',
+        AUTH_REFRESH_FAMILY_LIMIT_PER_HOUR: '10000',
       },
       reuseExistingServer: false,
       timeout: 60_000,

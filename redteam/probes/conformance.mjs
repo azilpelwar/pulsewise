@@ -18,17 +18,26 @@ export default async function (ctx) {
   r = await ctx.req('GET', '/config');
   ctx.check('config shape', r.status === 200 && typeof r.json?.appName === 'string' && typeof r.json?.registrationMode === 'string', '200 {appName,registrationMode}', `${r.status} ${r.text.slice(0,60)}`, 387);
 
-  r = await ctx.req('POST', '/auth/register', { body: { email: 'bad', password: 'Passw0rd!' } });
-  ctx.check('register invalid email', r.status === 400 && r.json?.error?.code === 'VALIDATION_ERROR', '400 VALIDATION_ERROR (API-1)', `${r.status} ${r.json?.error?.code}`, 366);
+  r = await ctx.req('POST', '/auth/email/start', { body: { email: 'bad' } });
+  ctx.check('email start invalid email', r.status === 400 && r.json?.error?.code === 'VALIDATION_ERROR', '400 VALIDATION_ERROR (CR-1.1)', `${r.status} ${r.json?.error?.code}`, 366);
 
-  r = await ctx.req('POST', '/auth/register', { body: { email: `x${randomUUID()}@e.com`, password: 'short' } });
-  ctx.check('register short password', r.status === 400, '400 VALIDATION_ERROR password 8-128 (FR-1)', `${r.status}`, 130);
+  r = await ctx.req('POST', '/auth/email/start', { body: { email: `ghost-${randomUUID()}@e.com` } });
+  if (r.status === 429) ctx.skip('email start same answer', 'sign-in start limit reached this pass (CR-1.1)');
+  else ctx.check('email start same answer for any email', r.status === 202 && r.text.replace(/\s/g, '') === '{"sent":true}', '202 {"sent":true} (CR-1.1)', `${r.status} ${r.text.slice(0, 40)}`, 367);
 
-  r = await ctx.req('POST', '/auth/login', { body: { email: 'nobody@nowhere.com', password: 'Whatever12' } });
-  if (r.status === 429) ctx.skip('login invalid creds code', 'login per-IP+email limit reached this pass (AB-4 429 RATE_LIMITED); verified 401 INVALID_CREDENTIALS on a fresh window');
-  else ctx.check('login invalid creds code', r.status === 401 && r.json?.error?.code === 'INVALID_CREDENTIALS', '401 INVALID_CREDENTIALS (API-2/FR-1)', `${r.status} ${r.json?.error?.code}`, 367);
+  r = await ctx.req('POST', '/auth/email/verify', { body: { email: `ghost-${randomUUID()}@e.com`, code: '000000' } });
+  if (r.status === 429) ctx.skip('verify wrong code', 'verify per-IP limit reached this pass (D-46)');
+  else ctx.check('verify wrong code', r.status === 401 && r.json?.error?.code === 'CODE_INVALID', '401 CODE_INVALID (CR-1.2)', `${r.status} ${r.json?.error?.code}`, 367);
 
-  if (!A.ok) { ctx.skip('conformance authed probes', `user registration unavailable (got ${A.status}) — likely AB-3 signup rate limit from this IP`); return; }
+  for (const path of ['/auth/register', '/auth/login']) {
+    r = await ctx.req('POST', path, { body: { email: `x${randomUUID()}@e.com`, password: 'Passw0rd!' } });
+    ctx.check(`${path} removed`, r.status === 404 && okShape(r), '404 NOT_FOUND (CR-1.3)', `${r.status}`, 366);
+  }
+
+  r = await ctx.req('POST', '/auth/refresh', { body: {} });
+  ctx.check('refresh without cookie', r.status === 401 && r.json?.error?.code === 'UNAUTHENTICATED', '401 UNAUTHENTICATED (CR-1.4)', `${r.status} ${r.json?.error?.code}`, 367);
+
+  if (!A.ok) { ctx.skip('conformance authed probes', `email sign-in unavailable (got ${A.status}) — Mailpit unreachable or CR-1.1 sign-in limit from this IP`); return; }
   const H = { authorization: 'Bearer ' + A.token };
 
   r = await ctx.req('GET', '/me/profile', { headers: H });

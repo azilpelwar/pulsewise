@@ -3,6 +3,11 @@
 Derived from SPEC.md §5–§6 (v2). The API mounts every route under `/api` in every profile (D-4), so the paths below
 are written with the prefix. JSON only. Auth: `Authorization: Bearer <token>` (HS256 JWT, `exp` 1 h, D-6).
 
+> **[CR-1] Passwordless sign-in (D-46).** Sign-in is by an emailed 6-digit code or link (`/api/auth/email/start`,
+> `/api/auth/email/verify`); the access JWT (1 h, kept in memory) is renewed from a 90-day sliding `HttpOnly` refresh
+> cookie. `POST /api/auth/register` and `POST /api/auth/login` are **removed [CR-1.3]** (404 since ST-25). Without an
+> account the web app runs in guest mode (CR-1.7): data stays in the browser and is moved once by `POST /api/me/import`.
+
 Conventions (harness defaults, SPEC.md §6):
 - Error shape: `{ "error": { "code": "VALIDATION_ERROR", "message": "…", "details": [] } }`.
 - Every authenticated route: no/invalid/expired token → 401 `UNAUTHENTICATED`.
@@ -48,24 +53,52 @@ without a cap (local, rules). `fake` (tests only) is capped like a hosted provid
 ### GET /api/config (D-11)
 200 `{ "appName": "Health", "registrationMode": "open" | "invite" | "closed" }`.
 
-### POST /api/auth/register (API-1, FR-1, FR-43)
-Request `{ "email": string ≤254 valid, "password": string 8–128, "inviteCode"?: string ≤64 | null }` (empty, whitespace-only
-or `null` = missing; codes are matched case-insensitively with whitespace ignored).
-201 `{ "token": "<jwt>", "user": { "id": "uuid", "email": "a@b.com", "createdAt": "…" } }` (email stored lower-case).
-Errors: 400 `VALIDATION_ERROR` · 400 `INVITE_REQUIRED` (mode `invite`, no code) · 422 `INVITE_INVALID` (unknown, expired
-or used up; one message) · 403 `REGISTRATION_CLOSED` (mode `closed`) · 409 `EMAIL_TAKEN` · 429 `RATE_LIMITED`
-(5 per hour per IP, AB-3).
-The token carries `authTime` (first login); refresh is refused after 12 h from `authTime` (D-6). Check order: validation → mode (`closed` → 403) → per-IP
-limit (every attempt that reaches it counts) → invite → email uniqueness; the invite use and the user insert are one transaction, so a failed insert does not burn a use (D-12).
+### POST /api/auth/register (API-1) and POST /api/auth/login (API-2) — removed [CR-1.3]
+404 `NOT_FOUND` (`{ "error": { "code": "NOT_FOUND", "message": "Not found", "details": [] } }`) in every registration
+mode since the ST-25 cut-over. One email flow (`/api/auth/email/start` + `/api/auth/email/verify`) signs in or creates
+the account; invite and closed modes apply when it would create one.
 
-### POST /api/auth/login (API-2)
-Request `{ "email", "password" }` (same limits; any length password over 128 → 400). 200 `{ "token", "user" }`.
-Errors: 400 · 401 `INVALID_CREDENTIALS` (same message for unknown email and wrong password) · 429 `RATE_LIMITED`
-(every attempt counts: 10 per 15 min per IP and, separately, 10 per 15 min per email, AB-4). Works in every registration mode.
+### POST /api/auth/refresh (D-6, NFR-15) — changed [CR-1.4]
+Cookie only (CR-1.4): no body, no `Authorization` header;
+needs the `pw_refresh` cookie and `content-type: application/json`. 200
+`{ "token": "<new jwt>", "user": { "id", "email", "createdAt" } }` and a new `Set-Cookie` (the old refresh token is
+rotated; expiry slides to now + 90 days). 401 `UNAUTHENTICATED` when the cookie is missing, unknown, expired or
+revoked; a rotated token reused more than 10 s after its rotation also revokes every token of that login (D-46).
+429 `RATE_LIMITED`: 600 per hour per IP (`AUTH_REFRESH_IP_LIMIT_PER_HOUR`; every call with a cookie counts, high
+enough for a shared NAT where every page load of every signed-in user refreshes) and 60 per hour per login, i.e.
+refresh-token family (`AUTH_REFRESH_FAMILY_LIMIT_PER_HOUR`); a refused call does not rotate the cookie. 400 `VALIDATION_ERROR` when the cookie is sent
+without a JSON `content-type`. When both a cookie and an `Authorization` header are sent, the cookie form answers.
+The web app calls it at load (401 = guest), every 30 minutes and before a
+workout, single-flight across tabs.
 
-### POST /api/auth/refresh (D-6, NFR-15)
-Authenticated, no body. 200 `{ "token": "<new jwt>" }` with a fresh 1 h expiry and the same `authTime`. 401 `UNAUTHENTICATED` when the
-token is invalid or expired, more than 12 h have passed since `authTime`, or the user no longer exists. The web app calls it every 30 minutes and before starting a workout.
+The password-era Bearer form (D-6) is gone: a request with only `Authorization: Bearer <token>` and no cookie is
+401 `UNAUTHENTICATED`.
+
+### POST /api/auth/email/start [CR-1.1]
+Public. Request `{ "email": string ≤254 valid, "inviteCode"?: string ≤64 | null }`.
+202 `{ "sent": true }` — the same status and body whether or not the email has an account, in every registration
+mode. Sends one email with a 6-digit code and a link `<PUBLIC_BASE_URL>/login/link#token=<token>`. Code and link
+expire after 10 minutes (`LOGIN_CODE_TTL_MIN`), are single use (using one consumes both), and are stored only as
+hashes; a new start invalidates the previous code for that email. The invite code (if any) is kept, hashed, for verify.
+Errors: 400 `VALIDATION_ERROR` · 429 `RATE_LIMITED` (5 starts per email per hour, 20 per IP per hour; every
+attempt counts) · 500 `INTERNAL` when the mail transport fails (generic message). The code row is committed before
+the email is sent (a slow mail server holds no database connection); when sending fails the new code is invalidated
+and the code it replaced is valid again (unless another start replaced it meanwhile), so an earlier email still works.
+
+### POST /api/auth/email/verify [CR-1.2]
+Public. Request `{ "email": string, "code": "6 digits" }` or `{ "token": string ≤128 }` (from the link; exactly one form).
+200 `{ "token": "<jwt>", "user": { "id", "email", "createdAt" }, "created": false | true }` and
+`Set-Cookie: pw_refresh=<token>; HttpOnly; SameSite=Strict; Path=/api/auth; Max-Age=7776000` (+ `Secure` on HTTPS).
+The account is created on the first verify for an email (`created: true`, email stored lower-case).
+Errors: 400 `VALIDATION_ERROR` · 401 `CODE_INVALID` (wrong, expired, used or superseded code or link; one message;
+the 5th wrong code burns the code) · when an account would be created: 400 `INVITE_REQUIRED` (mode `invite`, no code
+at start), 422 `INVITE_INVALID` (unknown, expired or used up), 403 `REGISTRATION_CLOSED` (mode `closed`) · 429
+`RATE_LIMITED` (30 per 15 min per IP). Invite use and user insert are one transaction (D-12).
+
+### POST /api/auth/logout [CR-1.4]
+Needs the `pw_refresh` cookie and `content-type: application/json`; no body. 204, the refresh token's whole login
+(family) revoked and the cookie cleared (`Max-Age=0`). Without a valid cookie still 204 (idempotent). 400
+`VALIDATION_ERROR` without a JSON `content-type`.
 
 ---
 
@@ -98,8 +131,32 @@ Request `{ "accepted": true, "answers": { "heartCondition", "chestPain", "dizzin
 Errors: 400 (`accepted` not `true`, missing key, non-boolean) · 422 `CLEARANCE_REQUIRED` (any answer true and
 `clearanceAcknowledged` not true) · 401. Each call stores a new row; the latest is current.
 
-### DELETE /api/me (API-19, FR-49)
-Request `{ "password" }`. 204, every row owned by the user deleted (cascade). Errors 400, 401 `INVALID_CREDENTIALS`, 429 `RATE_LIMITED` (10 attempts per user per 15 min).
+### DELETE /api/me (API-19, FR-49) — body changed [CR-1.5]
+Request `{ "code": "6 digits" }`, a fresh code from `POST /api/auth/email/start` for the user's own email. 204, every row owned by the user deleted (cascade), every refresh token revoked, cookie cleared.
+Errors 400 `VALIDATION_ERROR` (no code), 401 `UNAUTHENTICATED` (no token), 401 `CODE_INVALID`, 429 `RATE_LIMITED`.
+The password form `{ "password" }` is gone: it is 400 `VALIDATION_ERROR` (the account stays).
+
+### POST /api/me/import [CR-1.9]
+User. Uploads browser (guest) data once after the first sign-in (CR-1.9); the web app sends it in batches of at most
+5 sessions and about 250 KB (the first batch carries `profile`, `safety` and `settings`) and then removes from the
+browser only what was moved. Request:
+`{ "profile"?: <PUT /me/profile body>, "safety"?: <POST /me/safety body>, "settings"?: <PUT /me/profile settings,
+≤ 8 KB>, "sessions": [ ≤ 5 × { "clientId": uuid, "status": "in_progress" | "completed", "startedAt", "completedAt"?,
+"blocks", "summary"?: { "bullets" }, "sets": [ ≤ 25 × <POST /sessions/:id/sets body> + "clientId": uuid ] } ] }`;
+body ≤ 268 KB (5 × 50 KB + 12 KB), else 413 `PAYLOAD_TOO_LARGE`.
+200 `{ "sessions": [{ "clientId", "id", "imported": true | false }], "profileFieldsFilled": ["displayName", …],
+"safetyImported": true | false }`. Idempotent: a session whose `clientId` was already imported for this user is not
+added again (`imported: false`, its server `id`); sets it did not have yet are added (same `(exercise, setNumber)`
+skip rule), and an imported `in_progress` session sent again as `completed` is completed (another tab finished the
+guest workout after the first import). Server profile fields that are already set win; only null ones are filled.
+Settings (`settings` and `profile.settings`, the profile's winning) fill only top-level keys the account's profile does
+not have, and only while the merged settings stay within 8 KB (a key that would not fit is left out); without a
+profile on either side they are not stored. Imported sessions have `planId`, `week` and `sessionIndex` `null` and never
+count toward plan progress. At most 50 imported sessions per account in total (the guest store's own cap); a batch
+that would go over is refused whole.
+Errors 400 `VALIDATION_ERROR` (same limits as the live endpoints), 401, 413 `PAYLOAD_TOO_LARGE`, 422
+`CLEARANCE_REQUIRED`, 422 `IMPORT_LIMIT_REACHED` (`details: [{ "limit": 50, "imported": <n> }]`), 429 `RATE_LIMITED`
+(30 per hour per user).
 
 ---
 
@@ -163,6 +220,8 @@ SessionListItem: `{ "id", "week", "sessionIndex", "status", "startedAt", "comple
 
 ### GET /api/sessions/:id (API-11)
 200 Session + `"sets": [SetLog]` (ordered by `createdAt`) + `"summary": { "bullets": [], "source" } | null`.
+A session imported from guest mode (`POST /api/me/import`, CR-1.9) has `planId`, `week` and `sessionIndex` `null`
+(also in `GET /api/sessions` items); it lists, loads, completes and deletes like any other session.
 
 ### POST /api/sessions/:id/sets (API-12, FR-22, FR-29)
 Request:
@@ -232,8 +291,8 @@ User (401 without a token). Never counts toward the coach limits. 200 `{ "runsOn
 ---
 
 ## Error codes
-`VALIDATION_ERROR` 400 · `INVITE_REQUIRED` 400 · `UNAUTHENTICATED` 401 · `INVALID_CREDENTIALS` 401 ·
+`VALIDATION_ERROR` 400 · `INVITE_REQUIRED` 400 · `UNAUTHENTICATED` 401 · `INVALID_CREDENTIALS` 401 · `CODE_INVALID` 401 ·
 `REGISTRATION_CLOSED` 403 · `NOT_FOUND` 404 · `NO_ACTIVE_PLAN` 404 · `EMAIL_TAKEN` 409 · `SET_EXISTS` 409 ·
 `PAYLOAD_TOO_LARGE` 413 · `INVITE_INVALID` 422 · `CLEARANCE_REQUIRED` 422 · `PROFILE_REQUIRED` 422 ·
-`SAFETY_NOT_ACCEPTED` 422 · `PLAN_NOT_ACTIVE` 422 · `SESSION_COMPLETED` 422 · `EXERCISE_STOPPED` 422 · `NO_SETS` 422 ·
+`SAFETY_NOT_ACCEPTED` 422 · `PLAN_NOT_ACTIVE` 422 · `SESSION_COMPLETED` 422 · `EXERCISE_STOPPED` 422 · `NO_SETS` 422 · `IMPORT_LIMIT_REACHED` 422 ·
 `RATE_LIMITED` 429 · `INTERNAL` 500.

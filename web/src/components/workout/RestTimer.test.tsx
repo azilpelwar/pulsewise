@@ -30,6 +30,15 @@ describe('RestTimer', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  it('starts the next set by itself when the rest is over in the voice workout', () => {
+    const onDone = vi.fn();
+    render(<RestTimer seconds={30} nextLabel="Squat" onDone={onDone} autoContinue />);
+    act(() => void vi.advanceTimersByTime(29_000));
+    expect(onDone).not.toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(2_000));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
   it('adds time, and shows the coach message when there is one', async () => {
     render(<RestTimer seconds={30} nextLabel="Set 2 of 3" message="Nice control." onDone={vi.fn()} />);
     expect(screen.getByText('Nice control.')).toBeInTheDocument();

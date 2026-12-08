@@ -10,7 +10,8 @@ import {
   type APIRequestContext,
 } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { SESSION_KEY, apiRegister, completeOnboarding } from './helpers/auth';
+import { createUser, signInAs, signInOnHost } from './helpers/auth';
+import { installFakeSpeech, listening, setVoiceInput } from './helpers/fakeSpeech';
 import { expectNoOverflow } from './helpers/layout';
 
 const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 5174);
@@ -22,10 +23,13 @@ const manifest = JSON.parse(
   readFileSync(new URL('../src/vision/mediapipe.manifest.json', import.meta.url), 'utf8'),
 ) as { files: Record<string, string> };
 
-/** A signed-in user with an in-progress session, created through the real API. */
-async function seedSession(request: APIRequestContext) {
-  const user = await apiRegister(request);
-  await completeOnboarding(request, user.token);
+/**
+ * A signed-in user with an in-progress session, created through the real API. Voice input is turned off (camera-only
+ * flow) unless `voice` is set.
+ */
+async function seedSession(request: APIRequestContext, { voice = false } = {}) {
+  const user = await createUser(request);
+  if (!voice) await setVoiceInput(request, user.token, false);
   const headers = { authorization: `Bearer ${user.token}` };
   const planRes = await request.post('/api/coach/plan', { headers });
   expect(planRes.ok()).toBe(true);
@@ -36,17 +40,12 @@ async function seedSession(request: APIRequestContext) {
   });
   expect(sessionRes.ok()).toBe(true);
   const session = (await sessionRes.json()) as { id: string };
-  return { token: user.token, sessionId: session.id };
+  return { email: user.email, token: user.token, sessionId: session.id };
 }
 
-async function signInWith(page: Page, token: string) {
-  const now = Date.now();
-  await page.addInitScript(
-    ([key, value]) => {
-      if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, value);
-    },
-    [SESSION_KEY, JSON.stringify({ token, signedInAt: now, refreshedAt: now })] as const,
-  );
+/** Signs the browser in as `email` through the email flow (the refresh cookie lands in its jar). */
+async function signInWith(page: Page, email: string) {
+  await signInAs(page, email);
 }
 
 /** Spies on camera streams and video-frame callbacks, so a spec can prove they were released. */
@@ -132,11 +131,11 @@ async function axeNonVideo(page: Page) {
 
 test.describe('workout camera', () => {
   test('shows the permission denied message', async ({ request }) => {
-    const { token, sessionId } = await seedSession(request);
+    const { email, sessionId } = await seedSession(request);
     const browser = await launchChrome([], { autoAccept: false }); // no auto-accept: the prompt is dismissed
     try {
       const { page } = await newPage(browser, { permissions: [] });
-      await signInWith(page, token);
+      await signInWith(page, email);
       await instrumentCamera(page);
       await page.goto(`/workout/${sessionId}`);
       await page.getByRole('button', { name: 'Start camera' }).click();
@@ -151,12 +150,12 @@ test.describe('workout camera', () => {
   });
 
   test('shows the no camera found message', async ({ request }) => {
-    const { token, sessionId } = await seedSession(request);
+    const { email, sessionId } = await seedSession(request);
     // Permission is granted (fake UI) but there is no device at all: getUserMedia rejects with NotFoundError.
     const browser = await launchChrome([], { fakeDevice: false });
     try {
       const { page } = await newPage(browser);
-      await signInWith(page, token);
+      await signInWith(page, email);
       await instrumentCamera(page);
       await page.goto(`/workout/${sessionId}`);
       await page.getByRole('button', { name: 'Start camera' }).click();
@@ -171,13 +170,14 @@ test.describe('workout camera', () => {
   });
 
   test('blocks the camera in an insecure context', async ({ request }) => {
-    const { token, sessionId } = await seedSession(request);
+    const { email, sessionId } = await seedSession(request);
     // `insecure.test` is not localhost, and plain http: Chrome does not treat it as a secure context.
     const browser = await launchChrome([`--host-resolver-rules=MAP insecure.test 127.0.0.1`]);
     try {
       const url = `http://insecure.test:${WEB_PORT}/workout/${sessionId}`;
       const { page } = await newPage(browser, { baseURL: `http://insecure.test:${WEB_PORT}` });
-      await signInWith(page, token);
+      // The test runner cannot resolve insecure.test: sign in through localhost and hand the cookie to the browser.
+      await signInOnHost(page.context(), request, email, 'insecure.test');
       await page.addInitScript(() => {
         // Even if the browser offered a camera API here, the app must not call it.
         const w = window as unknown as { __gumCalls: number };
@@ -201,13 +201,24 @@ test.describe('workout camera', () => {
   });
 
   test('ends all media tracks on leave', async ({ page, request }) => {
-    const { token, sessionId } = await seedSession(request);
-    await signInWith(page, token);
+    // Voice input on (the default): Start workout opens the camera and the microphone together.
+    const { email, sessionId } = await seedSession(request, { voice: true });
+    await signInWith(page, email);
     await instrumentCamera(page);
+    await installFakeSpeech(page);
     await page.goto(`/workout/${sessionId}`);
-    await page.getByRole('button', { name: 'Start camera' }).click();
+    await page.getByRole('button', { name: 'Start workout' }).click();
     await expect(page.getByRole('button', { name: 'Stop camera' })).toBeVisible();
-    await expect.poll(() => trackStates(page)).toEqual(['live']);
+    expect(await page.evaluate(() => (window as unknown as { __gumCalls: number }).__gumCalls)).toBe(1);
+    await expect.poll(() => trackStates(page)).toEqual(['live', 'live']);
+    expect(
+      await page.evaluate(() =>
+        (window as unknown as { __streams: MediaStream[] }).__streams.flatMap((s) =>
+          s.getTracks().map((t) => t.kind),
+        ),
+      ),
+    ).toEqual(expect.arrayContaining(['audio', 'video']));
+    await expect.poll(() => listening(page)).toBe(1);
     // The frame loop is running: a video-frame callback is always waiting.
     await expect
       .poll(() =>
@@ -219,7 +230,8 @@ test.describe('workout camera', () => {
 
     await page.getByRole('button', { name: 'Leave workout' }).click(); // client-side navigation to Today
     await expect(page).toHaveURL(`${ORIGIN}/`);
-    expect(await trackStates(page)).toEqual(['ended']);
+    expect(await trackStates(page)).toEqual(['ended', 'ended']);
+    expect(await listening(page)).toBe(0);
     expect(
       await page.evaluate(
         () => (window as unknown as { __openFrameCallbacks: Set<number> }).__openFrameCallbacks.size,
@@ -229,8 +241,8 @@ test.describe('workout camera', () => {
   });
 
   test('stops the camera with Stop camera and starts it again', async ({ page, request }) => {
-    const { token, sessionId } = await seedSession(request);
-    await signInWith(page, token);
+    const { email, sessionId } = await seedSession(request);
+    await signInWith(page, email);
     await instrumentCamera(page);
     await page.goto(`/workout/${sessionId}`);
     await page.getByRole('button', { name: 'Start camera' }).click();
@@ -244,8 +256,8 @@ test.describe('workout camera', () => {
 
   test('loads the pose model from the app origin', async ({ page, request }) => {
     test.setTimeout(90_000);
-    const { token, sessionId } = await seedSession(request);
-    await signInWith(page, token);
+    const { email, sessionId } = await seedSession(request);
+    await signInWith(page, email);
     // Every request the page makes, including failed and blocked ones.
     const requested: string[] = [];
     page.on('request', (req) => requested.push(req.url()));
@@ -297,11 +309,11 @@ test.describe('workout camera', () => {
     expect(PRODUCTION_CSP, 'CSP parsed from security-headers.conf').toContain(
       "script-src 'self' 'wasm-unsafe-eval'",
     );
-    const { token, sessionId } = await seedSession(request);
+    const { email, sessionId } = await seedSession(request);
     const browser = await launchChrome();
     try {
       const { page } = await newPage(browser, { baseURL: CSP_ORIGIN });
-      await signInWith(page, token);
+      await signInWith(page, email);
       await page.addInitScript(() => {
         const w = window as unknown as { __violations: string[] };
         w.__violations = [];
@@ -342,7 +354,7 @@ test.describe('workout camera', () => {
 
   test('fills the viewport and gates small screens', async ({ browser, request }) => {
     test.setTimeout(120_000);
-    const { token, sessionId } = await seedSession(request);
+    const { email, sessionId } = await seedSession(request);
     const checkShell = async (page: Page, width: number, height: number) => {
       await expectNoOverflow(page);
       const m = await page.evaluate(() => ({
@@ -369,7 +381,7 @@ test.describe('workout camera', () => {
         const context = await browser.newContext({ baseURL: ORIGIN, viewport: vp, colorScheme: theme });
         const page = await context.newPage();
         try {
-          await signInWith(page, token);
+          await signInWith(page, email);
           await page.goto(`/workout/${sessionId}`);
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
           await expect(page.getByRole('button', { name: 'Start camera' })).toBeVisible();
@@ -395,7 +407,7 @@ test.describe('workout camera', () => {
       const context = await browser.newContext({ baseURL: ORIGIN, viewport: vp });
       const page = await context.newPage();
       try {
-        await signInWith(page, token);
+        await signInWith(page, email);
         await instrumentCamera(page);
         await page.goto(`/workout/${sessionId}`);
         await expect(page.getByText('Workouts need a laptop or desktop camera in v1')).toBeVisible();

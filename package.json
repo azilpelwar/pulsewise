@@ -19,12 +19,14 @@
     "invite:create": "tsx scripts-app/invite-create.ts"
   },
   "dependencies": {
+    "@fastify/cookie": "11.1.5",
     "@fastify/cors": "^11.4.3",
     "@fastify/helmet": "^13.2.1",
     "@fastify/jwt": "^10.2.9",
     "@fastify/rate-limit": "^11.3.0",
     "fastify": "^5.12.8",
     "fastify-type-provider-zod": "^7.0.0",
+    "nodemailer": "10.6.4",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "zod": "^4.6.7"

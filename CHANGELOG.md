@@ -3,6 +3,38 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed (CR-1: voice-first workout, guest mode, passwordless sign-in)
+- Sign-in is passwordless: `POST /api/auth/email/start` sends a 6-digit code and a link; `POST /api/auth/email/verify`
+  signs in or creates the account. Sessions last 90 days (sliding) through an HttpOnly `pw_refresh` cookie with
+  rotation; the access token stays in memory.
+- Removed: `POST /api/auth/register`, `POST /api/auth/login`, Bearer refresh, and `DELETE /api/me {password}`
+  (now `{code}`). Not backward compatible: clients must use the email flow. Existing password accounts sign in by email.
+- New `POST /api/me/import`: moves guest data from the browser into the account on first sign-in (≤ 5 sessions per
+  call, 50 per account).
+- Guest mode: pick an exercise and start without an account; data stays in the browser.
+- Workout is voice-first: the app speaks the countdown and asks reps, effort and pain by voice, with buttons as backup.
+- Registration is open by default (`REGISTRATION_MODE=open`).
+- Migrations: `007_email_login.sql` (nullable `password_hash`, `email_login_codes`, `refresh_tokens`),
+  `008_guest_import.sql` (`client_id`, `source`, nullable plan fields on sessions).
+- Compose: Mailpit added for local sign-in emails.
+
+### Fixed (CR-1 review)
+- Web: a first-load refresh that fails without a 401 (offline, 5xx, 429) no longer turns a signed-in user into a
+  guest; the app shows "Reconnecting" and retries with growing waits.
+- `POST /api/auth/refresh`: 600 per hour per IP (was 60) plus 60 per hour per login (`AUTH_REFRESH_FAMILY_LIMIT_PER_HOUR`);
+  the Bearer-only form's dead code is removed (it already answered 401).
+- `POST /api/auth/email/start`: the email is sent after the code row is committed, so a slow mail server holds no
+  database connection or lock; a failed send still leaves the previous code valid.
+- `POST /api/me/import`: at most 50 imported sessions per account (422 `IMPORT_LIMIT_REACHED`), body limit 268 KB
+  (was 1 MB), optional top-level `settings`, merged settings kept within 8 KB, a re-sent session gets its new sets.
+- Web: guest import removes only what it moved (another tab's writes survive); a running guest workout keeps the
+  browser store when another tab signs in; settings-only guest data is imported; a permanent import refusal shows
+  Try again / Discard instead of retrying silently; guest Today/History say when older workouts were dropped.
+- Voice workout: "it hurts" at the effort question saves the set with pain (RPE 10); "stop" mid-dialog keeps the reps;
+  the speech end fallback no longer reopens the microphone while the coach is still speaking.
+
 ## [0.1.0] - 2026-12-07
 
 Initial release.

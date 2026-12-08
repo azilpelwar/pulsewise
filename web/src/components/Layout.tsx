@@ -1,6 +1,6 @@
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { AppShell, Button, Icon, type NavItem } from '@/components/ui';
+import { AppShell, Button, Icon, buttonClasses, type NavItem } from '@/components/ui';
 
 export const APP_NAME = 'Health';
 
@@ -11,10 +11,10 @@ const NAV: NavItem[] = [
   { to: '/settings', label: 'Settings', icon: 'settings' },
 ];
 
-/** App shell for signed-in screens: brand, nav, theme toggle, log out. */
+/** App shell: brand, nav, theme toggle, and "Sign out" (signed in) or "Sign in" (guest, CR-1.7). */
 export default function Layout() {
   const { pathname } = useLocation();
-  const { logout } = useAuth();
+  const { logout, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   return (
     <AppShell
@@ -28,17 +28,23 @@ export default function Layout() {
         </NavLink>
       )}
       account={
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={<Icon name="logout" size={16} />}
-          onClick={() => {
-            navigate('/login', { replace: true });
-            logout();
-          }}
-        >
-          Log out
-        </Button>
+        isAuthenticated ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Icon name="logout" size={16} />}
+            onClick={() => {
+              navigate('/', { replace: true });
+              void logout();
+            }}
+          >
+            Sign out
+          </Button>
+        ) : (
+          <Link to="/login" className={buttonClasses({ variant: 'ghost', size: 'sm' })}>
+            Sign in
+          </Link>
+        )
       }
     >
       <Outlet />

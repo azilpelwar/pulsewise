@@ -15,3 +15,9 @@
 22:52 · S14 · 🔴 · done (0 FAIL, 3 RISK: 2 fixed, 1 accepted) · redteam 46 PASS · 25 · pending
 23:19 · S25-S27 · 🔴 · done (security: 4 bugs + 2 limits fixed; reviewer 2 med fixed; edge: 2 bugs; load p95 35 ms) · 780 api · 60 · pending
 23:55 · S28-S30 · 🔴 · done (final redteam 0 FAIL; spec audit 102/157 delivered, 1 missing fixed; docs) · 60 · pending
+00:04 · S31 · 🔴 · done (fresh clone ok, report + harness retro written) · — · 20 · pending
+
+## CR-1 (2026-12-08)
+- Built ST-22..ST-26 (passwordless email sign-in, shared coach rules, voice dialog, guest mode + import, voice-first Workout).
+- Reviewer: 2 high (audit evidence) + 6 medium + 4 low findings, all fixed. Attack tests moved to the email flow; they found a wrong-code-cap race (fixed, D-47).
+- Red-team delta: 0 defects (docs/REDTEAM.md Run 3). Full make check green. Decisions D-46, D-47.

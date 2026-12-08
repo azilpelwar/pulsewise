@@ -1,5 +1,6 @@
-// @covers Today, plans, sessions, profile
+// @covers Today, plans, sessions, profile, auth
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -7,6 +8,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, api } from '@/api/client';
 import type { Plan, Profile } from '@/api/types';
 import { useLastCoachSource } from '@/hooks/lastCoachSource';
+import { GUEST_KEY } from '@/data/guestStore';
+import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import Today from './Today';
 
 vi.mock('@/api/client', async (orig) => ({
@@ -17,6 +20,7 @@ vi.mock('@/api/client', async (orig) => ({
     generatePlan: vi.fn(),
     startSession: vi.fn(),
     listSessions: vi.fn(),
+    refresh: vi.fn(),
   },
 }));
 
@@ -56,6 +60,11 @@ function makePlan(over: Partial<Plan> = {}): Plan {
 }
 
 const noPlan = () => new ApiError(404, 'NO_ACTIVE_PLAN', 'No active plan');
+
+/** Like AuthRoot: screens render once the first refresh has answered. */
+function Ready({ children }: { children: ReactNode }) {
+  return useAuth().status === 'loading' ? null : children;
+}
 
 function Where() {
   return <p data-testid="where">{useLocation().pathname}</p>;
@@ -272,5 +281,62 @@ describe('Today', () => {
     renderToday();
     await u.dblClick(await screen.findByRole('button', { name: 'Create my plan' }));
     expect(api.generatePlan).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the starter session to a guest', async () => {
+    localStorage.clear();
+    vi.mocked(api.refresh).mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'Sign in'));
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/']}>
+          <AuthProvider>
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <Ready>
+                    <Today />
+                  </Ready>
+                }
+              />
+              <Route path="*" element={<Where />} />
+            </Routes>
+          </AuthProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    // The exercise picker opens on the starter session's first block, with its defaults editable.
+    expect(await screen.findByRole('heading', { name: 'Pick an exercise' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Bodyweight squat' })).toBeChecked();
+    expect(screen.getByLabelText('Sets')).toHaveValue(3);
+    expect(screen.getByLabelText('Reps per set')).toHaveValue(8);
+    expect(screen.getByRole('button', { name: 'Start workout' })).toBeInTheDocument();
+    // No plan or resume card, and no API call for a guest.
+    expect(screen.queryByText(/plan/i, { selector: 'h2' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/resume/i)).not.toBeInTheDocument();
+    expect(api.getActivePlan).not.toHaveBeenCalled();
+    expect(api.getProfile).not.toHaveBeenCalled();
+
+    // The plank switches the target to seconds; out-of-range values are caught before anything starts.
+    const u = userEvent.setup();
+    await u.click(screen.getByRole('radio', { name: 'Forearm plank' }));
+    expect(screen.getByLabelText('Hold time in seconds')).toHaveValue(20);
+    await u.clear(screen.getByLabelText('Sets'));
+    await u.type(screen.getByLabelText('Sets'), '9');
+    await u.click(screen.getByRole('button', { name: 'Start workout' }));
+    expect(await screen.findByText('Sets must be between 1 and 5')).toBeInTheDocument();
+
+    // Start: the safety notice first (not accepted yet), with the workout to open after it.
+    await u.clear(screen.getByLabelText('Sets'));
+    await u.type(screen.getByLabelText('Sets'), '2');
+    await u.click(screen.getByRole('button', { name: 'Start workout' }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/onboarding'));
+    const stored = JSON.parse(localStorage.getItem(GUEST_KEY)!) as {
+      sessions: { blocks: { exerciseId: string; sets: number; targetSeconds?: number }[] }[];
+    };
+    expect(stored.sessions.at(-1)!.blocks).toEqual([
+      expect.objectContaining({ exerciseId: 'plank', sets: 2, targetSeconds: 20 }),
+    ]);
   });
 });

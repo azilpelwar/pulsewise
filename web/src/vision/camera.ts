@@ -86,6 +86,39 @@ export async function openCamera(env: CameraEnv = browserCameraEnv()): Promise<M
   }
 }
 
+export interface CameraAndMic {
+  stream: MediaStream;
+  /** `on`: the stream has a microphone track. `denied`: the microphone was refused or missing; video only. */
+  mic: 'on' | 'denied';
+}
+
+/**
+ * The voice-first workout's one request (CR-1.10, CR-1.14, MED-2): camera and microphone together, from one tap.
+ * When that fails for a reason other than the camera itself, it asks again for the camera alone, so a refused or
+ * missing microphone keeps the camera (captions and buttons take over). Rejects with a `CameraError` like
+ * `openCamera` when the camera cannot be had.
+ */
+export async function openCameraAndMic(env: CameraEnv = browserCameraEnv()): Promise<CameraAndMic> {
+  const support = cameraSupport(env);
+  if (support !== 'ok') throw new CameraError(support);
+  const devices = env.mediaDevices!;
+  try {
+    const stream = await devices.getUserMedia({ ...IDEAL_CONSTRAINTS, audio: true });
+    return { stream, mic: 'on' };
+  } catch (err) {
+    const name = (err as { name?: string } | null)?.name;
+    if (name === 'OverconstrainedError') {
+      try {
+        return { stream: await devices.getUserMedia({ ...LOOSE_CONSTRAINTS, audio: true }), mic: 'on' };
+      } catch {
+        // fall through to the camera alone
+      }
+    }
+    // Denied, no microphone, or the microphone is busy: the camera alone (it may still be refused on its own).
+    return { stream: await openCamera(env), mic: 'denied' };
+  }
+}
+
 /** Time source, injectable so the 60 s rule is testable without waiting (D-24). */
 export interface Clock {
   now(): number;

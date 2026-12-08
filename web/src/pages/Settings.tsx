@@ -20,7 +20,8 @@ import {
   Toggle,
   type Column,
 } from '@/components/ui';
-import { useAuth } from '@/hooks/useAuth';
+import { SignInPrompt } from '@/components/SignInPrompt';
+import { useAuth, useIsGuest } from '@/hooks/useAuth';
 import { useLastCoachSource } from '@/hooks/lastCoachSource';
 import {
   useCoachStatus,
@@ -85,8 +86,28 @@ const FIELDS: FieldName[] = [
   'weightKg',
 ];
 
-/** UI-9 Settings: profile, voice, camera, voice input, developer, where the coach runs, delete account. */
+/**
+ * UI-9 Settings: profile, voice, camera, voice input, developer, where the coach runs, delete account. A guest is
+ * offered sign-in instead (CR-1.8): profile, coach and account live with an account.
+ */
 export default function Settings() {
+  const guest = useIsGuest();
+  if (guest) {
+    return (
+      <PageShell title="Settings" description="Your profile, voice and camera preferences.">
+        <div className="mx-auto w-full max-w-2xl space-y-6">
+          <SignInPrompt
+            icon="user"
+            description="Sign in to keep your profile and preferences, and to use plans and the coach model."
+          />
+        </div>
+      </PageShell>
+    );
+  }
+  return <SettingsScreen />;
+}
+
+function SettingsScreen() {
   const profile = useProfile();
   const save = useSaveProfile();
   return (
@@ -200,7 +221,8 @@ function SettingsForm({ profile, save }: { profile: Profile; save: ReturnType<ty
   const [voiceName, setVoiceName] = useState(s.voice?.voiceName ?? '');
   const [speakReps, setSpeakReps] = useState(s.voice?.speakReps ?? true);
   const [mirror, setMirror] = useState(s.camera?.mirror ?? true);
-  const [voiceInput, setVoiceInput] = useState(s.voiceInput?.enabled ?? false);
+  // CR-1.14: voice input is on unless the user turned it off (same default as useWorkoutSettings).
+  const [voiceInput, setVoiceInput] = useState(s.voiceInput?.enabled ?? true);
   const [modelVariant, setModelVariant] = useState<'lite' | 'full'>(s.developer?.modelVariant ?? 'lite');
   const [showOverlay, setShowOverlay] = useState(s.developer?.showOverlay ?? false);
   const [pushupVariant, setPushupVariant] = useState<'full' | 'knees'>(s.exercise?.pushupVariant ?? 'full');
@@ -515,48 +537,71 @@ function providerName(s: CoachStatus): string {
   return s.runsOn === 'hosted' && m ? m[1]! : 'the hosted model provider';
 }
 
-/** FR-49: delete the account after re-entering the password. */
+/** FR-49, CR-1.5: delete the account with a fresh code emailed to the account's address. */
 function DangerZone() {
-  const { logout } = useAuth();
+  const { user, startEmail, endSession } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [password, setPassword] = useState('');
+  const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [code, setCode] = useState('');
   const [fieldError, setFieldError] = useState<string>();
   const [banner, setBanner] = useState<string>();
   const del = useDeleteAccount();
-  const busy = del.isPending;
+  const busy = del.isPending || sending;
+  const email = user?.email ?? '';
+  // The code field takes focus once it is on screen, and again after "Send a new code".
+  const [sentAt, setSentAt] = useState(0);
+  useEffect(() => {
+    if (sentAt) document.getElementById('delete-code')?.focus();
+  }, [sentAt]);
 
   function close() {
     if (busy) return;
     setOpen(false);
-    setPassword('');
+    setSent(false);
+    setCode('');
     setFieldError(undefined);
     setBanner(undefined);
+  }
+
+  async function sendCode() {
+    if (busy) return;
+    setBanner(undefined);
+    setSending(true);
+    try {
+      await startEmail({ email });
+      setSent(true);
+      setSentAt(Date.now());
+    } catch (err) {
+      setBanner(describeAuthError(err).banner);
+    } finally {
+      setSending(false);
+    }
   }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
+    if (!sent) return void sendCode();
     setBanner(undefined);
-    if (password === '') {
-      setFieldError('Enter your password');
+    if (!/^\d{6}$/.test(code)) {
+      setFieldError('Enter the 6-digit code from the email');
       return;
     }
     setFieldError(undefined);
     try {
-      await del.mutateAsync({ password });
+      await del.mutateAsync({ code });
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'INVALID_CREDENTIALS') {
-        setFieldError('Password is incorrect');
-      } else if (err instanceof ApiError && err.code === 'VALIDATION_ERROR') {
+      // The API's message (CODE_INVALID: "This code is not valid. Request a new one.").
+      if (err instanceof ApiError && (err.code === 'CODE_INVALID' || err.code === 'VALIDATION_ERROR'))
         setFieldError(err.message);
-      } else {
-        setBanner(describeAuthError(err).banner);
-      }
+      else setBanner(describeAuthError(err).banner);
       return;
     }
-    navigate('/login', { replace: true });
-    logout();
+    setOpen(false);
+    endSession();
+    navigate('/', { replace: true });
   }
 
   return (
@@ -586,24 +631,49 @@ function DangerZone() {
             <Button variant="secondary" onClick={close} disabled={busy}>
               Cancel
             </Button>
-            <Button variant="danger" type="submit" form="delete-account-form" loading={busy}>
-              Delete my account
-            </Button>
+            {sent ? (
+              <Button variant="danger" type="submit" form="delete-account-form" loading={del.isPending}>
+                Delete my account
+              </Button>
+            ) : (
+              <Button variant="secondary" type="submit" form="delete-account-form" loading={sending}>
+                Email me a code
+              </Button>
+            )}
           </>
         }
       >
         <form id="delete-account-form" onSubmit={(e) => void onSubmit(e)} noValidate className="space-y-4">
-          <p className="text-sm text-ds-muted">This cannot be undone. Enter your password to confirm.</p>
+          <p className="text-sm text-ds-muted">
+            This cannot be undone. To confirm, we email a 6-digit code to {email}.
+          </p>
           {banner && <Alert tone="error">{banner}</Alert>}
-          <Input
-            label="Password"
-            type="password"
-            name="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            error={fieldError}
-          />
+          {sent && (
+            <>
+              <p className="text-sm text-ds-muted">
+                Code sent. It works for 10 minutes.{' '}
+                <button
+                  type="button"
+                  className="font-medium text-ds-accent-text underline-offset-4 hover:underline"
+                  onClick={() => void sendCode()}
+                  disabled={busy}
+                >
+                  Send a new code
+                </button>
+              </p>
+              <Input
+                id="delete-code"
+                label="6-digit code"
+                name="code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                error={fieldError}
+              />
+            </>
+          )}
         </form>
       </Dialog>
     </section>

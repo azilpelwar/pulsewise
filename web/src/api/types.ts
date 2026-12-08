@@ -17,35 +17,31 @@ export interface AppConfig {
   registrationMode: RegistrationMode;
 }
 
-/** Shared by register and login responses. */
+/** The signed-in user (verify and refresh answers). */
 export interface AuthUser {
   id: string;
   email: string;
   createdAt: string;
 }
 
-/** POST /api/auth/register */
-export interface RegisterRequest {
+/** POST /api/auth/email/start [CR-1.1]: always 202 `{ sent: true }`. */
+export interface EmailStartRequest {
   email: string;
-  password: string;
   inviteCode?: string | null;
 }
 
-/** POST /api/auth/login */
-export interface LoginRequest {
-  email: string;
-  password: string;
-}
-
-/** 201 from register, 200 from login. */
-export interface AuthResponse {
+/** POST /api/auth/email/verify [CR-1.2]: `{ email, code }` or `{ token }` (from the emailed link). */
+export type EmailVerifyRequest = { email: string; code: string } | { token: string };
+export interface EmailVerifyResponse {
   token: string;
   user: AuthUser;
+  created: boolean;
 }
 
-/** POST /api/auth/refresh */
+/** POST /api/auth/refresh [CR-1.4] (pw_refresh cookie): a new access token and the user. */
 export interface RefreshResponse {
   token: string;
+  user: AuthUser;
 }
 
 /** GET /api/me/profile (the fields the auth flow needs; the rest are in docs/API.md). */
@@ -112,9 +108,35 @@ export interface SafetyResponse {
   clearanceAcknowledged: boolean;
 }
 
-/** DELETE /api/me (API-19). */
+/** DELETE /api/me (API-19) [CR-1.5]: a fresh email code from POST /api/auth/email/start. */
 export interface DeleteAccountRequest {
-  password: string;
+  code: string;
+}
+
+/** POST /api/me/import [CR-1.9]: guest data moved to the account, at most 5 sessions per call. */
+export interface ImportSet extends SetLogRequest {
+  clientId: string;
+}
+export interface ImportSession {
+  clientId: string;
+  status: 'in_progress' | 'completed';
+  startedAt: string;
+  completedAt?: string | null;
+  blocks: PlanBlock[];
+  summary?: { bullets: string[] } | null;
+  sets: ImportSet[];
+}
+export interface ImportRequest {
+  profile?: ProfileUpdate;
+  safety?: SafetyRequest;
+  /** Guest settings: merged into the account's profile when it has one (≤ 8 KB). */
+  settings?: ProfileSettings;
+  sessions: ImportSession[];
+}
+export interface ImportResponse {
+  sessions: { clientId: string; id: string; imported: boolean }[];
+  profileFieldsFilled: string[];
+  safetyImported: boolean;
 }
 
 /** GET /api/exercises (API-6); definitions are typed by the shared catalogue. */
@@ -150,9 +172,10 @@ export interface StartSessionRequest {
 }
 export interface Session {
   id: string;
-  planId: string;
-  week: number;
-  sessionIndex: number;
+  /** Null for a guest workout (CR-1.7) and one moved to the account (CR-1.9): all three or none. */
+  planId: string | null;
+  week: number | null;
+  sessionIndex: number | null;
   status: 'in_progress' | 'completed';
   blocks: PlanBlock[];
   startedAt: string;
@@ -203,8 +226,9 @@ export interface SessionDetail extends Session {
 /** GET /api/sessions (API-10). */
 export interface SessionListItem {
   id: string;
-  week: number;
-  sessionIndex: number;
+  /** Null for a workout that was not started from a plan (CR-1.9). */
+  week: number | null;
+  sessionIndex: number | null;
   status: 'in_progress' | 'completed';
   startedAt: string;
   completedAt: string | null;

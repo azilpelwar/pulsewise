@@ -5,12 +5,22 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, api } from '@/api/client';
+import type { RegistrationMode } from '@/api/types';
 import { AuthProvider } from '@/hooks/useAuth';
-import Login from './Login';
+import Login, { CLOSED_MESSAGE, CODE_WRONG } from './Login';
+import Register from './Register';
 
 vi.mock('@/api/client', async (orig) => ({
   ...(await orig<typeof import('@/api/client')>()),
-  api: { config: vi.fn(), login: vi.fn(), register: vi.fn(), refresh: vi.fn(), getProfile: vi.fn() },
+  api: {
+    config: vi.fn(),
+    emailStart: vi.fn(),
+    emailVerify: vi.fn(),
+    refresh: vi.fn(),
+    logout: vi.fn(),
+    importGuest: vi.fn(),
+    getProfile: vi.fn(),
+  },
 }));
 
 const user = { id: 'u1', email: 'a@b.com', createdAt: '2026-12-07T10:00:00.000Z' };
@@ -18,11 +28,11 @@ const profile = (onboardingComplete: boolean) =>
   ({ onboardingComplete }) as Awaited<ReturnType<typeof api.getProfile>>;
 
 function Where() {
-  const loc = useLocation();
-  return <p data-testid="where">{loc.pathname}</p>;
+  return <p data-testid="where">{useLocation().pathname}</p>;
 }
 
-function renderLogin(entry: string | { pathname: string; state?: unknown } = '/login') {
+function renderLogin(mode: RegistrationMode = 'open', entry = '/login') {
+  vi.mocked(api.config).mockResolvedValue({ appName: 'Health', registrationMode: mode });
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
@@ -30,6 +40,7 @@ function renderLogin(entry: string | { pathname: string; state?: unknown } = '/l
         <AuthProvider>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
             <Route path="*" element={<Where />} />
           </Routes>
         </AuthProvider>
@@ -38,123 +49,139 @@ function renderLogin(entry: string | { pathname: string; state?: unknown } = '/l
   );
 }
 
-async function fill(email = 'a@b.com', password = 'Passw0rd!') {
+async function toCodeStep(email = 'a@b.com', invite?: string) {
   const u = userEvent.setup();
   await u.type(await screen.findByLabelText('Email'), email);
-  await u.type(screen.getByLabelText('Password'), password);
+  if (invite) await u.type(screen.getByLabelText('Invite code'), invite);
+  await u.click(screen.getByRole('button', { name: 'Email me a code' }));
+  await screen.findByRole('heading', { name: 'Check your email' });
   return u;
 }
 
 describe('Login', () => {
   beforeEach(() => {
+    localStorage.clear();
     sessionStorage.clear();
     for (const fn of Object.values(api)) vi.mocked(fn).mockReset();
-    vi.mocked(api.config).mockResolvedValue({ appName: 'Health', registrationMode: 'open' });
+    vi.mocked(api.refresh).mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'Sign in'));
+    vi.mocked(api.emailStart).mockResolvedValue({ sent: true });
   });
 
-  it('handles loading error and success', async () => {
-    // loading: a skeleton while the config loads
+  it('shows a skeleton while the config loads', () => {
     vi.mocked(api.config).mockReturnValue(new Promise(() => undefined));
-    const first = renderLogin();
-    expect(screen.getByRole('status', { name: /loading/i })).toBeInTheDocument();
-    first.unmount();
-
-    // error: the API message in an alert, and the form stays usable
-    vi.mocked(api.config).mockResolvedValue({ appName: 'Health', registrationMode: 'open' });
-    vi.mocked(api.login).mockRejectedValueOnce(
-      new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password'),
+    const qc = new QueryClient();
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/login']}>
+          <AuthProvider>
+            <Login />
+          </AuthProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
-    renderLogin();
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
-    const u = await fill();
-    await u.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Email or password is incorrect');
-    expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
-
-    // success: token stored, redirect to / when onboarding is complete
-    vi.mocked(api.login).mockResolvedValueOnce({ token: 'tok-1', user });
-    vi.mocked(api.getProfile).mockResolvedValue(profile(true));
-    await u.click(screen.getByRole('button', { name: 'Sign in' }));
-    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/'));
-    expect(screen.getByTestId('where').textContent).toBe('/');
-    expect(sessionStorage.length).toBe(1);
-    expect(api.login).toHaveBeenLastCalledWith({ email: 'a@b.com', password: 'Passw0rd!' });
+    expect(screen.getByRole('status', { name: /loading/i })).toBeInTheDocument();
   });
 
-  it('goes to onboarding when it is not complete', async () => {
-    vi.mocked(api.login).mockResolvedValue({ token: 'tok-1', user });
-    vi.mocked(api.getProfile).mockResolvedValue(profile(false));
-    renderLogin();
-    const u = await fill();
-    await u.click(screen.getByRole('button', { name: 'Sign in' }));
-    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/onboarding'));
-  });
-
-  it('returns to the page that sent the visitor here', async () => {
-    vi.mocked(api.login).mockResolvedValue({ token: 'tok-1', user });
-    vi.mocked(api.getProfile).mockResolvedValue(profile(true));
-    renderLogin({ pathname: '/login', state: { from: '/history' } });
-    const u = await fill();
-    await u.click(screen.getByRole('button', { name: 'Sign in' }));
-    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/history'));
-  });
-
-  it.each(['//evil.com', '/\\evil.com', 'https://evil.com', '/login', '/register'])(
-    'ignores an unsafe or pointless return path %s',
-    async (from) => {
-      vi.mocked(api.login).mockResolvedValue({ token: 'tok-1', user });
-      vi.mocked(api.getProfile).mockResolvedValue(profile(true));
-      renderLogin({ pathname: '/login', state: { from } });
-      const u = await fill();
-      await u.click(screen.getByRole('button', { name: 'Sign in' }));
-      await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/'));
-    },
-  );
-
-  it('focuses the first invalid field after a failed validation', async () => {
+  it('validates the email on the client before calling the API', async () => {
     renderLogin();
     const u = userEvent.setup();
-    await u.click(await screen.findByRole('button', { name: 'Sign in' }));
-    expect(screen.getByLabelText('Email')).toHaveFocus();
-    await u.type(screen.getByLabelText('Email'), 'a@b.com');
-    await u.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(screen.getByLabelText('Password')).toHaveFocus();
+    await u.click(await screen.findByRole('button', { name: 'Email me a code' }));
+    expect(await screen.findByText('Enter your email')).toBeInTheDocument();
+    await u.type(screen.getByLabelText('Email'), 'not-an-email');
+    await u.click(screen.getByRole('button', { name: 'Email me a code' }));
+    expect(await screen.findByText('Enter a valid email address')).toBeInTheDocument();
+    expect(api.emailStart).not.toHaveBeenCalled();
   });
 
-  it('validates fields before calling the API and announces the errors', async () => {
+  it('sends the code, signs in with it and goes to onboarding for a new account', async () => {
     renderLogin();
-    const u = await fill('not-an-email', 'short');
+    const u = await toCodeStep();
+    expect(api.emailStart).toHaveBeenCalledWith({ email: 'a@b.com' });
+    expect(screen.getByText(/We sent a 6-digit code/)).toHaveTextContent('a@b.com');
+    vi.mocked(api.emailVerify).mockResolvedValue({ token: 't', user, created: true });
+    await u.type(screen.getByLabelText('6-digit code'), '123456');
     await u.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findAllByRole('alert')).toHaveLength(2);
-    expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true');
-    expect(api.login).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/onboarding'));
+    expect(api.emailVerify).toHaveBeenCalledWith({ email: 'a@b.com', code: '123456' });
   });
 
-  it('shows field errors from a VALIDATION_ERROR and the rate-limit wait', async () => {
-    vi.mocked(api.login).mockRejectedValueOnce(
-      new ApiError(400, 'VALIDATION_ERROR', 'Request validation failed', [
-        { path: '/email', message: 'Invalid email' },
-      ]),
+  it('goes home after the code when onboarding is complete', async () => {
+    renderLogin();
+    const u = await toCodeStep();
+    vi.mocked(api.emailVerify).mockResolvedValue({ token: 't', user, created: false });
+    vi.mocked(api.getProfile).mockResolvedValue(profile(true));
+    await u.type(screen.getByLabelText('6-digit code'), '123456');
+    await u.click(screen.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/));
+  });
+
+  it('says a wrong code is not right and keeps the user on the code step', async () => {
+    renderLogin();
+    const u = await toCodeStep();
+    vi.mocked(api.emailVerify).mockRejectedValue(new ApiError(401, 'CODE_INVALID', 'Code is not valid'));
+    await u.type(screen.getByLabelText('6-digit code'), '000000');
+    await u.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText(CODE_WRONG)).toBeInTheDocument();
+    expect(screen.getByLabelText('6-digit code')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByTestId('where')).not.toBeInTheDocument();
+  });
+
+  it('asks for six digits before calling verify', async () => {
+    renderLogin();
+    const u = await toCodeStep();
+    await u.type(screen.getByLabelText('6-digit code'), '12ab');
+    await u.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText('Enter the 6-digit code from the email')).toBeInTheDocument();
+    expect(api.emailVerify).not.toHaveBeenCalled();
+  });
+
+  it('shows the rate limit message from the API', async () => {
+    renderLogin();
+    vi.mocked(api.emailStart).mockRejectedValue(
+      new ApiError(429, 'RATE_LIMITED', 'Slow down', [{ retryAfterSeconds: 90 }]),
     );
-    renderLogin();
-    const u = await fill();
-    await u.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByText('Invalid email')).toBeInTheDocument();
-
-    vi.mocked(api.login).mockRejectedValueOnce(
-      new ApiError(429, 'RATE_LIMITED', 'Too many requests', [{ retryAfterSeconds: 540 }]),
-    );
-    await u.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Too many attempts. Try again in 9 minutes');
+    const u = userEvent.setup();
+    await u.type(await screen.findByLabelText('Email'), 'a@b.com');
+    await u.click(screen.getByRole('button', { name: 'Email me a code' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many attempts. Try again in 2 minutes');
   });
 
-  it('disables the button while signing in and links to Register', async () => {
-    vi.mocked(api.login).mockReturnValue(new Promise(() => undefined));
-    renderLogin();
-    const u = await fill();
+  it('shows the invite field and the closed message', async () => {
+    // Invite mode: an invite code field, sent with the email.
+    const first = renderLogin('invite');
+    expect(await screen.findByLabelText('Invite code')).toBeInTheDocument();
+    await toCodeStep('new@b.com', 'INV-123');
+    expect(api.emailStart).toHaveBeenCalledWith({ email: 'new@b.com', inviteCode: 'INV-123' });
+    first.unmount();
+
+    // Open mode: no invite field.
+    const second = renderLogin('open');
+    await screen.findByLabelText('Email');
+    expect(screen.queryByLabelText('Invite code')).not.toBeInTheDocument();
+    second.unmount();
+
+    // Closed mode: a refused verify for a new email shows "New accounts are closed".
+    renderLogin('closed');
+    const u = await toCodeStep('new@b.com');
+    vi.mocked(api.emailVerify).mockRejectedValue(
+      new ApiError(403, 'REGISTRATION_CLOSED', 'Registration is closed'),
+    );
+    await u.type(screen.getByLabelText('6-digit code'), '123456');
     await u.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(screen.getByRole('button', { name: /sign in/i })).toBeDisabled();
-    expect(api.login).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/register');
+    expect(await screen.findByText(CLOSED_MESSAGE)).toBeInTheDocument();
+  });
+
+  it('redirects /register to /login', async () => {
+    renderLogin('open', '/register');
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+  });
+
+  it('offers to continue without signing in', async () => {
+    renderLogin();
+    expect(await screen.findByRole('link', { name: 'Continue without signing in' })).toHaveAttribute(
+      'href',
+      '/',
+    );
   });
 });

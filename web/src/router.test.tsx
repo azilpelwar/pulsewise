@@ -1,3 +1,4 @@
+// @covers Login, Today, History, Onboarding, auth
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -14,9 +15,11 @@ vi.mock('@/api/client', async (orig) => {
     api: {
       healthz: vi.fn().mockResolvedValue({ status: 'ok' }),
       config: vi.fn().mockResolvedValue({ appName: 'Health', registrationMode: 'open' }),
-      login: vi.fn(),
-      register: vi.fn(),
+      emailStart: vi.fn(),
+      emailVerify: vi.fn(),
       refresh: vi.fn(),
+      logout: vi.fn().mockResolvedValue(undefined),
+      importGuest: vi.fn(),
       getProfile: vi.fn(),
       getActivePlan: vi.fn().mockRejectedValue(new actual.ApiError(404, 'NO_ACTIVE_PLAN', 'No plan')),
       coachStatus: vi.fn(),
@@ -24,16 +27,21 @@ vi.mock('@/api/client', async (orig) => {
   };
 });
 
+const { api, ApiError } = await import('@/api/client');
+const user = { id: 'u1', email: 'a@b.com', createdAt: '2026-12-07T10:00:00.000Z' };
+
+/** The refresh cookie answers: signed in. */
 function signIn() {
-  sessionStorage.setItem(
-    'pulsewise.session',
-    JSON.stringify({ token: 't', signedInAt: Date.now(), refreshedAt: Date.now() }),
-  );
+  vi.mocked(api.refresh).mockResolvedValue({ token: 't', user });
+}
+/** No refresh cookie: a guest. */
+function asGuest() {
+  vi.mocked(api.refresh).mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'Sign in'));
 }
 
 function at(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  return render(
+  render(
     <QueryClientProvider client={new QueryClient()}>
       {/* main.tsx wraps the app in ToastProvider; the routes need it too. */}
       <ToastProvider>
@@ -41,15 +49,22 @@ function at(path: string) {
       </ToastProvider>
     </QueryClientProvider>,
   );
+  return router;
 }
 
 describe('app shell and routes', () => {
   beforeEach(() => {
+    localStorage.clear();
     sessionStorage.clear();
+    vi.mocked(api.getProfile).mockResolvedValue({
+      settings: {},
+      safetyAcceptedAt: '2026-12-07T10:00:00.000Z',
+      onboardingComplete: true,
+    } as never);
     signIn();
   });
 
-  it('shows the brand, the four nav items, the theme toggle and Log out', async () => {
+  it('shows the brand, the four nav items, the theme toggle and Sign out', async () => {
     at('/plan');
     expect(await screen.findByRole('heading', { level: 1, name: 'Plan' })).toBeInTheDocument();
     expect(screen.getAllByText('Health').length).toBeGreaterThan(0);
@@ -59,7 +74,7 @@ describe('app shell and routes', () => {
     expect(screen.getAllByRole('button', { name: /switch to (dark|light) theme/i }).length).toBeGreaterThan(
       0,
     );
-    expect(screen.getAllByRole('button', { name: 'Log out' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Sign out' }).length).toBeGreaterThan(0);
   });
 
   it('shows a not-found view for unknown routes', async () => {
@@ -67,12 +82,11 @@ describe('app shell and routes', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
   });
 
-  it('shows a not-found view to signed-out visitors without redirecting them', async () => {
-    sessionStorage.clear();
+  it('shows a not-found view to guests with a Sign in link', async () => {
+    asGuest();
     at('/nope');
     expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Sign in' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
+    expect(screen.getAllByRole('link', { name: 'Sign in' })[0]).toHaveAttribute('href', '/login');
   });
 
   it('offers Today from the not-found view when signed in', async () => {
@@ -90,17 +104,19 @@ describe('app shell and routes', () => {
     }
   });
 
-  it('redirects signed-out visitors from protected routes to Sign in', async () => {
-    sessionStorage.clear();
+  it('opens every screen to a guest: Today picks an exercise, History offers sign-in (CR-1.7, CR-1.8)', async () => {
+    asGuest();
+    at('/');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start workout' })).toBeInTheDocument();
+    cleanup();
     at('/history');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
-    sessionStorage.clear();
-    at('/onboarding');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'History' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sign in with email' })).toBeInTheDocument();
+    expect(api.getProfile).not.toHaveBeenCalled();
   });
 
   it('serves Onboarding to a signed-in user who has not finished, and Today to one who has', async () => {
-    const { api } = await import('@/api/client');
     const base = { settings: {}, safetyAcceptedAt: null, displayName: null } as never;
     vi.mocked(api.getProfile).mockResolvedValue({ ...(base as object), onboardingComplete: false } as never);
     vi.mocked(api.coachStatus).mockResolvedValue({
@@ -116,18 +132,19 @@ describe('app shell and routes', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument();
   });
 
-  it('serves Login and Register to visitors', async () => {
-    sessionStorage.clear();
-    at('/register');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Create account' })).toBeInTheDocument();
+  it('serves the email sign-in to guests at /login and /register', async () => {
+    asGuest();
+    const router = at('/register');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
   });
 
-  it('Log out clears the session and goes to Sign in', async () => {
+  it('Sign out calls the API and returns to the guest Today', async () => {
     at('/plan');
     await screen.findByRole('heading', { level: 1, name: 'Plan' });
-    await userEvent.click(screen.getAllByRole('button', { name: 'Log out' })[0]!);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
-    expect(sessionStorage.getItem('pulsewise.session')).toBeNull();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Sign out' })[0]!);
+    expect(await screen.findByRole('heading', { name: 'Pick an exercise' })).toBeInTheDocument();
+    expect(api.logout).toHaveBeenCalledTimes(1);
   });
 
   it('resolves the @shared alias to the five-exercise catalogue', () => {

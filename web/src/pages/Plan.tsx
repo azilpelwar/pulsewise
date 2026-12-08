@@ -19,6 +19,8 @@ import {
   buttonClasses,
   type Column,
 } from '@/components/ui';
+import { SignInPrompt } from '@/components/SignInPrompt';
+import { useIsGuest } from '@/hooks/useAuth';
 import { useGeneratePlan, usePlan } from '@/hooks/usePlan';
 
 function exerciseName(id: string): string {
@@ -41,8 +43,23 @@ const columns: Column<PlanBlock>[] = [
   { key: 'rest', header: 'Rest', numeric: true, cell: (b) => `${b.restSeconds} s` },
 ];
 
-/** Plan (UI-4): the four weeks of the active plan, with a way to replace it. */
+/** Plan (UI-4): the four weeks of the active plan, with a way to replace it. Plans need an account (CR-1.8). */
 export default function Plan() {
+  const guest = useIsGuest();
+  if (guest) {
+    return (
+      <PageShell title="Plan" description="A four-week plan from your coach.">
+        <SignInPrompt
+          icon="calendar"
+          description="Plans are kept with your account, so you can follow them on any device."
+        />
+      </PageShell>
+    );
+  }
+  return <PlanScreen />;
+}
+
+function PlanScreen() {
   const plan = usePlan();
   const generate = useGeneratePlan();
   const toast = useToast();

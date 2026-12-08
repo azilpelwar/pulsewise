@@ -144,7 +144,8 @@ const profile: Profile = {
   sessionMinutes: 30,
   heightCm: null,
   weightKg: null,
-  settings: {},
+  // The click flow (voice input off); the voice-first workout has its own tests below.
+  settings: { voiceInput: { enabled: false } },
   safetyAcceptedAt: '2026-12-01T00:00:00.000Z',
   onboardingComplete: true,
 };
@@ -491,5 +492,193 @@ describe('Workout set flow', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Finish workout' }));
     expect(await screen.findByText(/This set could not be saved: Set is not valid/)).toBeInTheDocument();
     expect(api.completeSession).not.toHaveBeenCalled();
+  });
+});
+
+/** A speechSynthesis that records what is said and ends each utterance at once. */
+function stubSpeech() {
+  const spoken: string[] = [];
+  class Utterance extends EventTarget {
+    volume = 1;
+    voice: unknown = null;
+    constructor(public text: string) {
+      super();
+    }
+  }
+  vi.stubGlobal('SpeechSynthesisUtterance', Utterance);
+  const synth = {
+    speaking: false,
+    pending: false,
+    speak: vi.fn((u: Utterance) => {
+      spoken.push(u.text);
+      setTimeout(() => u.dispatchEvent(new Event('end')), 0);
+    }),
+    cancel: vi.fn(),
+    getVoices: () => [],
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  };
+  Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+  return spoken;
+}
+
+describe('voice-first workout', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(window, 'speechSynthesis');
+    vi.unstubAllGlobals();
+  });
+
+  it('falls back to buttons without speech recognition', async () => {
+    vi.mocked(api.getProfile).mockResolvedValue({ ...profile, settings: {} });
+    const spoken = stubSpeech();
+    liveCamera();
+    vi.mocked(api.logSet).mockResolvedValue({} as never);
+    vi.mocked(api.nextSet).mockResolvedValue(recommendation);
+    renderWorkout();
+
+    // One tap: camera and microphone together, and the set starts by itself (no Start set).
+    await userEvent.click(await screen.findByRole('button', { name: 'Start workout' }));
+    expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({ audio: true }));
+    expect(await screen.findByText('4')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start set' })).not.toBeInTheDocument();
+    // jsdom has no SpeechRecognition: the panel says the coach cannot listen.
+    expect(screen.getByText(/This browser cannot listen/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'End set' }));
+    // No feedback form: the prompt is spoken and shown with its choices as buttons.
+    expect(screen.queryByRole('dialog', { name: 'Set done' })).not.toBeInTheDocument();
+    const coach = await screen.findByRole('region', { name: 'Coach question' });
+    const ask = 'You did 4 reps. How hard was that, from 1 to 10?';
+    expect(within(coach).getByRole('status')).toHaveTextContent(ask);
+    await waitFor(() => expect(spoken).toContain(ask));
+
+    await userEvent.click(within(coach).getByRole('button', { name: '7' }));
+    expect(await within(coach).findByText('Any pain?')).toBeInTheDocument();
+    await userEvent.click(within(coach).getByRole('button', { name: 'Mild discomfort' }));
+    await waitFor(() =>
+      expect(api.logSet).toHaveBeenCalledWith(
+        's-1',
+        expect.objectContaining({ setNumber: 1, repsDone: 4, rpe: 7, pain: 'mild_discomfort' }),
+      ),
+    );
+    expect(await within(coach).findByText(recommendation.message)).toBeInTheDocument();
+    await waitFor(() => expect(spoken).toContain(recommendation.message));
+
+    await userEvent.click(await within(coach).findByRole('button', { name: 'Another set' }));
+    // Rest, which continues by itself when it is over.
+    expect(await screen.findByRole('timer')).toBeInTheDocument();
+    expect(spoken.some((t) => /^Rest \d+ seconds/.test(t))).toBe(true);
+  });
+
+  it('keeps the camera and switches to buttons with a message when the microphone is refused', async () => {
+    vi.mocked(api.getProfile).mockResolvedValue({ ...profile, settings: {} });
+    stubSpeech();
+    const track = {
+      readyState: 'live',
+      stop: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    };
+    getUserMedia
+      .mockRejectedValueOnce(Object.assign(new Error('no'), { name: 'NotAllowedError' }))
+      .mockResolvedValueOnce({ getTracks: () => [track] });
+    renderWorkout();
+    await userEvent.click(await screen.findByRole('button', { name: 'Start workout' }));
+    expect(await screen.findByText(/microphone is blocked or missing/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Stop camera' })).toBeInTheDocument();
+  });
+
+  /** A SpeechRecognition the test speaks into. */
+  function stubRecognition() {
+    const rec = {
+      current: null as null | {
+        onresult: ((e: unknown) => void) | null;
+        running: boolean;
+      },
+    };
+    class Rec {
+      lang = '';
+      continuous = false;
+      interimResults = false;
+      onresult: ((e: unknown) => void) | null = null;
+      onerror: ((e: { error: string }) => void) | null = null;
+      onend: (() => void) | null = null;
+      running = false;
+      constructor() {
+        rec.current = this;
+      }
+      start() {
+        this.running = true;
+      }
+      stop() {
+        this.running = false;
+      }
+      abort() {
+        this.running = false;
+        queueMicrotask(() => this.onend?.());
+      }
+    }
+    vi.stubGlobal('SpeechRecognition', Rec);
+    Object.defineProperty(window, 'SpeechRecognition', { value: Rec, configurable: true });
+    const say = (text: string) =>
+      act(() => rec.current?.onresult?.({ resultIndex: 0, results: [[{ transcript: text }]] }));
+    return { say, rec };
+  }
+
+  it('saves the set with pain when "it hurts" is heard at the effort question (FR-31)', async () => {
+    vi.mocked(api.getProfile).mockResolvedValue({ ...profile, settings: {} });
+    const spoken = stubSpeech();
+    const mic = stubRecognition();
+    liveCamera();
+    vi.mocked(api.logSet).mockResolvedValue({} as never);
+    vi.mocked(api.nextSet).mockResolvedValue(recommendation);
+    try {
+      renderWorkout();
+      await userEvent.click(await screen.findByRole('button', { name: 'Start workout' }));
+      expect(await screen.findByText('4')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'End set' }));
+      const ask = 'You did 4 reps. How hard was that, from 1 to 10?';
+      await waitFor(() => expect(spoken).toContain(ask));
+      await waitFor(() => expect(mic.rec.current?.running).toBe(true));
+      await mic.say('it hurts');
+      await waitFor(() =>
+        expect(api.logSet).toHaveBeenCalledWith(
+          's-1',
+          expect.objectContaining({ setNumber: 1, repsDone: 4, pain: 'pain', rpe: 10 }),
+        ),
+      );
+      expect(api.logSet).toHaveBeenCalledTimes(1);
+    } finally {
+      Reflect.deleteProperty(window, 'SpeechRecognition');
+    }
+  });
+
+  it('keeps the counted reps when "stop" is said in the middle of the questions', async () => {
+    vi.mocked(api.getProfile).mockResolvedValue({ ...profile, settings: {} });
+    const spoken = stubSpeech();
+    const mic = stubRecognition();
+    liveCamera();
+    vi.mocked(api.logSet).mockResolvedValue({} as never);
+    vi.mocked(api.completeSession).mockResolvedValue({ ...session, status: 'completed' });
+    try {
+      renderWorkout();
+      await userEvent.click(await screen.findByRole('button', { name: 'Start workout' }));
+      expect(await screen.findByText('4')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'End set' }));
+      await waitFor(() => expect(spoken.some((t) => /How hard was that/.test(t))).toBe(true));
+      await waitFor(() => expect(mic.rec.current?.running).toBe(true));
+      await mic.say('seven');
+      await waitFor(() => expect(spoken).toContain('Any pain?'));
+      await waitFor(() => expect(mic.rec.current?.running).toBe(true));
+      await mic.say('stop');
+      await waitFor(() =>
+        expect(api.logSet).toHaveBeenCalledWith(
+          's-1',
+          expect.objectContaining({ setNumber: 1, repsDone: 4, rpe: 7, pain: 'none' }),
+        ),
+      );
+    } finally {
+      Reflect.deleteProperty(window, 'SpeechRecognition');
+    }
   });
 });

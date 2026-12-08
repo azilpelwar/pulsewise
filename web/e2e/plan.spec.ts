@@ -1,20 +1,14 @@
 // @covers Plan, plans, coach, auth
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { SESSION_KEY, apiRegister, completeOnboarding } from './helpers/auth';
+import { signIn } from './helpers/auth';
 import { expectNoSeriousAxeViolations } from './helpers/axe';
 import { VIEWPORTS, expectNoOverflow } from './helpers/layout';
 
 /** A new onboarded user, optionally with a plan made through the real API; the page starts signed in. */
 async function start(page: Page, withPlan = true) {
-  const user = await apiRegister(page.request);
-  await completeOnboarding(page.request, user.token);
+  const user = await signIn(page);
   let planId: string | null = null;
   if (withPlan) planId = (await createPlan(page.request, user.token)).id;
-  const now = Date.now();
-  await page.addInitScript(([key, value]) => sessionStorage.setItem(key, value), [
-    SESSION_KEY,
-    JSON.stringify({ token: user.token, signedInAt: now, refreshedAt: now }),
-  ] as const);
   return { token: user.token, planId };
 }
 

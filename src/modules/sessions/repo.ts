@@ -5,9 +5,9 @@ import type { SessionListItem, SessionSummary, SetLog, SetLogBody } from './sche
 export interface SessionRow {
   id: string;
   userId: string;
-  planId: string;
-  week: number;
-  sessionIndex: number;
+  planId: string | null;
+  week: number | null;
+  sessionIndex: number | null;
   status: 'in_progress' | 'completed';
   blocks: PlanBlock[];
   summary: SessionSummary | null;
@@ -18,9 +18,9 @@ export interface SessionRow {
 interface SRow {
   id: string;
   user_id: string;
-  plan_id: string;
-  week: number;
-  session_index: number;
+  plan_id: string | null;
+  week: number | null;
+  session_index: number | null;
   status: SessionRow['status'];
   blocks: PlanBlock[];
   summary: SessionSummary | null;

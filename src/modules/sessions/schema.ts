@@ -117,9 +117,10 @@ export type SessionSummary = z.infer<typeof summarySchema>;
 
 export const sessionResponse = z.object({
   id: z.uuid(),
-  planId: z.uuid(),
-  week: z.number().int(),
-  sessionIndex: z.number().int(),
+  /** Null for a workout moved from guest mode (CR-1.9): it was not started from a plan. All three or none. */
+  planId: z.uuid().nullable(),
+  week: z.number().int().nullable(),
+  sessionIndex: z.number().int().nullable(),
   status: z.enum(['in_progress', 'completed']),
   blocks: z.array(planBlock),
   startedAt: iso,
@@ -135,8 +136,8 @@ export type SessionDetail = z.infer<typeof sessionDetailResponse>;
 
 export const sessionListItem = z.object({
   id: z.uuid(),
-  week: z.number().int(),
-  sessionIndex: z.number().int(),
+  week: z.number().int().nullable(),
+  sessionIndex: z.number().int().nullable(),
   status: z.enum(['in_progress', 'completed']),
   startedAt: iso,
   completedAt: iso.nullable(),

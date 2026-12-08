@@ -39,7 +39,27 @@ export interface EngineOptions {
   repVoice: boolean;
   /** Called from inside the frame loop for every cue the policy lets through (the screen speaks it). */
   speak: (cue: SpokenCue) => void;
+  /** Voice-first workout (CR-1.10, D-46): speak "3, 2, 1" across calibration and "Go" when counting starts. */
+  countdown?: boolean;
+  /**
+   * Voice-first workout (CR-1.11, D-46): end the set by itself when the user stops moving for `STILL_END_MS` after at
+   * least one rep (reps: primary angle within ±`STILL_DEGREES`, no rep phase change; holds: the hold not running
+   * after at least 1 s held). Never before the first rep.
+   */
+  autoEndStill?: boolean;
 }
+
+/** CR-1.11: no movement this long after a rep ends the set. */
+export const STILL_END_MS = 3000;
+/** D-46: the primary angle may wander this much and still count as not moving. */
+export const STILL_DEGREES = 10;
+/** D-46: a hold must have run this long before stopping ends it. */
+const HOLD_MIN_MS = 1000;
+/** FR-14 calibration length, which the 3-2-1 spans. */
+const CALIBRATION_MS = 2000;
+
+/** Why the set ended, beyond the vision core's reasons: `still` (no movement, CR-1.11) and `voice` ("stop"/"done"). */
+export type EndCause = SetEndReason | 'still' | 'voice';
 
 export interface EngineSnapshot {
   version: number;
@@ -62,6 +82,8 @@ export interface EngineSnapshot {
   /** Counts the auto-end prompts of this set, so a dismissed prompt stays dismissed until the next one. */
   autoEndId: number;
   endReason: SetEndReason | null;
+  /** The engine's own reason, when it ended the set itself (no movement) or was told by voice. */
+  endCause: EndCause | null;
   summary: SetSummary | null;
   /** The last spoken cue, as text (mirrored in an aria-live region). */
   cue: string | null;
@@ -107,6 +129,7 @@ const INITIAL: EngineSnapshot = {
   autoEndPending: false,
   autoEndId: 0,
   endReason: null,
+  endCause: null,
   summary: null,
   cue: null,
   failing: [],
@@ -180,6 +203,14 @@ export class SetEngine {
   private autoEndCount = 0;
   private angleNow: number | null = null;
   private visibilityNow: number | null = null;
+  /** Countdown number last spoken (3, 2, 1), or null before the countdown started. */
+  private countSpoken: number | null = null;
+  private lastCalMs = 0;
+  /** Since when the user has not moved (angle anchor), for the still auto-end. */
+  private stillSince: number | null = null;
+  private stillAngle: number | null = null;
+  private stillKey = '';
+  private cause: EndCause | null = null;
 
   constructor(private readonly opts: EngineOptions) {
     const def = getExercise(opts.exerciseId);
@@ -244,8 +275,9 @@ export class SetEngine {
     this.resume(tMs);
   }
 
-  endSet(tMs: number = this.lastT, reason: SetEndReason = 'user'): void {
+  endSet(tMs: number = this.lastT, reason: SetEndReason = 'user', cause?: EndCause): void {
     if (this.snap.phase === 'ended' || this.snap.phase === 'idle') return;
+    this.cause = cause ?? reason;
     this.session ??= this.makeSession();
     this.apply(this.session.endSet(tMs, reason));
   }
@@ -299,11 +331,13 @@ export class SetEngine {
       this.setup = status;
       const c = this.calibrator.update(f.tMs, pose);
       this.calibrationMs = c.heldMs;
+      if (this.opts.countdown) this.countdown(c.heldMs, f.tMs);
       if (c.state === 'done' && c.result && pose) {
         this.calibration = c.result;
         this.facing = facingOf(pose, this.horizontal);
         this.session = this.makeSession();
         this.setup = null;
+        if (this.opts.countdown) this.say('go', 'Go', f.tMs, true);
         this.set('counting');
       } else this.refresh();
       return NO_DRAW;
@@ -319,6 +353,7 @@ export class SetEngine {
     this.trackingReason = tracking.reason;
     this.apply(update);
     this.angleNow = update.state.angle;
+    if (this.opts.autoEndStill && this.snap.phase === 'counting') this.checkStill(f.tMs, update);
     if (this.snap.phase !== 'counting' || !pose) return NO_DRAW;
     return {
       ghost: this.ghostFor(pose, update.state.phase, dt),
@@ -327,6 +362,61 @@ export class SetEngine {
   }
 
   private trackingReason: 'tracking-lost' | 'multiple-people' | null = null;
+
+  private say(id: string, text: string, tMs: number, interrupt: boolean) {
+    this.opts.speak({ kind: 'cue', id, text, interrupt, tMs });
+  }
+
+  /** 3 at the start of calibration, 2 and 1 a third and two thirds in; moving restarts it with "Hold still". */
+  private countdown(heldMs: number, tMs: number) {
+    const restarted = this.countSpoken !== null && heldMs < this.lastCalMs;
+    this.lastCalMs = heldMs;
+    if (restarted && this.countSpoken !== 3) {
+      this.say('hold-still', 'Hold still', tMs, true);
+      this.countSpoken = null;
+    }
+    const n = Math.max(1, 3 - Math.floor(heldMs / (CALIBRATION_MS / 3)));
+    if (this.countSpoken === null || n < this.countSpoken) {
+      this.countSpoken = n;
+      this.say(`count-${n}`, String(n), tMs, false);
+    }
+  }
+
+  /** CR-1.11 / D-46: ends the set after STILL_END_MS without movement, only once the user has done something. */
+  private checkStill(tMs: number, update: SessionUpdate) {
+    const st = update.state;
+    const paused = st.status === 'paused' || this.manualPause || this.trackingReason !== null;
+    if (this.def.mode === 'hold') {
+      const running = st.holdState === 'running';
+      if (running || st.holdMs < HOLD_MIN_MS || paused) {
+        this.stillSince = null;
+        return;
+      }
+      this.stillSince ??= tMs;
+    } else {
+      const angle = st.angle;
+      // The rep phase and count are part of "moving": any change restarts the clock.
+      const key = `${st.reps}:${st.partialReps}:${st.phase}`;
+      if (st.reps < 1 || paused || angle === null) {
+        this.stillSince = null;
+        this.stillAngle = null;
+        this.stillKey = key;
+        return;
+      }
+      if (
+        this.stillSince === null ||
+        this.stillAngle === null ||
+        key !== this.stillKey ||
+        Math.abs(angle - this.stillAngle) > STILL_DEGREES
+      ) {
+        this.stillSince = tMs;
+        this.stillAngle = angle;
+        this.stillKey = key;
+        return;
+      }
+    }
+    if (tMs - this.stillSince >= STILL_END_MS) this.endSet(tMs, 'user', 'still');
+  }
 
   private makeSession(): SetSession {
     return new SetSession({
@@ -368,6 +458,14 @@ export class SetEngine {
     this.visibilityNow = null;
     this.lastT = 0;
     this.autoEndCount = 0;
+    this.countSpoken = null;
+    this.lastCalMs = 0;
+    this.stillSince = null;
+    this.stillAngle = null;
+    this.stillKey = '';
+    this.cause = null;
+    this.endReason = null;
+    this.endSummary = null;
   }
 
   /** Feed a session update's events to the screen and refresh the snapshot. */
@@ -461,6 +559,7 @@ export class SetEngine {
       autoEndPending: phase === 'counting' && (st?.autoEndPending ?? false),
       autoEndId: this.autoEndCount,
       endReason: phase === 'ended' ? this.endReason : null,
+      endCause: phase === 'ended' ? (this.cause ?? this.endReason) : null,
       summary: phase === 'ended' ? this.endSummary : null,
       cue: this.cue,
       failing: st?.active ?? [],
@@ -489,6 +588,7 @@ function keyOf(s: EngineSnapshot): string {
     s.autoEndPending,
     s.autoEndId,
     s.endReason,
+    s.endCause,
     s.summary !== null,
     s.cue,
     s.failing.map((f) => f.ruleId),

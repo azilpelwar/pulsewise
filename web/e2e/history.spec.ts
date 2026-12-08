@@ -1,13 +1,12 @@
 // @covers History, SessionSummary, sessions, plans, profile, auth
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { SESSION_KEY, apiRegister, completeOnboarding } from './helpers/auth';
+import { createUser, signInAs } from './helpers/auth';
 import { expectNoSeriousAxeViolations } from './helpers/axe';
 import { VIEWPORTS, expectNoOverflow } from './helpers/layout';
 
 /** A new user with a plan and `count` sessions (started, not completed) created through the real API. */
 async function seedSessions(request: APIRequestContext, count: number) {
-  const user = await apiRegister(request);
-  await completeOnboarding(request, user.token);
+  const user = await createUser(request);
   const headers = { authorization: `Bearer ${user.token}` };
   if (count === 0) return { user, ids: [] as string[] };
   const planRes = await request.post('/api/coach/plan', { headers });
@@ -25,14 +24,9 @@ async function seedSessions(request: APIRequestContext, count: number) {
   return { user, ids };
 }
 
-async function openSignedIn(page: Page, token: string, path: string) {
-  const now = Date.now();
-  await page.addInitScript(
-    ([key, value]) => {
-      if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, value);
-    },
-    [SESSION_KEY, JSON.stringify({ token, signedInAt: now, refreshedAt: now })] as const,
-  );
+/** Signs the browser in as `email` through the email flow (refresh cookie), then opens `path`. */
+async function openSignedIn(page: Page, email: string, path: string) {
+  await signInAs(page, email);
   await page.goto(path);
 }
 
@@ -44,7 +38,7 @@ async function check(page: Page) {
 test.describe('history screen', () => {
   test('paginates and opens sessions', async ({ page }) => {
     const { user, ids } = await seedSessions(page.request, 25);
-    await openSignedIn(page, user.token, '/history');
+    await openSignedIn(page, user.email, '/history');
 
     await expect(page.getByRole('heading', { level: 1, name: 'History' })).toBeVisible();
     const table = page.getByRole('table', { name: 'Past sessions' });
@@ -68,7 +62,7 @@ test.describe('history screen', () => {
 
   test('deletes a session after confirming', async ({ page }) => {
     const { user, ids } = await seedSessions(page.request, 2);
-    await openSignedIn(page, user.token, '/history');
+    await openSignedIn(page, user.email, '/history');
     const table = page.getByRole('table', { name: 'Past sessions' });
     await expect(table.getByRole('row')).toHaveCount(3);
 
@@ -100,7 +94,7 @@ test.describe('history screen', () => {
 
   test('shows the API error when delete fails', async ({ page }) => {
     const { user, ids } = await seedSessions(page.request, 2);
-    await openSignedIn(page, user.token, '/history');
+    await openSignedIn(page, user.email, '/history');
     const table = page.getByRole('table', { name: 'Past sessions' });
     await expect(table.getByRole('row')).toHaveCount(3);
     // Newest first: the last created session is row 1. Remove it behind the UI's back.
@@ -124,7 +118,7 @@ test.describe('history screen', () => {
 
   test('shows the empty state for a new user', async ({ page }) => {
     const { user } = await seedSessions(page.request, 0);
-    await openSignedIn(page, user.token, '/history');
+    await openSignedIn(page, user.email, '/history');
     await expect(page.getByRole('heading', { name: 'No workouts yet' })).toBeVisible();
     await page.getByRole('link', { name: 'Go to Today' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
@@ -139,7 +133,7 @@ test.describe('history screen', () => {
         const context = await browser.newContext({ baseURL, colorScheme: theme, viewport: vp });
         const page = await context.newPage();
         try {
-          await openSignedIn(page, seeded.token, '/history');
+          await openSignedIn(page, seeded.email, '/history');
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
           await expect(page.getByRole('table', { name: 'Past sessions' })).toBeVisible();
           await check(page);
@@ -158,11 +152,8 @@ test.describe('history screen', () => {
           await page.getByRole('button', { name: 'Cancel' }).click();
 
           // Empty state for a user without sessions.
-          const empty = await seedSessions(page.request, 0);
-          await page.addInitScript(([key, value]) => sessionStorage.setItem(key, value), [
-            SESSION_KEY,
-            JSON.stringify({ token: empty.user.token, signedInAt: Date.now(), refreshedAt: Date.now() }),
-          ] as const);
+          // seedSessions with page.request signs this browser in as the new user (refresh cookie).
+          await seedSessions(page.request, 0);
           await page.goto('/history');
           await expect(page.getByRole('heading', { name: 'No workouts yet' })).toBeVisible();
           await check(page);

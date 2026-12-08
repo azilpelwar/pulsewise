@@ -1,6 +1,7 @@
-import { useRef } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { EXERCISES } from '@shared/exercises';
+import type { ExerciseId } from '@shared/exercises/types';
 import { ApiError } from '@/api/client';
 import { planErrorMessage } from '@/api/planErrors';
 import type { Plan, PlanBlock } from '@/api/types';
@@ -11,11 +12,16 @@ import {
   CardHeader,
   Chip,
   EmptyState,
+  Input,
   PageShell,
+  RadioGroup,
   SkeletonCard,
   Spinner,
   buttonClasses,
 } from '@/components/ui';
+import { GuestDroppedNote } from '@/components/GuestDroppedNote';
+import { GUEST_EXERCISES, defaultBlock, guestStore } from '@/data/guestStore';
+import { useIsGuest } from '@/hooks/useAuth';
 import { useGeneratePlan, usePlan, useStartSession } from '@/hooks/usePlan';
 import { useProfile } from '@/hooks/useProfile';
 
@@ -43,8 +49,119 @@ function SetupLink() {
   );
 }
 
-/** Today (UI-3): today's session from the plan's `progress` (D-20), or the way to create a plan. */
+const linkClass = 'font-medium text-ds-accent-text underline-offset-4 hover:underline';
+
+/**
+ * Today for a guest (CR-1.18, CR-1.7): pick one exercise, adjust the default sets and reps (or hold time), start. No
+ * plan, profile or account; the only gate is the one-screen safety notice, asked once and kept in the browser.
+ */
+function GuestToday() {
+  const navigate = useNavigate();
+  const [exerciseId, setExerciseId] = useState<ExerciseId>(GUEST_EXERCISES[0]!.id);
+  const start = defaultBlock(exerciseId);
+  const hold = start.targetSeconds !== undefined;
+  const [sets, setSets] = useState(String(start.sets));
+  const [target, setTarget] = useState(String(start.targetSeconds ?? start.targetReps));
+  const [errors, setErrors] = useState<{ sets?: string; target?: string }>({});
+  const busy = useRef(false);
+
+  const pick = (id: string) => {
+    const b = defaultBlock(id as ExerciseId);
+    setExerciseId(id as ExerciseId);
+    setSets(String(b.sets));
+    setTarget(String(b.targetSeconds ?? b.targetReps));
+    setErrors({});
+  };
+
+  function onStart(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy.current) return;
+    const n = Number(sets);
+    const t = Number(target);
+    const [lo, hi] = hold ? [10, 90] : [3, 20];
+    const next: typeof errors = {};
+    if (!Number.isInteger(n) || n < 1 || n > 5) next.sets = 'Sets must be between 1 and 5';
+    if (!Number.isInteger(t) || t < lo || t > hi)
+      next.target = hold ? 'Hold time must be between 10 and 90 seconds' : 'Reps must be between 3 and 20';
+    setErrors(next);
+    if (next.sets || next.target) {
+      e.currentTarget
+        .querySelector<HTMLInputElement>(next.sets ? 'input[name="sets"]' : 'input[name="target"]')
+        ?.focus();
+      return;
+    }
+    busy.current = true;
+    const block = { ...start, sets: n, ...(hold ? { targetSeconds: t } : { targetReps: t }) };
+    const accepted = guestStore.getProfile().safetyAcceptedAt !== null;
+    const session = accepted ? guestStore.startSession(block) : guestStore.createPendingSession(block);
+    // The safety notice comes first, once (FR-2); then the workout opens for this exercise.
+    if (accepted) navigate(`/workout/${session.id}`);
+    else navigate('/onboarding', { state: { next: `/workout/${session.id}` } });
+  }
+
+  return (
+    <PageShell title="Today" description="Pick an exercise and start. No account needed.">
+      <Card flush>
+        <CardHeader
+          title="Pick an exercise"
+          description="Your coach counts reps and watches your form through the camera."
+        />
+        <form onSubmit={onStart} noValidate className="space-y-5 p-6">
+          <RadioGroup
+            legend="Exercise"
+            name="exercise"
+            options={GUEST_EXERCISES.map((x) => ({ value: x.id, label: x.name }))}
+            value={exerciseId}
+            onChange={pick}
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Sets"
+              name="sets"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={5}
+              hint="1 to 5"
+              value={sets}
+              onChange={(e) => setSets(e.target.value)}
+              error={errors.sets}
+            />
+            <Input
+              label={hold ? 'Hold time in seconds' : 'Reps per set'}
+              name="target"
+              type="number"
+              inputMode="numeric"
+              min={hold ? 10 : 3}
+              max={hold ? 90 : 20}
+              hint={hold ? '10 to 90' : '3 to 20'}
+              value={target}
+              onChange={(e) => setTarget(e.target.value)}
+              error={errors.target}
+            />
+          </div>
+          <Button type="submit">Start workout</Button>
+        </form>
+      </Card>
+      <p className="text-sm text-ds-muted">
+        Your workouts stay in this browser.{' '}
+        <Link to="/login" className={linkClass}>
+          Sign in with email
+        </Link>{' '}
+        to keep them, follow a plan and see your history on any device.
+      </p>
+      <GuestDroppedNote />
+    </PageShell>
+  );
+}
+
+/** Today (UI-3): a guest picks an exercise (CR-1.18); a signed-in user gets today's session from the plan. */
 export default function Today() {
+  return useIsGuest() ? <GuestToday /> : <SignedInToday />;
+}
+
+/** Today's session from the plan's `progress` (D-20), or the way to create a plan. */
+function SignedInToday() {
   const profile = useProfile();
   const plan = usePlan();
   const generate = useGeneratePlan();

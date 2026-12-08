@@ -365,3 +365,153 @@ the app port exposed must keep 0. IPv6 clients are keyed by their /64 (`ipKey`),
   person fails setup item 1 and pauses counting. The extra pose costs some inference time on slow machines.
 - Leaving the Workout screen stops the camera before navigating: the router can render the next screen before the
   workout screen unmounts, and the camera must not stay live in between (found as a flaky e2e).
+
+## D-46 CR-1: passwordless email sign-in, guest mode, voice-first workout (2026-12-08, plan only)
+Context: CR-1 (docs/CHANGE-REQUESTS.md) was confirmed by the human in chat on 2026-12-08. It leaves details open;
+these are the readings used for ST-22–ST-26 (docs/PLAN.md §CR-1).
+
+Decision — sign-in and sessions (ST-22, ST-25):
+- **Order: additive first, cut-over second.** ST-22 adds email start/verify, the cookie refresh, logout and
+  `DELETE /me { code }` while register, login, the Bearer refresh and `DELETE /me { password }` keep working, so the
+  built UI and every e2e spec stay green. ST-25 removes the password paths together with the new login UI and moves
+  every test helper, red-team probe and load seed to the email flow. CR-1.3 is complete only after ST-25.
+- **Codes and links.** Code: 6 digits from `crypto.randomInt`, stored as HMAC-SHA256(`JWT_SECRET`-derived key,
+  email + code) so a database dump cannot brute-force 10^6 values offline. Link token: 32 random bytes (base64url),
+  stored as sha256. Both compared in constant time. One row per start; a new start marks earlier unconsumed rows of
+  that email consumed. The code and the link of one email are the same row: using either consumes both.
+  Attempts are counted on the newest row; the 5th wrong code consumes it.
+- **Start never reveals accounts.** Start always sends a code (in every registration mode) and answers 202
+  `{ "sent": true }`. FR-43 is checked at verify, only when verify would create an account (verify needs the code,
+  so revealing the mode there leaks nothing). The invite code given at start is stored as its hash on the code row
+  and redeemed atomically at verify (same transaction as the user insert, as D-12).
+- **Verify answer:** 200 `{ token, user, created }` for both sign-in and new account (one status keeps the client
+  simple; `created` drives the onboarding redirect).
+- **Limits** (beyond CR-1.1): verify 30 per 15 min per IP (code guessing across emails); `/auth/refresh` 60 per hour
+  per IP; `/me/import` 30 per hour per user. All in the Postgres counters (D-13).
+- **Link URL** is `PUBLIC_BASE_URL` + `/login/link#token=<token>` (default `http://localhost:8080`). Never from the
+  Host header (host-header injection). The token is in the fragment so it never reaches server logs or Referer.
+- **Refresh cookie:** name `pw_refresh`, `HttpOnly; SameSite=Strict; Path=/api/auth; Max-Age=7776000`; `Secure`
+  when the request is HTTPS (`X-Forwarded-Proto` from the trusted proxy) or `COOKIE_SECURE=true`;
+  `COOKIE_SECURE=auto` (default) leaves it off on plain-HTTP localhost. 90 days sliding: every refresh rotates the
+  token and sets `expires_at = now() + REFRESH_TTL_DAYS`; no absolute cap (the CR asks for long sessions). D-6's
+  12 h `authTime` cap is dropped. `@fastify/cookie` is added for parsing and signing headers (new dependency).
+- **Rotation and families.** Each verify starts a family (`family_id`). Refresh locks the row (`FOR UPDATE`), marks
+  it rotated and inserts the successor. A rotated token presented again more than 10 s after rotation revokes the
+  whole family (theft signal); within 10 s it is a benign two-tab race and gets 401 without revocation. The web app
+  also makes refresh single-flight across tabs (Web Locks API, fallback BroadcastChannel). Logout revokes the
+  family of the presented token (this browser only). Account deletion deletes every token (cascade) and is
+  therefore immediate for refresh; issued access JWTs still live ≤ 1 h (accepted, as D-44).
+- **CSRF:** refresh and logout need the SameSite=Strict cookie and a JSON `content-type` (forces a CORS preflight);
+  the app has no CORS allowance, so cross-site calls cannot succeed.
+- **Access token storage:** memory only (no sessionStorage any more); a reload gets a new one from the cookie.
+- **DELETE /me { code }:** the same email code as sign-in (requested with `POST /auth/email/start` for the user's
+  own email); a link token is not accepted there. A wrong code is 401 `CODE_INVALID` like verify; the web client logs
+  out only on 401 `UNAUTHENTICATED`, not on `CODE_INVALID`.
+- **Mail transport.** `MAIL_TRANSPORT=console|smtp|resend`. `console` is refused at startup when
+  `NODE_ENV=production`; tests and `npm run dev` may use it. Because the Docker image runs with
+  `NODE_ENV=production`, `docker-compose.yml` adds Mailpit (loopback 1025 SMTP, 8025 web UI) and defaults to `smtp`,
+  so a fresh clone can sign in by reading the code at http://localhost:8025. `docker-compose.dev.yml` gets the same
+  Mailpit for e2e (Playwright reads codes from Mailpit's HTTP API). Cloud compose has no default transport. SMTP uses
+  `nodemailer` (new dependency: mature, no native build, avoids writing an SMTP client); `resend` uses plain
+  `fetch`. API tests inject an in-process outbox through `buildApp({ mailer })`; it is not an env-selectable
+  transport. Logs redact `code`, `token`, `cookie`, `set-cookie`; only the console transport prints the code.
+- `users.password_hash` becomes nullable (relaxing a constraint, additive-compatible); existing hashes stay unread.
+  The `INVALID_CREDENTIALS` code disappears with the password routes.
+
+Decision — guest mode and import (ST-23, ST-25):
+- **Guest starter session** (`shared/coach/starter.ts`, no plan): squat 2 × 8, glute bridge 2 × 10, plank 2 × 20 s,
+  rest 60 s, inside every FR-31 bound; the same for every guest. Safety acceptance (FR-2/FR-3) is still required first.
+- Guest data is one `localStorage` key `pulsewise.guest.v1` (versioned JSON: profile, safety, voice settings,
+  sessions with set logs and the shared-rules recommendation). Kept: the latest 50 sessions; older ones are dropped
+  with a visible note. Guests use the bundled catalogue (`@shared/exercises`) and call no API except `GET /api/config`
+  and one refresh probe at load (401 = guest).
+- Shared coach logic (`rulesNextSet`, `rulesMessageFor`, `rulesSummary`, `clampRecommendation`, bounds) moves to
+  `shared/coach/`; the API re-exports it, so the server's behaviour and tests do not change. The guest summary uses
+  the shared `rulesSummary` too (CR-1.7 names only next-set; a guest still needs a summary).
+- A guest's unfinished session is not resumable (CR-1.8); on reload Today offers a fresh starter session.
+- **Import** `POST /api/me/import`: ≤ 5 sessions per call (the client sends batches; keeps each body ≤ 1 MB route
+  limit), first call carries profile and safety. Sessions keep their browser UUID as `client_id`
+  (`UNIQUE (user_id, client_id)`): a repeat returns the existing server id and adds nothing. Sets are validated with
+  the API-12 schema and inserted without a stored recommendation (the guest's recommendation is not trusted server
+  data). Profile: only fields that are null on the server are filled. Safety: imported only when the server has none,
+  validated like `POST /me/safety`. Imported sessions have `plan_id`, `week`, `session_index` null and `source`
+  `guest_import`; they show in History and Summary but never count toward plan progress. The browser clears the
+  guest key only after every batch succeeded. A link opened in another browser signs that browser in; guest data in
+  the first browser is imported when that browser next signs in.
+- `/register` redirects to `/login` (one flow both creates and signs in); `/login/link` is a new route.
+
+Decision — voice-first workout (ST-24, ST-26):
+- **Auto start:** after the setup checklist passes, holding the start position for 1 s triggers a spoken "3, 2, 1";
+  FR-14 calibration (2 s still) runs inside the countdown. Moving during the countdown restarts it with "Hold still".
+- **Auto end "stops moving":** for rep exercises, after ≥ 1 counted rep the primary angle stays within ±10° and no
+  rep phase changes for 3 s. For holds (plank), the hold condition failing for 3 s after ≥ 1 s held ends the set
+  (shorter breaks keep FR-21's pause). Before the first rep nothing auto-ends except FR-23's 10 s out-of-frame
+  confirmation, which stays.
+- **Grammar (English, fixed, no model):** RPE: digits or words 1–10, also inside short phrases ("about a six");
+  two different numbers or out-of-range → not understood. Effort words: easy 3, moderate 5, hard 7, very hard 9,
+  max 10 (longest phrase matched first). Pain, longest phrase first so "no pain" never reads as "pain": none = no,
+  none, no pain, nope, fine, all good; mild_discomfort = a bit sore, a little, sore, mild, slight; pain = it hurts,
+  hurts, pain, sharp. A bare "yes" to "Any pain?" gets one clarifying question "Mild discomfort or pain?" rather than
+  a guess. Next step: yes / another / again / one more → next set; next / skip / next exercise → next exercise;
+  no / stop / stop here / finish / that's it → finish the workout. "stop" / "done" / "end set" during a set end it;
+  FR-26's words (pause, resume, too easy, too hard, pain) keep working. "repeat" repeats the last prompt and does
+  not count as a miss. "skip" during RPE or pain is not understood (both are required by API-12).
+- **Misses:** one re-prompt after a not-understood answer or 8 s of silence; after the second miss the dialog stops
+  speaking and waits on screen for a tap, while still accepting a late spoken answer.
+- Recognition is paused while the app speaks (no self-hearing) and resumes after `end`.
+- **Mic:** one `getUserMedia({ video, audio })` on "Start workout" when voice input is on; if the mic is denied the
+  workout continues with captions and buttons and a message. Voice input defaults on for new and existing profiles
+  that never set it; a user who turned it off keeps it off.
+- The FR-26 vendor-processing note shows on the Workout intro before the first start and is remembered per profile
+  (guests: per browser) once acknowledged; Settings still shows it.
+- Summary read aloud (CR-1.15) happens on the Session summary screen when reached from a finished workout (not when
+  opened from History).
+- Every dialog string lives in `web/src/voice/messages.en.ts`, keyed; the existing cue strings stay where they are.
+
+Trade-off: no absolute session lifetime means a stolen cookie works until used by both parties (reuse revokes it) or
+90 days idle; long sessions were asked for. Mailpit adds an image to the default compose. Guest data is lost if the
+browser storage is cleared before sign-in. The grammar misses unusual phrasings, which then fall back to buttons.
+
+## D-47 CR-1 build decisions (2026-12-08)
+
+Context: decisions taken while building ST-22 to ST-26, fixing the review findings and running the CR-1 red-team
+delta. The change request itself is D-46.
+
+Decision:
+- **Guest experience.** A guest's whole Settings screen is the sign-in prompt; guest voice settings change in the
+  Workout side panel. Guest onboarding is 2 steps (safety notice, readiness), no profile. Guest defaults come from
+  `STARTER_SESSION` (squat 3×8, plank 2×20 s); other exercises get 2×8 or 2×20 s. The guest key holds at most 50
+  sessions; older ones are dropped with a muted note on Today and History.
+- **Sign-in start.** The code row is committed before the email is sent (no pool client held during SMTP). A failed
+  send invalidates the new code and revives the one it replaced, unless a newer start exists.
+- **Wrong-code cap is atomic.** The `{email, code}` verify takes the per-email advisory lock inside its transaction,
+  counts failures there, and a replayed used code counts as a failure. Found by 30 parallel wrong codes all getting
+  401. Limits as built: 10 wrong codes per email per 24 h (then 429 even for a right code), a code burns after 5
+  wrong tries, 30 verifies per 15 min per IP.
+- **Refresh.** Bearer refresh is removed entirely (no cookie → 401). Limits: 600/h per IP (shared NATs) plus 60/h per
+  refresh-token family, checked inside the rotate transaction so a 429 leaves the cookie valid.
+- **First refresh fails without a 401** (offline, 5xx, 429): the app shows "Reconnecting" with backoff (2 s to 60 s,
+  Retry-After up to 5 min, retry on `online`) and never turns a signed-in user into a guest (keeps D-22, EC-8).
+  Trade-off: a real guest offline on first load sees Reconnecting; the app is online-only anyway (NFR-6).
+- **Import.** At most 50 imported sessions per account, lifetime; re-sent client ids are not counted; over the cap
+  the whole batch gets 422 `IMPORT_LIMIT_REACHED`. Body limit 268 KB (5 × 50 KB + settings). Settings merge by
+  top-level key within 8 KB. A re-sent, already-imported session gets its missing sets and is completed if the
+  browser now says so. After import the browser removes only what was moved (same set ids and status), so another
+  tab's writes survive. Permanent refusals (4xx other than 401/429) are not retried automatically; the user picks
+  Try again or Discard.
+- **Workout data port is pinned** when Workout mounts; a guest workout that ends after another tab signed in is
+  imported, then its server summary opens.
+- **A reported pain is never dropped.** Pain without an effort answer saves the set with RPE 10. "Stop"/"finish"
+  mid-questions saves the counted reps with RPE 10 and pain `none` for unanswered questions.
+- **Speech fallback timer** restarts on `start`/`boundary` events and waits while the engine still reports speaking,
+  so recognition does not hear the app's own prompt.
+- **e2e** signs in through Mailpit with raised limits in `playwright.config.ts`.
+- **Audit readings.** CR-1.14 delivered (voice on by default, can be turned off, vendor note, mic asked with the
+  camera); recognition accuracy stays under FR-26 and MED-2 as `partial` until a real-microphone check. UI-6 is
+  `partial` (the set dialog needs a real person on the production build). CR-1.6 is `partial` until a production
+  email account sends a real sign-in email. In Chrome, blocking the combined camera+mic prompt blocks both, so the
+  camera-only fallback works only when the mic alone is refused.
+- `harness.env` still says `CAP_AUTH=password`; it is the human-owned project profile, so it is left for Ankur to
+  change to `magic-link`.
+
+Trade-off: every limit above is a guess at fair use, set by env var through `src/config.ts`.

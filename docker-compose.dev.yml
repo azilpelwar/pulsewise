@@ -1,5 +1,10 @@
-# Local tests only: publishes Postgres on loopback (DB_DEV_PORT in harness.env).
+# Local tests only: publishes Postgres on loopback (DB_DEV_PORT in harness.env), and Mailpit's SMTP port so an API run
+# on the host (npm run dev, Playwright e2e) can send through it with MAIL_SMTP_URL=smtp://127.0.0.1:1025. The e2e
+# helper web/e2e/helpers/mailpit.ts reads codes from Mailpit's HTTP API on 127.0.0.1:8025.
 services:
   db:
     ports:
       - '127.0.0.1:55432:5432'
+  mailpit:
+    ports:
+      - '127.0.0.1:1025:1025'

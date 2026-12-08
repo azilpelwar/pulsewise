@@ -28,20 +28,21 @@ function Stage({ camera }: { camera: Camera }) {
       <canvas ref={camera.canvasRef} />
       <p data-testid="state">{camera.state}</p>
       <p data-testid="model">{camera.model}</p>
+      <p data-testid="mic">{camera.mic}</p>
     </>
   );
 }
-function Harness() {
-  const camera = useWorkoutCamera({ showSkeleton: true });
+function Harness({ audio }: { audio?: boolean }) {
+  const camera = useWorkoutCamera({ showSkeleton: true, audio });
   useEffect(() => {
     api = camera;
   });
   return <Stage camera={camera} />;
 }
-const renderHarness = () =>
+const renderHarness = (audio?: boolean) =>
   render(
     <Profiler id="hook" onRender={() => void renders++}>
-      <Harness />
+      <Harness audio={audio} />
     </Profiler>,
   );
 
@@ -109,6 +110,51 @@ async function startCamera() {
 }
 
 describe('useWorkoutCamera', () => {
+  it('asks for camera and microphone together', async () => {
+    vi.mocked(createPoseDetector).mockReturnValue(new Promise(() => undefined));
+    const mic = { ...track, kind: 'audio', readyState: 'live', stop: vi.fn() };
+    getUserMedia.mockResolvedValue({ getTracks: () => [track, mic] });
+    const voice = renderHarness(true);
+    await act(async () => {
+      await api.start();
+    });
+    // One request with video and audio together (CR-1.10, CR-1.14).
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(getUserMedia).toHaveBeenCalledWith(
+      expect.objectContaining({ audio: true, video: expect.anything() }),
+    );
+    expect(screen.getByTestId('mic')).toHaveTextContent('on');
+    // Leaving ends both tracks.
+    voice.unmount();
+    expect(track.stop).toHaveBeenCalled();
+    expect(mic.stop).toHaveBeenCalled();
+
+    // Voice input off: video only.
+    getUserMedia.mockClear().mockResolvedValue({ getTracks: () => [track] });
+    const plain = renderHarness(false);
+    await act(async () => {
+      await api.start();
+    });
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({ audio: false }));
+    expect(screen.getByTestId('mic')).toHaveTextContent('off');
+    plain.unmount();
+
+    // Microphone refused: the camera alone, and the screen is told (captions and buttons take over).
+    getUserMedia
+      .mockReset()
+      .mockRejectedValueOnce(Object.assign(new Error('denied'), { name: 'NotAllowedError' }))
+      .mockResolvedValueOnce({ getTracks: () => [track] });
+    renderHarness(true);
+    await act(async () => {
+      await api.start();
+    });
+    expect(getUserMedia).toHaveBeenCalledTimes(2);
+    expect(getUserMedia).toHaveBeenLastCalledWith(expect.objectContaining({ audio: false }));
+    expect(screen.getByTestId('state')).toHaveTextContent('live');
+    expect(screen.getByTestId('mic')).toHaveTextContent('denied');
+  });
+
   it('releases the camera when the pose model fails to load', async () => {
     vi.mocked(createPoseDetector).mockRejectedValue(new Error('model 404'));
     await startCamera();

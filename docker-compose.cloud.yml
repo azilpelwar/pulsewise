@@ -22,7 +22,17 @@ services:
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET to a random value of 32+ characters (openssl rand -base64 48)}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN, e.g. https://health.zilpelwar.com}
       APP_NAME: ${APP_NAME:-Health}
-      REGISTRATION_MODE: ${REGISTRATION_MODE:-invite}
+      # Open to everyone by default (CR-1.19); invite and closed stay available.
+      REGISTRATION_MODE: ${REGISTRATION_MODE:-open}
+      # Sign-in emails (CR-1.6, docs/DEPLOY.md): no default transport; the app refuses to start until it is smtp or
+      # resend with its settings. Secrets (MAIL_SMTP_URL with a password, MAIL_RESEND_API_KEY) come from .env / the host.
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_SMTP_URL: ${MAIL_SMTP_URL:-}
+      MAIL_RESEND_API_KEY: ${MAIL_RESEND_API_KEY:-}
+      MAIL_RESEND_URL: ${MAIL_RESEND_URL:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-auto}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       BUILD_ID: ${BUILD_ID:-cloud}
       DB_POOL_MAX: ${DB_POOL_MAX:-10}

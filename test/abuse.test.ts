@@ -8,8 +8,8 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createInvite, generateInviteCode } from '../src/modules/auth/invite.js';
-import { makeApp } from './helpers/app.js';
-import { authHeader, createUser, randomIp, uniqueEmail } from './helpers/auth.js';
+import { makeApp, outboxOf } from './helpers/app.js';
+import { authHeader, createUser, emailCode, randomIp, uniqueEmail } from './helpers/auth.js';
 import { closeTestPool, testPool } from './helpers/db.js';
 
 const profile = {
@@ -196,7 +196,13 @@ describe('AB-1 / FR-36 / FR-44: coach cost limits', () => {
     expect((await nextSet(app, a)).statusCode).toBe(200);
     expect429(await nextSet(app, a));
     expect((await nextSet(app, b)).statusCode).toBe(200);
-    const r = await app.inject({ method: 'POST', url: '/api/auth/refresh', headers: a.h });
+    // refresh through the HttpOnly cookie (CR-1.4; the Bearer refresh is gone)
+    const r = await app.inject({
+      method: 'POST',
+      url: '/api/auth/refresh',
+      remoteAddress: randomIp(),
+      headers: { 'content-type': 'application/json', cookie: a.cookie },
+    });
     expect(r.statusCode).toBe(200);
     expect429(await nextSet(app, { ...a, h: authHeader(r.json().token) }));
   });
@@ -388,136 +394,275 @@ describe('AB-2: coach cannot be used as a chatbot; output is bounded (harness LL
 });
 
 // ---------- AB-3: signup farming ----------
+// CR-1.3 removed POST /auth/register: an account is created by POST /auth/email/start + /auth/email/verify, so the
+// sign-up limit is the start limit (EMAIL_START_IP_LIMIT_PER_HOUR 20 per IP, EMAIL_START_EMAIL_LIMIT_PER_HOUR 5 per
+// email, fixed UTC clock hour, every attempt counts; docs/API.md §POST /api/auth/email/start).
+
+const START_IP_LIMIT = 20;
+const START_EMAIL_LIMIT = 5;
+
+const start = (
+  app: FastifyInstance,
+  ip: string,
+  email = uniqueEmail('farm'),
+  headers: Record<string, string> = {},
+) =>
+  app.inject({
+    method: 'POST',
+    url: '/api/auth/email/start',
+    remoteAddress: ip,
+    headers,
+    payload: { email },
+  });
+
+/** A full sign-up (start, then verify with the emailed code) from `ip`; returns the start response if it failed. */
+async function register(
+  app: FastifyInstance,
+  ip: string,
+  email = uniqueEmail('farm'),
+  headers: Record<string, string> = {},
+) {
+  const s = await start(app, ip, email, headers);
+  if (s.statusCode !== 202) return s;
+  return app.inject({
+    method: 'POST',
+    url: '/api/auth/email/verify',
+    remoteAddress: ip,
+    headers,
+    payload: { email, code: outboxOf(app)!.codeFor(email) },
+  });
+}
 
 describe('AB-3: signup farming', () => {
-  const register = (
-    app: FastifyInstance,
-    ip: string,
-    email = uniqueEmail('farm'),
-    headers: Record<string, string> = {},
-  ) =>
-    app.inject({
+  it('the removed POST /auth/register is 404: no sign-up path skips the start limit (CR-1.3)', async () => {
+    const app = await appWith();
+    const res = await app.inject({
       method: 'POST',
       url: '/api/auth/register',
-      remoteAddress: ip,
-      headers,
-      payload: { email, password: 'Passw0rd!' },
+      remoteAddress: randomIp(),
+      payload: { email: uniqueEmail('farm'), password: 'Passw0rd!' },
     });
+    expect(res.statusCode).toBe(404);
+    expect(res.json().error.code).toBe('NOT_FOUND');
+  });
 
-  it('per-IP signup limit: 5 per hour, the 6th is 429 RATE_LIMITED', async () => {
+  it('per-IP sign-up limit: 20 starts per hour, the 21st is 429 RATE_LIMITED and sends nothing', async () => {
     const app = await appWith();
     const ip = randomIp();
-    for (let i = 0; i < 5; i++) expect((await register(app, ip)).statusCode).toBe(201);
-    expect429(await register(app, ip));
+    for (let i = 0; i < START_IP_LIMIT; i++) {
+      const r = await register(app, ip);
+      expect(r.statusCode).toBe(200);
+      expect(r.json().created).toBe(true);
+    }
+    const email = uniqueEmail('farm');
+    expect429(await start(app, ip, email));
+    expect(outboxOf(app)!.to(email)).toHaveLength(0);
     // another IP is not affected
-    expect((await register(app, randomIp())).statusCode).toBe(201);
-    // the next hour the IP may register again
+    expect((await register(app, randomIp())).statusCode).toBe(200);
+    // the next hour the IP may sign up again
     clock = new Date(clock.getTime() + 3600_000);
-    expect((await register(app, ip)).statusCode).toBe(201);
+    expect((await register(app, ip)).statusCode).toBe(200);
   });
 
   it('a spoofed X-Forwarded-For does not bypass the per-IP limit when no proxy is trusted', async () => {
     const app = await appWith({ TRUST_PROXY_HOPS: '0' });
     const ip = randomIp();
-    for (let i = 0; i < 5; i++)
-      expect((await register(app, ip, uniqueEmail(), { 'x-forwarded-for': randomIp() })).statusCode).toBe(
-        201,
-      );
-    expect429(await register(app, ip, uniqueEmail(), { 'x-forwarded-for': randomIp() }));
+    for (let i = 0; i < START_IP_LIMIT; i++)
+      expect((await start(app, ip, uniqueEmail(), { 'x-forwarded-for': randomIp() })).statusCode).toBe(202);
+    expect429(await start(app, ip, uniqueEmail(), { 'x-forwarded-for': randomIp() }));
   });
 
   it('with one trusted proxy, only the last hop counts: a client-supplied left-most XFF does not reset it', async () => {
     const app = await appWith({ TRUST_PROXY_HOPS: '1' });
     const proxy = '10.0.0.2';
     const client = randomIp();
-    for (let i = 0; i < 5; i++)
+    for (let i = 0; i < START_IP_LIMIT; i++)
       expect(
-        (await register(app, proxy, uniqueEmail(), { 'x-forwarded-for': `${randomIp()}, ${client}` }))
+        (await start(app, proxy, uniqueEmail(), { 'x-forwarded-for': `${randomIp()}, ${client}` }))
           .statusCode,
-      ).toBe(201);
-    expect429(await register(app, proxy, uniqueEmail(), { 'x-forwarded-for': `${randomIp()}, ${client}` }));
+      ).toBe(202);
+    expect429(await start(app, proxy, uniqueEmail(), { 'x-forwarded-for': `${randomIp()}, ${client}` }));
+    // the proxy itself is not the client: another client behind it is not affected
+    expect((await start(app, proxy, uniqueEmail(), { 'x-forwarded-for': randomIp() })).statusCode).toBe(202);
   });
 
   it('IPv6 addresses in one /64 share the limit', async () => {
     const app = await appWith();
-    for (let i = 1; i <= 5; i++) expect((await register(app, `2001:db8:abcd:12::${i}`)).statusCode).toBe(201);
-    expect429(await register(app, '2001:db8:abcd:12::99'));
+    for (let i = 1; i <= START_IP_LIMIT; i++)
+      expect((await start(app, `2001:db8:abcd:12::${i.toString(16)}`)).statusCode).toBe(202);
+    expect429(await start(app, '2001:db8:abcd:12::99'));
+    expect429(await start(app, '2001:db8:abcd:12:ffff:1:2:3'));
   });
 
-  it('parallel signups from one IP cannot exceed the limit (correctness.md)', async () => {
+  it('parallel sign-ups from one IP cannot exceed the limit (correctness.md)', async () => {
     const app = await appWith();
     const ip = randomIp();
-    const res = await Promise.all(Array.from({ length: 20 }, () => register(app, ip)));
-    expect(res.filter((r) => r.statusCode === 201)).toHaveLength(5);
+    const res = await Promise.all(Array.from({ length: 30 }, () => start(app, ip)));
+    expect(res.filter((r) => r.statusCode === 202)).toHaveLength(START_IP_LIMIT);
+    expect(res.filter((r) => r.statusCode === 429)).toHaveLength(30 - START_IP_LIMIT);
+    expect(outboxOf(app)!.messages).toHaveLength(START_IP_LIMIT);
   });
 
-  it('email is normalised: case and surrounding spaces count as the same account (AB-3, FR-1)', async () => {
+  it('email is normalised: case and surrounding spaces count as the same account and the same email limit (AB-3, FR-1)', async () => {
+    // was: variants are 409 EMAIL_TAKEN at register. Now a variant signs in to the one account (created: false).
     const app = await appWith();
     const local = `Farm-${randomUUID().slice(0, 8)}`;
-    expect((await register(app, randomIp(), `${local}@Example.COM`)).statusCode).toBe(201);
-    for (const variant of [
+    const first = await register(app, randomIp(), `${local}@Example.COM`);
+    expect(first.statusCode).toBe(200);
+    expect(first.json()).toMatchObject({
+      created: true,
+      user: { email: `${local.toLowerCase()}@example.com` },
+    });
+    const variants = [
       `${local.toLowerCase()}@example.com`,
       `${local.toUpperCase()}@EXAMPLE.COM`,
       `  ${local}@example.com  `,
-    ]) {
-      const res = await register(app, randomIp(), variant);
-      expect(res.statusCode, variant).toBe(409);
-      expect(res.json().error.code).toBe('EMAIL_TAKEN');
+    ];
+    for (const variant of variants) {
+      const s = await start(app, randomIp(), variant);
+      expect(s.statusCode, variant).toBe(202);
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/auth/email/verify',
+        remoteAddress: randomIp(),
+        payload: { email: variant, code: outboxOf(app)!.codeFor(variant.trim()) },
+      });
+      expect(res.statusCode, variant).toBe(200);
+      expect(res.json(), variant).toMatchObject({ created: false, user: { id: first.json().user.id } });
     }
+    const { rows } = await testPool().query('SELECT count(*)::int AS n FROM users WHERE lower(email) = $1', [
+      `${local.toLowerCase()}@example.com`,
+    ]);
+    expect(rows[0].n).toBe(1);
+    // the variants shared one per-email bucket: 4 starts so far, the 5th passes, the 6th is 429
+    expect((await start(app, randomIp(), `${local}@EXAMPLE.com`)).statusCode).toBe(202);
+    expect429(await start(app, randomIp(), ` ${local.toUpperCase()}@example.com`));
   });
 
-  it('rejected signups (invalid body) still cannot be used to probe without limit: 409 duplicates count toward the IP limit', async () => {
+  it('starts for an existing account count toward the email and IP limits like any other (every attempt counts)', async () => {
+    // was: 409 duplicates at register count toward the IP limit
     const app = await appWith();
     const ip = randomIp();
     const email = uniqueEmail('dup');
-    expect((await register(app, ip, email)).statusCode).toBe(201);
-    for (let i = 0; i < 4; i++) expect((await register(app, ip, email)).statusCode).toBe(409);
-    expect429(await register(app, ip, email));
+    expect((await register(app, ip, email)).statusCode).toBe(200);
+    for (let i = 1; i < START_EMAIL_LIMIT; i++) expect((await start(app, ip, email)).statusCode).toBe(202);
+    expect429(await start(app, ip, email));
+    // the email bucket holds from any IP
+    expect429(await start(app, randomIp(), email));
+    // the IP has used START_EMAIL_LIMIT + 1 attempts (the rejected one included): the rest of its 20 still pass
+    for (let i = START_EMAIL_LIMIT + 1; i < START_IP_LIMIT; i++)
+      expect((await start(app, ip)).statusCode).toBe(202);
+    expect429(await start(app, ip));
   });
 });
 
-// ---------- AB-4: password guessing ----------
+// ---------- AB-4: code guessing ----------
+// CR-1.3 removed POST /auth/login (password guessing). The secret a guesser attacks now is the 6-digit email code:
+// POST /auth/email/verify is limited to 30 attempts per 15 minutes per IP (EMAIL_VERIFY_IP_LIMIT_PER_15MIN), 10 wrong
+// codes per email per UTC day (EMAIL_VERIFY_DAILY_FAIL_LIMIT), and 5 wrong tries per code (MAX_CODE_ATTEMPTS).
 
-describe('AB-4: login limited to 10 attempts per 15 minutes per IP and per email', () => {
-  const login = (app: FastifyInstance, ip: string, email: string, password = 'WrongPassw0rd!') =>
-    app.inject({ method: 'POST', url: '/api/auth/login', remoteAddress: ip, payload: { email, password } });
+const VERIFY_IP_LIMIT = 30;
+const VERIFY_DAILY_FAIL_LIMIT = 10;
 
-  it('per IP: the 11th attempt from one IP is 429 across different emails', async () => {
+describe('AB-4: email code guessing limited per IP, per email and per code', () => {
+  const verify = (app: FastifyInstance, ip: string, email: string, code: string) =>
+    app.inject({
+      method: 'POST',
+      url: '/api/auth/email/verify',
+      remoteAddress: ip,
+      payload: { email, code },
+    });
+  /** A 6-digit code that is not `code`. */
+  const wrong = (code: string, i = 0) => String((Number(code) + 1 + i) % 1_000_000).padStart(6, '0');
+
+  it('the removed POST /auth/login is 404 for any guess: no password oracle is left (CR-1.3)', async () => {
+    const app = await appWith();
+    const u = await createUser(app);
+    for (const password of ['WrongPassw0rd!', 'Passw0rd!']) {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        remoteAddress: randomIp(),
+        payload: { email: u.user.email, password },
+      });
+      expect(res.statusCode).toBe(404);
+      expect(res.json().error.code).toBe('NOT_FOUND');
+    }
+  });
+
+  it('per IP: the 31st verify from one IP is 429 across different emails', async () => {
     const app = await appWith();
     const ip = randomIp();
-    for (let i = 0; i < 10; i++) expect((await login(app, ip, uniqueEmail())).statusCode).toBe(401);
-    expect429(await login(app, ip, uniqueEmail()));
+    for (let i = 0; i < VERIFY_IP_LIMIT; i++)
+      expect((await verify(app, ip, uniqueEmail(), '123456')).statusCode).toBe(401);
+    expect429(await verify(app, ip, uniqueEmail(), '123456'));
   });
 
-  it('per email: the 11th attempt on one email is 429 even from fresh IPs and with the right password', async () => {
+  it('per email: after 10 wrong codes the 11th attempt is 429 even from fresh IPs and with the right code', async () => {
     const app = await appWith();
     const u = await createUser(app);
-    for (let i = 0; i < 10; i++) expect((await login(app, randomIp(), u.user.email)).statusCode).toBe(401);
-    expect429(await login(app, randomIp(), u.user.email, u.password));
+    const guessed = await emailCode(app, u.user.email);
+    for (let i = 0; i < VERIFY_DAILY_FAIL_LIMIT; i++)
+      expect((await verify(app, randomIp(), u.user.email, wrong(guessed, i))).statusCode).toBe(401);
+    const right = await emailCode(app, u.user.email);
+    expect429(await verify(app, randomIp(), u.user.email, right));
     // the case of the email does not open a new bucket
-    expect429(await login(app, randomIp(), u.user.email.toUpperCase(), u.password));
+    expect429(await verify(app, randomIp(), u.user.email.toUpperCase(), right));
   });
 
-  it('the email bucket reopens after the 15-minute window', async () => {
+  it('a code burns after 5 wrong tries: the right code is refused afterwards (CR-1.2)', async () => {
     const app = await appWith();
     const u = await createUser(app);
-    for (let i = 0; i < 11; i++) await login(app, randomIp(), u.user.email);
+    const code = await emailCode(app, u.user.email);
+    for (let i = 0; i < 5; i++)
+      expect((await verify(app, randomIp(), u.user.email, wrong(code, i))).statusCode).toBe(401);
+    const res = await verify(app, randomIp(), u.user.email, code);
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error.code).toBe('CODE_INVALID');
+  });
+
+  it('a code is single use: the second verify with it is 401 (CR-1.2)', async () => {
+    const app = await appWith();
+    const email = uniqueEmail();
+    expect((await start(app, randomIp(), email)).statusCode).toBe(202);
+    const code = outboxOf(app)!.codeFor(email);
+    expect((await verify(app, randomIp(), email, code)).statusCode).toBe(200);
+    const again = await verify(app, randomIp(), email, code);
+    expect(again.statusCode).toBe(401);
+    expect(again.json().error.code).toBe('CODE_INVALID');
+  });
+
+  it('the email bucket holds for the rest of the UTC day and reopens the next day', async () => {
+    // was: the email bucket reopens after the 15-minute window (the login window); the code cap is per UTC day
+    const app = await appWith();
+    const u = await createUser(app);
+    for (let i = 0; i < VERIFY_DAILY_FAIL_LIMIT + 1; i++)
+      await verify(app, randomIp(), u.user.email, '000000');
     clock = new Date(clock.getTime() + 15 * 60_000);
-    expect((await login(app, randomIp(), u.user.email, u.password)).statusCode).toBe(200);
+    expect429(await verify(app, randomIp(), u.user.email, await emailCode(app, u.user.email)));
+    clock = new Date(Date.UTC(clock.getUTCFullYear(), clock.getUTCMonth(), clock.getUTCDate() + 1, 0, 1));
+    const res = await verify(app, randomIp(), u.user.email, await emailCode(app, u.user.email));
+    expect(res.statusCode).toBe(200);
+    expect(res.json().user.id).toBe(u.user.id);
   });
 
-  it('parallel guessing cannot exceed 10 attempts per email (correctness.md)', async () => {
+  it('parallel guessing cannot exceed 10 wrong codes per email (correctness.md)', async () => {
     const app = await appWith();
     const u = await createUser(app);
-    const res = await Promise.all(Array.from({ length: 30 }, () => login(app, randomIp(), u.user.email)));
-    expect(res.filter((r) => r.statusCode === 401)).toHaveLength(10);
-    expect(res.filter((r) => r.statusCode === 429)).toHaveLength(20);
+    const code = await emailCode(app, u.user.email);
+    const res = await Promise.all(
+      Array.from({ length: 30 }, (_, i) => verify(app, randomIp(), u.user.email, wrong(code, i))),
+    );
+    expect(res.filter((r) => r.statusCode === 401)).toHaveLength(VERIFY_DAILY_FAIL_LIMIT);
+    expect(res.filter((r) => r.statusCode === 429)).toHaveLength(30 - VERIFY_DAILY_FAIL_LIMIT);
   });
 
-  it('DELETE /me password re-auth is limited too: a stolen token cannot brute-force the password', async () => {
+  it('DELETE /me code re-auth is limited too: a stolen token cannot brute-force the code', async () => {
+    // was: DELETE /me { password } (CR-1.5 replaced it with { code }); 10 attempts per 15 minutes per user
     const app = await appWith();
     const u = await createUser(app);
     const h = authHeader(u.token);
+    const guessed = await emailCode(app, u.user.email);
     for (let i = 0; i < 10; i++)
       expect(
         (
@@ -525,13 +670,13 @@ describe('AB-4: login limited to 10 attempts per 15 minutes per IP and per email
             method: 'DELETE',
             url: '/api/me',
             headers: h,
-            payload: { password: `Guess-${i}-xx` },
+            payload: { code: wrong(guessed, i) },
           })
         ).statusCode,
       ).toBe(401);
-    expect429(
-      await app.inject({ method: 'DELETE', url: '/api/me', headers: h, payload: { password: u.password } }),
-    );
+    const right = await emailCode(app, u.user.email);
+    expect429(await app.inject({ method: 'DELETE', url: '/api/me', headers: h, payload: { code: right } }));
+    expect((await app.inject({ method: 'GET', url: '/api/me/profile', headers: h })).statusCode).toBe(200);
   });
 });
 
@@ -546,43 +691,69 @@ describe('AB-5: invite code guessing', () => {
     expect(rows.map((r) => r.code_hash)).not.toContain(made.code);
   });
 
-  it('guessing in invite mode is capped by the per-IP register limit (5/hour)', async () => {
+  it('guessing in invite mode is capped by the per-IP start limit (20/hour)', async () => {
+    // was: capped by the per-IP register limit (5/hour). An invite code is sent with /email/start and checked at
+    // /email/verify, so each guess costs one start.
     const app = await appWith({ REGISTRATION_MODE: 'invite' });
     const ip = randomIp();
     const statuses: number[] = [];
-    for (let i = 0; i < 8; i++) {
-      const res = await app.inject({
+    for (let i = 0; i < START_IP_LIMIT + 3; i++) {
+      const email = uniqueEmail();
+      const s = await app.inject({
         method: 'POST',
-        url: '/api/auth/register',
+        url: '/api/auth/email/start',
         remoteAddress: ip,
-        payload: { email: uniqueEmail(), password: 'Passw0rd!', inviteCode: generateInviteCode() },
+        payload: { email, inviteCode: generateInviteCode() },
       });
-      statuses.push(res.statusCode);
+      if (s.statusCode !== 202) {
+        statuses.push(s.statusCode);
+        continue;
+      }
+      const v = await app.inject({
+        method: 'POST',
+        url: '/api/auth/email/verify',
+        remoteAddress: ip,
+        payload: { email, code: outboxOf(app)!.codeFor(email) },
+      });
+      statuses.push(v.statusCode);
     }
-    expect(statuses.slice(0, 5)).toEqual([422, 422, 422, 422, 422]);
-    expect(statuses.slice(5)).toEqual([429, 429, 429]);
+    expect(statuses.slice(0, START_IP_LIMIT)).toEqual(Array(START_IP_LIMIT).fill(422));
+    expect(statuses.slice(START_IP_LIMIT)).toEqual([429, 429, 429]);
     // a valid code is also refused once the IP is over its limit
     const { code } = await createInvite(testPool(), { uses: 1, days: 14 });
     const res = await app.inject({
       method: 'POST',
-      url: '/api/auth/register',
+      url: '/api/auth/email/start',
       remoteAddress: ip,
-      payload: { email: uniqueEmail(), password: 'Passw0rd!', inviteCode: code },
+      payload: { email: uniqueEmail(), inviteCode: code },
     });
     expect429(res);
   });
 
   it('one error message for unknown, expired and used-up codes (AB-5)', async () => {
-    const app = await appWith({ REGISTRATION_MODE: 'invite', REGISTER_LIMIT_PER_HOUR: '1000' });
-    const reg = (inviteCode: string) =>
-      app.inject({
-        method: 'POST',
-        url: '/api/auth/register',
-        remoteAddress: randomIp(),
-        payload: { email: uniqueEmail(), password: 'Passw0rd!', inviteCode },
-      });
+    const app = await appWith({ REGISTRATION_MODE: 'invite' });
+    const reg = (inviteCode: string) => {
+      const email = uniqueEmail();
+      const ip = randomIp();
+      return app
+        .inject({
+          method: 'POST',
+          url: '/api/auth/email/start',
+          remoteAddress: ip,
+          payload: { email, inviteCode },
+        })
+        .then((s) => {
+          expect(s.statusCode).toBe(202);
+          return app.inject({
+            method: 'POST',
+            url: '/api/auth/email/verify',
+            remoteAddress: ip,
+            payload: { email, code: outboxOf(app)!.codeFor(email) },
+          });
+        });
+    };
     const used = await createInvite(testPool(), { uses: 1, days: 14, now: clock });
-    expect((await reg(used.code)).statusCode).toBe(201);
+    expect((await reg(used.code)).statusCode).toBe(200);
     const expired = await createInvite(testPool(), {
       uses: 3,
       days: 1,

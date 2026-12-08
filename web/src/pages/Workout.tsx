@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -8,13 +9,18 @@ import {
   type ReactNode,
 } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { NEXT_SET_MESSAGES } from '@shared/coach';
 import { getExercise, type ExerciseDefinition } from '@shared/exercises';
-import { ApiError, api } from '@/api/client';
+import { ApiError } from '@/api/client';
 import type { Pain, Recommendation, SessionDetail } from '@/api/types';
+import { importGuestData } from '@/data/importGuest';
+import type { WorkoutDataPort } from '@/data/port';
 import { Alert, Button, Dialog, SkeletonCard } from '@/components/ui';
 import { createBrightnessSampler } from '@/components/workout/brightness';
 import { CameraStage } from '@/components/workout/CameraStage';
 import { SMALL_SCREEN_MESSAGE } from '@/components/workout/cameraMessages';
+import { PostSetConversation, type CaptionState } from '@/components/workout/conversation';
+import { DialogCaption } from '@/components/workout/DialogCaption';
 import { DevOverlay, type DevMetrics } from '@/components/workout/DevOverlay';
 import { ExerciseIntro } from '@/components/workout/ExerciseIntro';
 import { afterSet, locateProgress, type Position } from '@/components/workout/flow';
@@ -26,22 +32,65 @@ import { SetPanel } from '@/components/workout/SetPanel';
 import { SidePanel } from '@/components/workout/SidePanel';
 import { useMinWidth } from '@/components/workout/useMinWidth';
 import { useWorkoutCamera, type WorkoutFrame } from '@/components/workout/useWorkoutCamera';
+import { useWorkoutData, useWorkoutSession } from '@/components/workout/useWorkoutData';
 import { VoiceControls } from '@/components/workout/VoiceControls';
-import { VoiceInput } from '@/components/workout/VoiceInput';
+import {
+  VoiceInput,
+  VoiceNote,
+  acknowledgeVoiceNote,
+  voiceNoteAcknowledged,
+} from '@/components/workout/VoiceInput';
 import { WorkoutTopBar } from '@/components/workout/WorkoutTopBar';
 import { setLastCoachSource } from '@/hooks/lastCoachSource';
+import { useIsGuest } from '@/hooks/useAuth';
 import { useExercises } from '@/hooks/useProfile';
-import { useSession } from '@/hooks/useSession';
 import { useWorkoutSettings } from '@/hooks/useWorkoutSettings';
+import type { ReadAloudState } from '@/pages/SessionSummary';
 import { toSetLogBody, type SetSummary } from '@/vision/core';
 import { drawFailingJoints, drawGhost } from '@/vision/draw';
 import { FixtureSource, fixtureEnabled, fixtureReps } from '@/vision/fixtureSource';
 import type { PoseDetector } from '@/vision/landmarker';
 import { flushPending, pendingSets, saveSet } from '@/vision/pendingSets';
-import { Speaker, type VoiceCommand } from '@/vision/voice';
+import {
+  Speaker,
+  VoiceSession,
+  browserRecognition,
+  parseSetCommand,
+  type VoiceCommand,
+} from '@/vision/voice';
+import type { NextStep } from '@/voice';
 
 /** Narrower windows get only the laptop message (FR-38). */
 const MIN_WIDTH = 768;
+/** Voice-first workout: a later exercise's intro stays this long before its set starts by itself. */
+const INTRO_MS = 6000;
+/** How often silent listening time is counted for the post-set dialog (CR-1.13: 8 s of silence re-prompts). */
+const TICK_MS = 500;
+/** Words that skip the rest or a later exercise's intro in the voice-first workout. */
+const GO_WORDS = /\b(skip|start|go|ready|next|continue)\b/;
+const MIC_DENIED =
+  'The microphone is blocked or missing, so the coach cannot hear you. It still speaks and shows each question: answer with the buttons. To answer out loud, allow the microphone for this site and start again.';
+const MIC_BLOCKED =
+  'The microphone is blocked. The coach still speaks and shows each question: answer with the buttons.';
+const VENDOR_DOWN =
+  'Voice input needs a connection to the browser vendor and could not reach it. Answer with the buttons.';
+const NO_MIC = 'No microphone was found. Answer with the buttons.';
+const QUEUED_NOTE =
+  'This set could not be saved yet. It is kept on this device and sent when you are back online.';
+const QUEUED_REC = 'Your set is kept on this device for now. Rest as planned and carry on.';
+const REC_FAILED = 'No recommendation right now. Rest as planned and carry on.';
+/** Effort recorded when it was not answered but the set must be kept (pain, or stop mid-dialog): the most cautious. */
+const UNKNOWN_EFFORT_RPE = 10;
+const NOT_SAVED =
+  'This set was not saved: it needs how hard it was and whether anything hurt. Use the buttons next time to answer.';
+/** "Next exercise" skips the rest of this exercise, like a coach's stop (afterSet's stop path). */
+const SKIP_EXERCISE: Recommendation = {
+  action: 'stop_exercise',
+  message: '',
+  clamped: false,
+  clampedBy: [],
+  source: 'rules',
+};
 
 /**
  * UI-5 Workout, immersive: no app shell. The set flow (ST-17): exercise intro, camera, setup check, calibration,
@@ -71,10 +120,13 @@ function SmallScreen() {
 function WorkoutScreen() {
   const { sessionId } = useParams();
   const navigate = useNavigate();
-  const session = useSession(sessionId);
+  const port = useWorkoutData();
+  const session = useWorkoutSession(port, sessionId);
   const leave = () => navigate('/');
+  // Kept while a cache reset reads it again (useWorkoutSession); never another session's data.
+  const data = session.data?.id === sessionId ? session.data : undefined;
 
-  if (session.isPending) {
+  if (!data && !session.isError) {
     return (
       <Frame>
         <WorkoutTopBar onLeave={leave} />
@@ -86,7 +138,7 @@ function WorkoutScreen() {
       </Frame>
     );
   }
-  if (session.isError) {
+  if (!data) {
     const message =
       session.error instanceof ApiError ? session.error.message : 'The workout could not be loaded.';
     return (
@@ -109,8 +161,8 @@ function WorkoutScreen() {
       </Frame>
     );
   }
-  if (session.data.status === 'completed') return <Navigate to={`/sessions/${session.data.id}`} replace />;
-  return <WorkoutFlow session={session.data} />;
+  if (data.status === 'completed') return <Navigate to={`/sessions/${data.id}`} replace />;
+  return <WorkoutFlow session={data} port={port} />;
 }
 
 type Stage = 'intro' | 'ready' | 'running' | 'rest' | 'done';
@@ -143,11 +195,14 @@ const noop = () => undefined;
 const RETRY_MIN_MS = 5_000;
 const RETRY_MAX_MS = 5 * 60_000;
 
-function WorkoutFlow({ session }: { session: SessionDetail }) {
+function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutDataPort }) {
   const navigate = useNavigate();
+  // A guest workout that kept running while this browser signed in (the port is pinned): moved to the account at the end.
+  const guestNow = useIsGuest();
+  const signedInMeanwhile = port.kind === 'guest' && !guestNow;
   const { search } = useLocation();
   const exercises = useExercises();
-  const { settings, update } = useWorkoutSettings();
+  const { settings, update, ready: settingsReady } = useWorkoutSettings();
   const [flow, setFlow] = useState<Flow>(() => initialFlow(session));
   const [snap, setSnap] = useState<EngineSnapshot | null>(null);
   const [showGhost, setShowGhost] = useState(true);
@@ -227,10 +282,20 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
     },
     [sampler],
   );
-  const camera = useWorkoutCamera({ onFrame, showSkeleton, mirror: settings.mirror, createDetector });
-  // Release the camera before navigating: the route change can render the next screen before this one unmounts,
-  // and the camera must not stay live in between (MED-1, media.md track cleanup).
+  // Voice input on (the default, CR-1.14): the voice-first workout. Off: the click flow (D-42).
+  const voiceOn = settings.voiceInput;
+  const camera = useWorkoutCamera({
+    onFrame,
+    showSkeleton,
+    mirror: settings.mirror,
+    createDetector,
+    audio: voiceOn,
+  });
+  const voiceRef = useRef<VoiceSession | null>(null);
+  // Release the camera and the microphone before navigating: the route change can render the next screen before
+  // this one unmounts, and neither must stay live in between (MED-1, MED-2, media.md track cleanup).
   const leaveWorkout = () => {
+    voiceRef.current?.stop();
     camera.stop();
     navigate('/');
   };
@@ -271,6 +336,29 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
     };
   }, [speaker]);
 
+  // ---- voice-first workout: one microphone, paused while the coach speaks (CR-1.10–1.15, D-46) ----
+  const live = camera.state === 'live';
+  const recognitionCtor = useMemo(() => browserRecognition(), []);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [noteSeen, setNoteSeen] = useState(voiceNoteAcknowledged);
+  const [caption, setCaption] = useState<CaptionState | null>(null);
+  const [hearing, setHearing] = useState(false);
+  const convRef = useRef<PostSetConversation | null>(null);
+  const canHear = voiceOn && live && camera.mic !== 'denied' && !!recognitionCtor && !voiceError;
+  const micMessage = !voiceOn || !live ? null : camera.mic === 'denied' ? MIC_DENIED : voiceError;
+  // Silent listening time drives the dialog's re-prompts; it counts only while the microphone hears.
+  const talking = caption !== null;
+  useEffect(() => {
+    if (!talking) return;
+    const id = setInterval(() => {
+      const listening = !!voiceRef.current?.listening;
+      setHearing(listening);
+      if (listening) convRef.current?.tick(TICK_MS);
+    }, TICK_MS);
+    return () => clearInterval(id);
+  }, [talking]);
+  useEffect(() => () => convRef.current?.close(), []);
+
   // ---- sets waiting to be saved (NFR-6, EC-8, D-17) ----
   const pendingCount = useSyncExternalStore(
     (cb) => pendingSets.subscribe(cb),
@@ -283,7 +371,7 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
   const inflight = useRef<Promise<Awaited<ReturnType<typeof flushPending>>> | null>(null);
   const flushAll = useCallback(() => {
     if (inflight.current) return inflight.current;
-    const p = flushPending(pendingSets, api.logSet)
+    const p = flushPending(pendingSets, port.logSet)
       .then((r) => {
         showDropped(r);
         return r;
@@ -293,7 +381,7 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
       });
     inflight.current = p;
     return p;
-  }, [showDropped]);
+  }, [showDropped, port]);
   useEffect(() => {
     // Opening the screen retries what an earlier visit left; so does the browser coming back online.
     void flushAll();
@@ -329,10 +417,17 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
   }, [pendingCount, flushAll]);
 
   // ---- actions ----
-  const live = camera.state === 'live';
+  const cameraStarting = useRef(false);
   const startCamera = async () => {
+    // Starting with the vendor note on screen acknowledges it (CR-1.14).
+    if (voiceOn) acknowledgeVoiceNote();
+    cameraStarting.current = true;
     const ok = await camera.start();
-    if (ok) setFlow((f) => (f.stage === 'intro' ? { ...f, stage: 'ready' } : f));
+    if (ok) {
+      setNoteSeen(voiceNoteAcknowledged());
+      setFlow((f) => (f.stage === 'intro' ? { ...f, stage: 'ready' } : f));
+    }
+    cameraStarting.current = false;
   };
 
   function startSet() {
@@ -349,6 +444,8 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
       aspect,
       repVoice: settings.voice.speakReps,
       speak: (c) => void speaker.speak({ text: c.text, interrupt: c.interrupt, kind: c.kind }),
+      countdown: voiceOn,
+      autoEndStill: voiceOn,
     });
     engineRef.current = engine;
     engine.begin();
@@ -364,10 +461,12 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
     setFlow((f) => ({ ...f, stage: 'ready' }));
   }
 
-  function command(c: VoiceCommand) {
+  function command(c: VoiceCommand, byVoice = false) {
     const engine = engineRef.current;
     if (!engine || engine.snapshot.phase !== 'counting') return;
     const now = performance.now();
+    // In the voice-first workout the dialog asks for effort and pain after every set: these just end it.
+    if (voiceOn && (c === 'too-easy' || c === 'too-hard' || c === 'pain')) c = 'end-set';
     switch (c) {
       case 'pause':
         engine.pause();
@@ -376,7 +475,7 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
         engine.resume(now);
         break;
       case 'end-set':
-        engine.endSet(now);
+        engine.endSet(now, 'user', byVoice ? 'voice' : undefined);
         break;
       // These end the set and start the feedback form with that answer; the user still confirms it.
       case 'too-easy':
@@ -419,14 +518,14 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
       rpe,
       pain,
     });
-    return saveSet(pendingSets, api.logSet, session.id, body);
+    return saveSet(pendingSets, port.logSet, session.id, body);
   };
 
   const recommend = async (_rpe: number, pain: Pain): Promise<Recommendation | null> => {
     // The last set of an exercise has no next set to plan; a pain answer is always answered (by rules, free).
     if (pain !== 'pain' && pos.setNumber >= block.sets) return null;
     try {
-      const rec = await api.nextSet({
+      const rec = await port.nextSet({
         sessionId: session.id,
         exerciseId: block.exerciseId,
         setNumber: pos.setNumber,
@@ -463,12 +562,12 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
       ? 'Start rest'
       : 'Finish workout';
 
-  async function finish() {
+  async function finish(readAloud = false) {
     setFinishing(true);
     setFinishError(null);
     try {
       await inflight.current; // a flush already running finishes first; it shows its own drop messages
-      const r = await flushPending(pendingSets, api.logSet, session.id);
+      const r = await flushPending(pendingSets, port.logSet, session.id);
       showDropped(r);
       if (r.dropped.length > 0) {
         // The message is on screen; finishing now would leave the screen before it is read. A second press finishes.
@@ -481,14 +580,197 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
         );
         return;
       }
-      await api.completeSession(session.id);
-      navigate(`/sessions/${session.id}`);
+      await port.complete(session.id);
+      voiceRef.current?.stop();
+      camera.stop();
+      // CR-1.15: the summary reads its bullets aloud after a voice workout.
+      const state: ReadAloudState = { readAloud: true, voice: settings.voice };
+      let summaryId: string | null = session.id;
+      if (signedInMeanwhile) {
+        // Signed in from another tab during this guest workout: move it now and open its summary in the account.
+        summaryId = await importGuestData(undefined, { fresh: true })
+          .then((out) => out.ids[session.id] ?? null)
+          .catch(() => null);
+      }
+      if (summaryId) navigate(`/sessions/${summaryId}`, readAloud ? { state } : undefined);
+      else navigate('/history');
     } catch (err) {
       setFinishError(err instanceof ApiError ? err.message : 'The workout could not be finished.');
     } finally {
       setFinishing(false);
     }
   }
+
+  // ---- voice-first flow: auto start, spoken setup, post-set conversation (CR-1.10–1.12) ----
+  function startConversation(done: SetSummary) {
+    if (!def) return;
+    const at = pos;
+    const blk = block;
+    const exercise = def;
+    let saved: Promise<Awaited<ReturnType<typeof saveFeedback>>> | null = null;
+    let rec: Recommendation | null = null;
+    const save = (rpe: number, pain: Pain) => {
+      saved ??= saveSet(
+        pendingSets,
+        port.logSet,
+        session.id,
+        toSetLogBody(done, {
+          setNumber: at.setNumber,
+          ...(exercise.mode === 'hold'
+            ? { targetSeconds: at.target.seconds ?? blk.targetSeconds }
+            : { targetReps: at.target.reps ?? blk.targetReps }),
+          rpe,
+          pain,
+        }),
+      ).then((verdict) => {
+        if (verdict.kind === 'queued') setNotice(QUEUED_NOTE);
+        else if (verdict.kind === 'dropped') setNotice(verdict.message);
+        return verdict;
+      });
+      return saved;
+    };
+    const conv = new PostSetConversation({
+      say: (text) => speaker.say({ text }),
+      onCaption: setCaption,
+      recommend: async (rpe, pain) => {
+        if (rpe === null || pain === null) return { message: REC_FAILED };
+        const verdict = await save(rpe, pain);
+        if (pain !== 'pain' && at.setNumber >= blk.sets) return { message: NEXT_SET_MESSAGES.last_set };
+        if (verdict.kind !== 'saved') return { message: QUEUED_REC };
+        try {
+          const r = await recommend(rpe, pain);
+          if (!r) return { message: NEXT_SET_MESSAGES.last_set };
+          rec = r;
+          return { message: r.message, stop: r.action === 'stop_exercise' };
+        } catch (err) {
+          return { message: err instanceof ApiError ? `${err.message} ${REC_FAILED}` : REC_FAILED };
+        }
+      },
+      // FR-31: a pain answer is saved at once, before the next-step question is answered. Pain is never dropped:
+      // without an effort answer ("it hurts" at the effort question) the set is saved with the most cautious RPE.
+      onPainStop: (rpe) => {
+        void save(rpe ?? UNKNOWN_EFFORT_RPE, 'pain');
+      },
+      onResult: (r) =>
+        void (async () => {
+          if (r.pain === 'pain') await save(r.rpe ?? UNKNOWN_EFFORT_RPE, 'pain');
+          else if (r.rpe !== null && r.pain !== null) await save(r.rpe, r.pain);
+          else if (!saved && r.next === 'finish')
+            // "Stop" or "finish" in the middle of the questions: the counted reps are kept, with what was answered
+            // and the cautious defaults for the rest.
+            await save(r.rpe ?? UNKNOWN_EFFORT_RPE, r.pain ?? 'none');
+          else if (!saved) setNotice(NOT_SAVED);
+          advanceAfterTalk(at, r.next, r.pain ?? 'none', rec);
+        })(),
+    });
+    convRef.current = conv;
+    conv.start(exercise.mode === 'hold' ? { holdSeconds: done.holdSeconds } : { reps: done.repsDone });
+  }
+
+  function advanceAfterTalk(at: Position, next: NextStep, pain: Pain, rec: Recommendation | null) {
+    convRef.current = null;
+    setCaption(null);
+    engineRef.current = null;
+    setSnap(null);
+    const adv =
+      next === 'finish'
+        ? null
+        : afterSet(
+            session.blocks,
+            at.blockIndex,
+            at.setNumber,
+            next === 'nextExercise' ? SKIP_EXERCISE : rec,
+            pain,
+          );
+    if (!adv) {
+      setFlow({ stage: 'done', pos: at });
+      void finish(true);
+      return;
+    }
+    setFlow({ stage: 'rest', pos: adv, rest: { seconds: adv.restSeconds, newExercise: adv.newExercise } });
+  }
+
+  const restDone = () =>
+    setFlow((f) =>
+      f.stage === 'rest' ? { ...f, stage: f.rest?.newExercise ? 'intro' : 'ready', rest: undefined } : f,
+    );
+
+  // What a transcript means depends on where the flow is (read at the moment it is heard).
+  const onHeard = useEffectEvent((transcript: string) => {
+    if (convRef.current) return convRef.current.hear(transcript);
+    const text = transcript.toLowerCase();
+    if (stage === 'running' && engineRef.current?.snapshot.phase === 'counting') {
+      const c = parseSetCommand(transcript);
+      if (c) command(c, true);
+      return;
+    }
+    if (stage === 'rest' && GO_WORDS.test(text)) return restDone();
+    if (stage === 'intro' && live && GO_WORDS.test(text))
+      setFlow((f) => (f.stage === 'intro' ? { ...f, stage: 'ready' } : f));
+  });
+  useEffect(() => {
+    if (!canHear) return;
+    const vs = new VoiceSession({
+      speaker,
+      ctor: recognitionCtor,
+      onTranscript: (t) => onHeard(t),
+      onError: (kind) =>
+        setVoiceError(kind === 'denied' ? MIC_BLOCKED : kind === 'network' ? VENDOR_DOWN : NO_MIC),
+    });
+    if (!vs.start()) return;
+    voiceRef.current = vs;
+    return () => {
+      vs.stop();
+      if (voiceRef.current === vs) voiceRef.current = null;
+    };
+  }, [canHear, speaker, recognitionCtor]);
+  const autoStartSet = useEffectEvent(() => startSet());
+  const beginConversation = useEffectEvent((done: SetSummary) => startConversation(done));
+
+  // A set that ended starts the spoken conversation (voice on) instead of the feedback form.
+  useEffect(() => {
+    if (voiceOn && summary && !convRef.current) beginConversation(summary);
+  }, [voiceOn, summary]);
+
+  // The set starts by itself once the camera is live (CR-1.10): setup check, then a spoken 3-2-1.
+  useEffect(() => {
+    if (voiceOn && live && stage === 'ready' && !engineRef.current) autoStartSet();
+  }, [voiceOn, live, stage]);
+
+  // The setup checklist, spoken: what to do first, then whichever item fails (not the same one within 4 s).
+  const setupPhase = stage === 'running' && snap?.phase === 'setup';
+  const setupCue = setupPhase ? (snap?.setup?.items.find((i) => !i.ok)?.cue ?? null) : null;
+  const lastSetupCue = useRef<{ text: string; at: number } | null>(null);
+  useEffect(() => {
+    if (voiceOn && setupPhase)
+      speaker.speak({ text: `${exerciseName}, ${setLabel.toLowerCase()}. Get into position.` });
+  }, [voiceOn, setupPhase, speaker, exerciseName, setLabel]);
+  useEffect(() => {
+    if (!voiceOn || !setupCue) return;
+    const now = Date.now();
+    const last = lastSetupCue.current;
+    if (last && last.text === setupCue && now - last.at < 4000) return;
+    lastSetupCue.current = { text: setupCue, at: now };
+    speaker.speak({ text: setupCue });
+  }, [voiceOn, setupCue, speaker]);
+
+  // Rest, spoken; a later exercise's intro, spoken, then its set starts by itself.
+  const restSeconds = stage === 'rest' ? (flow.rest?.seconds ?? null) : null;
+  const restKey = restSeconds === null ? null : `${pos.blockIndex}-${pos.setNumber}`;
+  useEffect(() => {
+    if (voiceOn && restKey && restSeconds !== null)
+      speaker.speak({ text: `Rest ${restSeconds} seconds. Say skip to start sooner.` });
+  }, [voiceOn, restKey, restSeconds, speaker]);
+  const introLive = voiceOn && live && stage === 'intro';
+  useEffect(() => {
+    if (!introLive || cameraStarting.current) return;
+    speaker.speak({ text: `Next exercise: ${exerciseName}.` });
+    const id = setTimeout(
+      () => setFlow((f) => (f.stage === 'intro' ? { ...f, stage: 'ready' } : f)),
+      INTRO_MS,
+    );
+    return () => clearTimeout(id);
+  }, [introLive, speaker, exerciseName]);
 
   const cmdStatus =
     stage === 'running' && snap?.phase === 'counting'
@@ -511,6 +793,19 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
       block.exerciseId)
     : null;
 
+  // The start button depends on voice input (on by default): wait for the saved setting before offering it.
+  if (!settingsReady) {
+    return (
+      <Frame>
+        <WorkoutTopBar onLeave={leaveWorkout} />
+        <div className="flex-1 p-6">
+          <div className="mx-auto max-w-md">
+            <SkeletonCard label="Loading workout" />
+          </div>
+        </div>
+      </Frame>
+    );
+  }
   return (
     <Frame>
       <WorkoutTopBar onLeave={leaveWorkout} exerciseName={exerciseName} setLabel={setLabel} />
@@ -548,6 +843,8 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
           videoRef={camera.videoRef}
           canvasRef={camera.canvasRef}
           onStart={() => void startCamera()}
+          startLabel={voiceOn ? 'Start workout' : 'Start camera'}
+          note={voiceOn && !noteSeen ? <VoiceNote /> : undefined}
           mirror={settings.mirror}
           overlay={devOverlay ? <DevOverlay read={camera.readMetrics} /> : null}
           intro={stage === 'intro' ? introNode : undefined}
@@ -560,9 +857,8 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
                 key={`${pos.blockIndex}-${pos.setNumber}`}
                 seconds={flow.rest.seconds}
                 nextLabel={nextExercise ?? `Set ${pos.setNumber} of ${block.sets}`}
-                onDone={() =>
-                  setFlow((f) => ({ ...f, stage: f.rest?.newExercise ? 'intro' : 'ready', rest: undefined }))
-                }
+                onDone={restDone}
+                autoContinue={voiceOn}
               />
             </Overlay>
           )}
@@ -572,7 +868,7 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
                 <h2 className="text-lg font-medium tracking-tight text-ds-text">All sets done</h2>
                 <p className="text-sm text-ds-muted">Finish to see your summary.</p>
                 {finishError && <Alert>{finishError}</Alert>}
-                <Button size="lg" loading={finishing} onClick={() => void finish()}>
+                <Button size="lg" loading={finishing} onClick={() => void finish(voiceOn)}>
                   Finish workout
                 </Button>
               </div>
@@ -586,6 +882,15 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
                 <PauseNotice reason={snap.pauseReason} />
               </div>
             )}
+          {caption && (
+            <div className="absolute inset-x-0 bottom-3 z-20 mx-auto w-full max-w-2xl px-3">
+              <DialogCaption
+                caption={caption}
+                listening={hearing}
+                onChoose={(id) => convRef.current?.tap(id)}
+              />
+            </div>
+          )}
           {stage === 'running' && !live && snap && snap.phase !== 'ended' && (
             <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 mx-auto w-full max-w-md px-3">
               <Alert tone="info">The camera stopped. You can still end this set and save it.</Alert>
@@ -615,7 +920,7 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
               onCancel={cancelSet}
             />
           )}
-          <SetCommands status={cmdStatus} onCommand={command} />
+          <SetCommands status={cmdStatus} onCommand={(c) => command(c)} />
           <VoiceControls
             settings={settings.voice}
             voices={voices}
@@ -624,15 +929,18 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
             onChange={(patch) => update({ voice: patch })}
           />
           <VoiceInput
-            enabled={settings.voiceInput}
-            onEnabledChange={(on) => update({ voiceInput: on })}
-            onCommand={command}
-            suspended={!live}
+            enabled={voiceOn}
+            onEnabledChange={(on) => {
+              setVoiceError(null);
+              update({ voiceInput: on });
+            }}
+            supported={!!recognitionCtor}
+            message={micMessage}
           />
         </SidePanel>
       </div>
 
-      {feedbackSummary && (
+      {feedbackSummary && !voiceOn && !caption && (
         <SetFeedback
           key={`${pos.blockIndex}-${pos.setNumber}`}
           open

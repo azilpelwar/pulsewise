@@ -250,6 +250,36 @@ describe('Compose profiles (D-26, ST-11)', () => {
     for (const p of ports) expect(p, `port ${p} must bind loopback`).toMatch(/^127\.0\.0\.1:/);
     expect(cloud).not.toMatch(/JWT_SECRET:\s*dev-only/);
   });
+
+  it('defaults registration to open in every profile', async () => {
+    // CR-1.19: open to everyone in every profile, cloud included; invite and closed stay available.
+    for (const file of ['docker-compose.yml', 'docker-compose.cloud.yml']) {
+      expect(read(file), file).toMatch(/REGISTRATION_MODE:\s*\$\{REGISTRATION_MODE:-open\}/);
+    }
+    expect(read('.env.example')).toMatch(/^REGISTRATION_MODE=open$/m);
+    expect(loadConfig({}).REGISTRATION_MODE).toBe('open');
+    expect(loadConfig({ NODE_ENV: 'production', JWT_SECRET: 'p'.repeat(40) }).REGISTRATION_MODE).toBe('open');
+    for (const mode of ['invite', 'closed'] as const) {
+      await withApp({ REGISTRATION_MODE: mode }, async (app) => {
+        const res = await app.inject({ method: 'GET', url: '/api/config' });
+        expect(res.json().registrationMode).toBe(mode);
+      });
+    }
+  });
+
+  it('wires mail for sign-in in every profile', () => {
+    const local = read('docker-compose.yml');
+    // The image runs with NODE_ENV=production, so the local profile sends through Mailpit, never the console.
+    expect(local).toMatch(/MAIL_TRANSPORT:\s*\$\{MAIL_TRANSPORT:-smtp\}/);
+    expect(local).toMatch(/MAIL_SMTP_URL:\s*\$\{MAIL_SMTP_URL:-smtp:\/\/mailpit:1025\}/);
+    expect(local).toMatch(/image:\s*axllent\/mailpit:v\d+\.\d+\.\d+/);
+    expect(local).toMatch(/'127\.0\.0\.1:8025:8025'/);
+    const cloud = read('docker-compose.cloud.yml');
+    // No default transport in the cloud: the human chooses smtp or resend.
+    expect(cloud).toMatch(/MAIL_TRANSPORT:\s*\$\{MAIL_TRANSPORT:-\}/);
+    expect(cloud).not.toMatch(/mailpit/);
+    expect(cloud).toMatch(/PUBLIC_BASE_URL:/);
+  });
 });
 
 describe('Production build ships the invite script (D-27)', () => {

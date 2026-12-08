@@ -1,0 +1,6158 @@
+[
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 1,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 11,
+      "restSeconds": 60,
+      "message": "Nice work, that felt manageable. Add a little next set."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 11,
+        "restSeconds": 60,
+        "message": "Nice work, that felt manageable. Add a little next set."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 4,
+      "rpe": 1,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 10,
+      "restSeconds": 60,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 10,
+        "restSeconds": 60,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 6,
+      "rpe": 1,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 9,
+      "restSeconds": 60,
+      "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 9,
+        "restSeconds": 60,
+        "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 6,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 11,
+      "restSeconds": 60,
+      "message": "Nice work, that felt manageable. Add a little next set."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 11,
+        "restSeconds": 60,
+        "message": "Nice work, that felt manageable. Add a little next set."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 4,
+      "rpe": 6,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 10,
+      "restSeconds": 60,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 10,
+        "restSeconds": 60,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 6,
+      "rpe": 6,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 9,
+      "restSeconds": 60,
+      "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 9,
+        "restSeconds": 60,
+        "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 9,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 9,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 9,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 4,
+      "rpe": 9,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 9,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 9,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 6,
+      "rpe": 9,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 9,
+      "restSeconds": 120,
+      "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 9,
+        "restSeconds": 120,
+        "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 10,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 9,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 9,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 4,
+      "rpe": 10,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 9,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 9,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 6,
+      "rpe": 10,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 9,
+      "restSeconds": 120,
+      "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 9,
+        "restSeconds": 120,
+        "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 1,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 10,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 10,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 4,
+      "rpe": 1,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 10,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 10,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 6,
+      "rpe": 1,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 9,
+      "restSeconds": 60,
+      "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 9,
+        "restSeconds": 60,
+        "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 6,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 10,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 10,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 4,
+      "rpe": 6,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 10,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 10,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 6,
+      "rpe": 6,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 9,
+      "restSeconds": 60,
+      "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 9,
+        "restSeconds": 60,
+        "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 9,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 9,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 9,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 4,
+      "rpe": 9,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 9,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 9,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 6,
+      "rpe": 9,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 9,
+      "restSeconds": 120,
+      "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 9,
+        "restSeconds": 120,
+        "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 10,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 9,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 9,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 4,
+      "rpe": 10,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 9,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 9,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 6,
+      "rpe": 10,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 9,
+      "restSeconds": 120,
+      "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 9,
+        "restSeconds": 120,
+        "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 1,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 4,
+      "rpe": 1,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 6,
+      "rpe": 1,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 6,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 4,
+      "rpe": 6,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 6,
+      "rpe": 6,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 9,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 4,
+      "rpe": 9,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 6,
+      "rpe": 9,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 10,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 4,
+      "rpe": 10,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 10,
+      "repsDone": 10,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 6,
+      "rpe": 10,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 1,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 4,
+      "restSeconds": 60,
+      "message": "Nice work, that felt manageable. Add a little next set."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 4,
+        "restSeconds": 60,
+        "message": "Nice work, that felt manageable. Add a little next set."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 1,
+      "rpe": 1,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 4,
+      "restSeconds": 60,
+      "message": "Nice work, that felt manageable. Add a little next set."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 4,
+        "restSeconds": 60,
+        "message": "Nice work, that felt manageable. Add a little next set."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 2,
+      "rpe": 1,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 60,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 60,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_reps"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 6,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 4,
+      "restSeconds": 60,
+      "message": "Nice work, that felt manageable. Add a little next set."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 4,
+        "restSeconds": 60,
+        "message": "Nice work, that felt manageable. Add a little next set."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 1,
+      "rpe": 6,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 4,
+      "restSeconds": 60,
+      "message": "Nice work, that felt manageable. Add a little next set."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 4,
+        "restSeconds": 60,
+        "message": "Nice work, that felt manageable. Add a little next set."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 2,
+      "rpe": 6,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 60,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 60,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_reps"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 9,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 120,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 120,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_reps"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 1,
+      "rpe": 9,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 120,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 120,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_reps"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 2,
+      "rpe": 9,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 120,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 120,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_reps"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 10,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 120,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 120,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_reps"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 1,
+      "rpe": 10,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 120,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 120,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_reps"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 2,
+      "rpe": 10,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 120,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 120,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_reps"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 1,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 1,
+      "rpe": 1,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 2,
+      "rpe": 1,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_reps"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 6,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 1,
+      "rpe": 6,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 2,
+      "rpe": 6,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_reps"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 9,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 120,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 120,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_reps"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 1,
+      "rpe": 9,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 120,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 120,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_reps"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 2,
+      "rpe": 9,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 120,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 120,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_reps"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 10,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 120,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 120,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_reps"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 1,
+      "rpe": 10,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 120,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 120,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_reps"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 2,
+      "rpe": 10,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 3,
+      "restSeconds": 120,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 3,
+        "restSeconds": 120,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_reps"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 1,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 1,
+      "rpe": 1,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 2,
+      "rpe": 1,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 6,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 1,
+      "rpe": 6,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 2,
+      "rpe": 6,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 9,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 1,
+      "rpe": 9,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 2,
+      "rpe": 9,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 10,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 1,
+      "rpe": 10,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 3,
+      "repsDone": 3,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 2,
+      "rpe": 10,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 1,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 20,
+      "restSeconds": 60,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 20,
+        "restSeconds": 60,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 8,
+      "rpe": 1,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 20,
+      "restSeconds": 60,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 20,
+        "restSeconds": 60,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 12,
+      "rpe": 1,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 18,
+      "restSeconds": 60,
+      "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 18,
+        "restSeconds": 60,
+        "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 6,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 20,
+      "restSeconds": 60,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 20,
+        "restSeconds": 60,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 8,
+      "rpe": 6,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 20,
+      "restSeconds": 60,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 20,
+        "restSeconds": 60,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 12,
+      "rpe": 6,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 18,
+      "restSeconds": 60,
+      "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 18,
+        "restSeconds": 60,
+        "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 9,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 18,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 18,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 8,
+      "rpe": 9,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 18,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 18,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 12,
+      "rpe": 9,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 18,
+      "restSeconds": 120,
+      "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 18,
+        "restSeconds": 120,
+        "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 10,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 18,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 18,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 8,
+      "rpe": 10,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 18,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 18,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 12,
+      "rpe": 10,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 18,
+      "restSeconds": 120,
+      "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 18,
+        "restSeconds": 120,
+        "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 1,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 20,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 20,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 8,
+      "rpe": 1,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 20,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 20,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 12,
+      "rpe": 1,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 18,
+      "restSeconds": 60,
+      "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 18,
+        "restSeconds": 60,
+        "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 6,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 20,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 20,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 8,
+      "rpe": 6,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 20,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 20,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 12,
+      "rpe": 6,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 18,
+      "restSeconds": 60,
+      "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 18,
+        "restSeconds": 60,
+        "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 9,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 18,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 18,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 8,
+      "rpe": 9,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 18,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 18,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 12,
+      "rpe": 9,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 18,
+      "restSeconds": 120,
+      "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 18,
+        "restSeconds": 120,
+        "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 10,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 18,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 18,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 8,
+      "rpe": 10,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 18,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 18,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 12,
+      "rpe": 10,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetReps": 18,
+      "restSeconds": 120,
+      "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetReps": 18,
+        "restSeconds": 120,
+        "message": "Ease off a little next set and focus on depth, only as far as feels okay."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 1,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 8,
+      "rpe": 1,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 12,
+      "rpe": 1,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 6,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 8,
+      "rpe": 6,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 12,
+      "rpe": 6,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 9,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 8,
+      "rpe": 9,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 12,
+      "rpe": 9,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 10,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 8,
+      "rpe": 10,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "squat",
+      "setNumber": 2,
+      "targetReps": 20,
+      "repsDone": 20,
+      "partialReps": 0,
+      "topFormIssue": "shallow_rep",
+      "ruleFiredReps": 12,
+      "rpe": 10,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 1,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 15,
+      "restSeconds": 60,
+      "message": "Nice work, that felt manageable. Add a little next set."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 15,
+        "restSeconds": 60,
+        "message": "Nice work, that felt manageable. Add a little next set."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 1,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 15,
+      "restSeconds": 60,
+      "message": "Nice work, that felt manageable. Add a little next set."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 15,
+        "restSeconds": 60,
+        "message": "Nice work, that felt manageable. Add a little next set."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 1,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 15,
+      "restSeconds": 60,
+      "message": "Nice work, that felt manageable. Add a little next set."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 15,
+        "restSeconds": 60,
+        "message": "Nice work, that felt manageable. Add a little next set."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 6,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 15,
+      "restSeconds": 60,
+      "message": "Nice work, that felt manageable. Add a little next set."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 15,
+        "restSeconds": 60,
+        "message": "Nice work, that felt manageable. Add a little next set."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 6,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 15,
+      "restSeconds": 60,
+      "message": "Nice work, that felt manageable. Add a little next set."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 15,
+        "restSeconds": 60,
+        "message": "Nice work, that felt manageable. Add a little next set."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 6,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 15,
+      "restSeconds": 60,
+      "message": "Nice work, that felt manageable. Add a little next set."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 15,
+        "restSeconds": 60,
+        "message": "Nice work, that felt manageable. Add a little next set."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 9,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 10,
+      "restSeconds": 120,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 10,
+        "restSeconds": 120,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_hold"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 9,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 10,
+      "restSeconds": 120,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 10,
+        "restSeconds": 120,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_hold"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 9,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 10,
+      "restSeconds": 120,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 10,
+        "restSeconds": 120,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_hold"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 10,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 10,
+      "restSeconds": 120,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 10,
+        "restSeconds": 120,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_hold"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 10,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 10,
+      "restSeconds": 120,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 10,
+        "restSeconds": 120,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_hold"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 10,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 10,
+      "restSeconds": 120,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 10,
+        "restSeconds": 120,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_hold"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 1,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 10,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 10,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 1,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 10,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 10,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 1,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 10,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 10,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 6,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 10,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 10,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 6,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 10,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 10,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 6,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 10,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 10,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 9,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 10,
+      "restSeconds": 120,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 10,
+        "restSeconds": 120,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_hold"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 9,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 10,
+      "restSeconds": 120,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 10,
+        "restSeconds": 120,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_hold"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 9,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 10,
+      "restSeconds": 120,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 10,
+        "restSeconds": 120,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_hold"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 10,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 10,
+      "restSeconds": 120,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 10,
+        "restSeconds": 120,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_hold"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 10,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 10,
+      "restSeconds": 120,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 10,
+        "restSeconds": 120,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_hold"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 10,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 10,
+      "restSeconds": 120,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 10,
+        "restSeconds": 120,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": true,
+      "clampedBy": ["required_decrease", "bounds_hold"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 1,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 1,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 1,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 6,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 6,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 6,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 9,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 9,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 9,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 10,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 10,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 10,
+      "repsDone": 0,
+      "holdSeconds": 10,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 10,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 1,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 35,
+      "restSeconds": 60,
+      "message": "Nice work, that felt manageable. Add a little next set."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 35,
+        "restSeconds": 60,
+        "message": "Nice work, that felt manageable. Add a little next set."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 1,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 35,
+      "restSeconds": 60,
+      "message": "Nice work, that felt manageable. Add a little next set."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 35,
+        "restSeconds": 60,
+        "message": "Nice work, that felt manageable. Add a little next set."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 1,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 35,
+      "restSeconds": 60,
+      "message": "Nice work, that felt manageable. Add a little next set."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 35,
+        "restSeconds": 60,
+        "message": "Nice work, that felt manageable. Add a little next set."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 6,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 35,
+      "restSeconds": 60,
+      "message": "Nice work, that felt manageable. Add a little next set."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 35,
+        "restSeconds": 60,
+        "message": "Nice work, that felt manageable. Add a little next set."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 6,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 35,
+      "restSeconds": 60,
+      "message": "Nice work, that felt manageable. Add a little next set."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 35,
+        "restSeconds": 60,
+        "message": "Nice work, that felt manageable. Add a little next set."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 6,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 35,
+      "restSeconds": 60,
+      "message": "Nice work, that felt manageable. Add a little next set."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 35,
+        "restSeconds": 60,
+        "message": "Nice work, that felt manageable. Add a little next set."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 9,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 25,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 25,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 9,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 25,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 25,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 9,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 25,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 25,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 10,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 25,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 25,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 10,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 25,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 25,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 10,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 25,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 25,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 1,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 30,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 30,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 1,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 30,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 30,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 1,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 30,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 30,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 6,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 30,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 30,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 6,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 30,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 30,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 6,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 30,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 30,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 9,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 25,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 25,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 9,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 25,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 25,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 9,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 25,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 25,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 10,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 25,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 25,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 10,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 25,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 25,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 10,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 25,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 25,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 1,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 1,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 1,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 6,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 6,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 6,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 9,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 9,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 9,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 10,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 10,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 30,
+      "repsDone": 0,
+      "holdSeconds": 30,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 10,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 1,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 90,
+      "restSeconds": 60,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 90,
+        "restSeconds": 60,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 1,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 90,
+      "restSeconds": 60,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 90,
+        "restSeconds": 60,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 1,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 90,
+      "restSeconds": 60,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 90,
+        "restSeconds": 60,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 6,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 90,
+      "restSeconds": 60,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 90,
+        "restSeconds": 60,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 6,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 90,
+      "restSeconds": 60,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 90,
+        "restSeconds": 60,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 6,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 90,
+      "restSeconds": 60,
+      "message": "Good set. Keep the same target and focus on smooth form."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 90,
+        "restSeconds": 60,
+        "message": "Good set. Keep the same target and focus on smooth form."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 9,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 85,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 85,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 9,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 85,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 85,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 9,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 85,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 85,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 10,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 85,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 85,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 10,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 85,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 85,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 10,
+      "pain": "none",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 85,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 85,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 1,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 90,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 90,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 1,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 90,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 90,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 1,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 90,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 90,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 6,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 90,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 90,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 6,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 90,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 90,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 6,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 90,
+      "restSeconds": 60,
+      "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 90,
+        "restSeconds": 60,
+        "message": "Thanks for telling me. Keep the same effort and stop if anything feels sharp."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 9,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 85,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 85,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 9,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 85,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 85,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 9,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 85,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 85,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 10,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 85,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 85,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 10,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 85,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 85,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 10,
+      "pain": "mild_discomfort",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "continue",
+      "targetSeconds": 85,
+      "restSeconds": 120,
+      "message": "That looked tough. Take it a bit easier next set and breathe."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "continue",
+        "targetSeconds": 85,
+        "restSeconds": 120,
+        "message": "That looked tough. Take it a bit easier next set and breathe."
+      },
+      "clamped": false,
+      "clampedBy": []
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 1,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 1,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 1,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 6,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 6,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 6,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 9,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 9,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 9,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": null,
+      "rpe": 10,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 10,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  },
+  {
+    "input": {
+      "exerciseId": "plank",
+      "setNumber": 2,
+      "targetSeconds": 90,
+      "repsDone": 0,
+      "holdSeconds": 90,
+      "partialReps": 0,
+      "topFormIssue": "hips_sagging",
+      "rpe": 10,
+      "pain": "pain",
+      "experience": "beginner"
+    },
+    "rules": {
+      "action": "stop_exercise",
+      "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+    },
+    "clamp": {
+      "recommendation": {
+        "action": "stop_exercise",
+        "message": "Stop this exercise for today and rest. If the pain continues, please talk to a doctor or physiotherapist."
+      },
+      "clamped": true,
+      "clampedBy": ["pain_stop"]
+    }
+  }
+]

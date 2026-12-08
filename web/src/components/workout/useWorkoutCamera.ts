@@ -7,6 +7,7 @@ import {
   browserCameraEnv,
   cameraSupport,
   openCamera,
+  openCameraAndMic,
   type CameraErrorKind,
 } from '@/vision/camera';
 import { clearCanvas, containRect, drawPose, type Rect } from '@/vision/draw';
@@ -48,7 +49,15 @@ export interface UseWorkoutCameraOptions {
   mirror?: boolean;
   /** Replaces the pose model (the `?landmarkSource=fixture` test source, D-16). Default: MediaPipe. */
   createDetector?: () => Promise<PoseDetector>;
+  /**
+   * Ask for the microphone in the same request as the camera (voice input on, CR-1.14). Read when `start` runs.
+   * The microphone track is never read or recorded: it only holds the permission, and it ends with the camera.
+   */
+  audio?: boolean;
 }
+
+/** `off`: not asked (voice input off, or no camera yet). `denied`: refused or missing, the camera works alone. */
+export type MicState = 'off' | 'on' | 'denied';
 
 /** Consecutive frames that throw (only the CPU delegate throws) before the camera is given back. */
 export const FRAME_ERROR_LIMIT = 30;
@@ -66,6 +75,7 @@ export function useWorkoutCamera({
   showSkeleton,
   mirror = true,
   createDetector,
+  audio = false,
 }: UseWorkoutCameraOptions) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -74,6 +84,8 @@ export function useWorkoutCamera({
     return support === 'insecure' ? 'insecure' : 'idle';
   });
   const [model, setModel] = useState<ModelStatus>('off');
+  const [mic, setMic] = useState<MicState>('off');
+  const audioRef = useRef(audio);
   /** The delegate in use, kept in state (set when the model loads and if it switches) so render never reads refs. */
   const [delegate, setDelegate] = useState<Delegate | null>(null);
 
@@ -98,6 +110,7 @@ export function useWorkoutCamera({
     showSkeletonRef.current = showSkeleton;
     mirrorRef.current = mirror;
     createDetectorRef.current = createDetector;
+    audioRef.current = audio;
   });
 
   const readMetrics = useCallback((): DevMetrics => {
@@ -196,8 +209,13 @@ export function useWorkoutCamera({
     const mine = ++attempt.current;
     setState('requesting');
     let stream: MediaStream;
+    let micState: MicState = 'off';
     try {
-      stream = await openCamera();
+      if (audioRef.current) {
+        const got = await openCameraAndMic();
+        stream = got.stream;
+        micState = got.mic;
+      } else stream = await openCamera();
     } catch (err) {
       if (mine === attempt.current && mounted.current)
         setState(err instanceof CameraError ? err.kind : 'unknown');
@@ -213,6 +231,7 @@ export function useWorkoutCamera({
         if (sessionRef.current === session) sessionRef.current = null;
         if (video) video.srcObject = null;
         setDelegate(null);
+        setMic('off');
         setModel(reason === 'error' ? 'failed' : 'off');
         if (!mounted.current) return;
         if (reason === 'error') setState('model-failed');
@@ -231,6 +250,7 @@ export function useWorkoutCamera({
       }
     }
     if (!session.active) return false;
+    setMic(micState);
     setState('live');
     loadModel(session);
     return true;
@@ -244,5 +264,5 @@ export function useWorkoutCamera({
     };
   }, []);
 
-  return { videoRef, canvasRef, state, model, delegate, start, stop, readMetrics, extraMetrics };
+  return { videoRef, canvasRef, state, model, delegate, mic, start, stop, readMetrics, extraMetrics };
 }

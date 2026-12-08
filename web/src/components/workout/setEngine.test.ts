@@ -239,4 +239,62 @@ describe('SetEngine', () => {
     expect(engine.snapshot).not.toBe(before);
     expect(engine.snapshot.version).toBeGreaterThan(before.version);
   });
+  it('ends the set after 3 s without movement only after a rep', () => {
+    // Standing still before the first rep never ends the set (CR-1.11 EC).
+    const { engine } = make({ autoEndStill: true });
+    engine.begin();
+    run(engine, still(0, 4800));
+    expect(engine.snapshot.phase).toBe('counting');
+    run(engine, still(4840, 6000));
+    expect(engine.snapshot.phase).toBe('counting');
+    // One rep, then still: under 3 s keeps counting, 3 s ends it.
+    const reps = squatReps(10_900, 1);
+    run(engine, reps);
+    expect(engine.snapshot.reps).toBe(1);
+    const after = reps.at(-1)!.tMs + 40;
+    run(engine, still(after, 2500));
+    expect(engine.snapshot.phase).toBe('counting');
+    run(engine, still(after + 2540, 1000));
+    expect(engine.snapshot.phase).toBe('ended');
+    expect(engine.snapshot.endCause).toBe('still');
+    expect(engine.snapshot.summary?.repsDone).toBe(1);
+
+    // Without the option (voice off) the set never ends by itself.
+    const off = make().engine;
+    off.begin();
+    run(off, still(0, 4800));
+    const r = squatReps(4840, 1);
+    run(off, r);
+    run(off, still(r.at(-1)!.tMs + 40, 5000));
+    expect(off.snapshot.phase).toBe('counting');
+  });
+
+  it('keeps counting while small movements stay within 10 degrees, and ends on "stop" by voice', () => {
+    const { engine } = make({ autoEndStill: true });
+    engine.begin();
+    run(engine, still(0, 4800));
+    const reps = squatReps(4840, 1);
+    run(engine, reps);
+    // Sway of ±5° around standing for 4 s is not movement: the set ends.
+    const t0 = reps.at(-1)!.tMs + 40;
+    run(
+      engine,
+      frameTimes(t0, 4000).map((t, i) => ({ tMs: t, pose: squatPose({ knee: 172 + (i % 2) * 5 }) })),
+    );
+    expect(engine.snapshot.phase).toBe('ended');
+
+    const voice = make({ autoEndStill: true }).engine;
+    voice.begin();
+    run(voice, still(0, 4800));
+    voice.endSet(5000, 'user', 'voice');
+    expect(voice.snapshot.endCause).toBe('voice');
+  });
+
+  it('speaks 3, 2, 1 across calibration and Go when counting starts', () => {
+    const { engine, spoken } = make({ countdown: true });
+    engine.begin();
+    run(engine, still(0, 4800));
+    expect(engine.snapshot.phase).toBe('counting');
+    expect(spoken.filter((s) => s.kind === 'cue').map((s) => s.text)).toEqual(['3', '2', '1', 'Go']);
+  });
 });

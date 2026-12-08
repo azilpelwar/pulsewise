@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui';
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -11,12 +11,21 @@ interface Props {
   message?: string;
   /** Rest is skipped or over and the user wants the next set. */
   onDone: () => void;
+  /** Voice-first workout (CR-1.10): call `onDone` by itself when the rest is over. Otherwise the button decides. */
+  autoContinue?: boolean;
 }
 
-/** Rest between sets. It counts down and says when it is over; the next set always starts on the user's button. */
-export function RestTimer({ seconds, nextLabel, message, onDone }: Props) {
+/**
+ * Rest between sets. It counts down and says when it is over; the next set starts on the user's button, or by itself
+ * in the voice-first workout.
+ */
+export function RestTimer({ seconds, nextLabel, message, onDone, autoContinue = false }: Props) {
   const [left, setLeft] = useState(seconds);
   const [endAt, setEndAt] = useState(() => Date.now() + seconds * 1000);
+  const onDoneRef = useRef(onDone);
+  useEffect(() => {
+    onDoneRef.current = onDone;
+  });
 
   useEffect(() => {
     const tick = () => setLeft(Math.max(0, Math.ceil((endAt - Date.now()) / 1000)));
@@ -26,6 +35,9 @@ export function RestTimer({ seconds, nextLabel, message, onDone }: Props) {
   }, [endAt]);
 
   const over = left === 0;
+  useEffect(() => {
+    if (over && autoContinue) onDoneRef.current();
+  }, [over, autoContinue]);
   // Read out 30 s, 10 s and the end only: not every second.
   const announce = over
     ? 'Rest finished'

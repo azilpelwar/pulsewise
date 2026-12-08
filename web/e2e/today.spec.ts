@@ -1,12 +1,12 @@
 // @covers Today, plans, sessions, coach, profile, auth
 import { expect, test, type Page } from '@playwright/test';
-import { SESSION_KEY, apiRegister, signIn } from './helpers/auth';
+import { apiSignIn, signIn } from './helpers/auth';
 import { expectNoSeriousAxeViolations } from './helpers/axe';
 import { VIEWPORTS, expectNoOverflow } from './helpers/layout';
 
 test.describe('today screen', () => {
   test('starts a workout', async ({ page }) => {
-    await signIn(page);
+    const { token } = await signIn(page);
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'No plan yet' })).toBeVisible();
@@ -29,10 +29,6 @@ test.describe('today screen', () => {
 
     // The session really exists on the server.
     const id = new URL(page.url()).pathname.split('/').pop()!;
-    const token = await page.evaluate(
-      (k) => JSON.parse(sessionStorage.getItem(k) ?? '{}').token as string,
-      SESSION_KEY,
-    );
     const res = await page.request.get(`/api/sessions/${id}`, {
       headers: { authorization: `Bearer ${token}` },
     });
@@ -41,7 +37,7 @@ test.describe('today screen', () => {
   });
 
   test('links to onboarding when safety is not accepted', async ({ page }) => {
-    const user = await apiRegister(page.request);
+    const user = await apiSignIn(page.request);
     // A saved profile but no safety acceptance cannot happen through onboarding; the plan call needs only the profile.
     const put = await page.request.put('/api/me/profile', {
       headers: { authorization: `Bearer ${user.token}` },
@@ -54,11 +50,6 @@ test.describe('today screen', () => {
       },
     });
     expect(put.ok()).toBe(true);
-    const now = Date.now();
-    await page.addInitScript(([key, value]) => sessionStorage.setItem(key, value), [
-      SESSION_KEY,
-      JSON.stringify({ token: user.token, signedInAt: now, refreshedAt: now }),
-    ] as const);
     await page.goto('/');
     await page.getByRole('button', { name: 'Create my plan' }).click();
     await expect(page.getByText('Week 1 · Session 1')).toBeVisible();

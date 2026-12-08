@@ -98,3 +98,176 @@ rows stay not delivered until `make coach-check` runs on a real model.
 | Network | no body > 50 KB, no media | AC-6, NFR-1 |
 | Workout gate | < 768 px message; works ≥ 1280×720 | FR-38 |
 | Pagination | limit default 20, max 100 | §6 |
+
+## CR integration
+
+### CR-1 Voice-first workout, use without login, passwordless email login
+
+Source: docs/CHANGE-REQUESTS.md CR-1 (items CR-1.1–CR-1.17, confirmed by the human in chat 2026-12-08). Every slice
+and screen the CR touches is ✅ built (last commit `a2d5716`), so nothing merges into an unbuilt slice. Because the
+changes cut across API, shared code and three screens, they are built as five new slices (ST-22–ST-26) instead of
+retrofit rows on the built cards. Decisions: D-46.
+
+#### Item map
+| Item | Rule (short) | Touches (state) | New slice |
+|---|---|---|---|
+| CR-1.1 | `POST /api/auth/email/start`: one email, 6-digit code + link, 202 always, 10 min, single use, hashed, newest code wins, 5/email/h + 20/IP/h | ST-01 auth ✅ | ST-22 |
+| CR-1.2 | `POST /api/auth/email/verify` (code or link token) signs in / creates account; 401 CODE_INVALID, 5 wrong burn the code; FR-43 modes at account creation | ST-01 ✅ | ST-22 |
+| CR-1.3 | No passwords: register/login removed (404); `password_hash` nullable, never read or written | ST-01 ✅, ST-12 auth-screens ✅, ST-20 settings ✅ | ST-22 (data), ST-25 (removal, cut-over) |
+| CR-1.4 | 90-day sliding refresh cookie (`HttpOnly`, `SameSite=Strict`, `Path=/api/auth`, `Secure` off localhost), rotation, hashed, family revocation on reuse; `/auth/refresh`, `/auth/logout`; access JWT ≤ 1 h in memory | ST-01 ✅, ST-12 ✅ (useAuth) | ST-22 (API), ST-25 (web) |
+| CR-1.5 | `DELETE /api/me { code }` (fresh email code), revokes all refresh tokens | ST-01 ✅, ST-20 ✅ | ST-22 (API, additive), ST-25 (password path removed, UI) |
+| CR-1.6 | Mail adapter: `console` (dev only, refused in production), `smtp` (Mailpit locally), `resend` | ST-11 deployment ✅ | ST-22 |
+| CR-1.7 | Guest: safety, profile, starter-session workout, all in `localStorage`; next-set from shared `rules` + FR-31 guardrails in the browser; no coach API | ST-02 ✅, ST-08 ✅, ST-13 onboarding ✅, ST-14 today ✅, ST-17 ✅ | ST-23 (shared logic), ST-25 (guest store) |
+| CR-1.8 | Plan, history, resume, model coach need sign-in; those screens offer "Sign in with email" | ST-14 ✅, ST-15 plan ✅, ST-19 history ✅, ST-20 ✅ | ST-25 |
+| CR-1.9 | `POST /api/me/import` once on first sign-in, idempotent client ids, server profile fields win, then guest data cleared | ST-02 ✅, ST-07 sessions ✅ | ST-25 |
+| CR-1.10 | One tap starts: camera + mic together, spoken checklist, auto 3-2-1 after checklist + 1 s start position | ST-16 workout-camera ✅, ST-17 ✅ | ST-26 |
+| CR-1.11 | Set auto-ends: target reached, "stop"/"done", or 3 s without movement after ≥ 1 rep (not before the first rep) | ST-17 ✅, ST-10 (FR-23 engine) ✅ | ST-26 |
+| CR-1.12 | Spoken post-set dialog: RPE → pain → recommendation (or pain stop) → another set / next exercise / finish; captions + buttons | ST-17 ✅ | ST-24 (state machine), ST-26 (wiring) |
+| CR-1.13 | Fixed English grammar: numbers 1–10, effort words, yes/no, pain phrases, repeat/stop/skip/finish; one re-prompt; 2 × 8 s silence → wait for tap | ST-17 ✅ (`parseVoiceCommand`) | ST-24 |
+| CR-1.14 | Voice input on by default, can be turned off; vendor note before first start; mic requested with camera on "Start workout" | ST-17 ✅, ST-20 ✅ | ST-26 |
+| CR-1.15 | Summary bullets read aloud after the last set | ST-18 session-summary ✅ | ST-26 |
+| CR-1.16 | One English message table for every spoken/shown dialog string | ST-17 ✅ | ST-24 |
+| CR-1.17 | Online only: no service worker / offline reload; offline set queue (EC-8) stays | ST-17 ✅ (nothing built for offline reload) | none (audit only) |
+| CR-1.18 | Home = pick an exercise and start (defaults editable); no plan, profile or login needed; safety notice kept | ST-13 onboarding ✅, ST-14 today ✅ | ST-25 |
+| CR-1.19 | `REGISTRATION_MODE` defaults to `open` in every profile, incl. cloud; invite/closed stay available | ST-01 ✅, ST-11 deployment ✅ | ST-22 |
+
+#### Conflicts with SPEC.md (the CR wins on each; the human confirmed the CR in chat 2026-12-08)
+- **FR-1 / API-1 / API-2 / NFR-15 "Passwords hashed with scrypt" / AB-4:** email + password registration and login are
+  replaced by email code or link (CR-1.2, CR-1.3). API-1 and API-2 become 404. AB-4 (password guessing) becomes code
+  guessing: 5 wrong codes burn a code, 5 starts per email per hour (CR-1.1/1.2). Account ownership in FR-1 is unchanged.
+- **NFR-15 / D-6 (tokens):** access tokens stay 1 h JWTs, but renewal moves from a Bearer-token refresh capped 12 h
+  after login to a 90-day sliding `HttpOnly` cookie (CR-1.4). D-6's 12 h `authTime` cap is dropped. D-44's accepted
+  risk "tokens are not revocable" is fixed for refresh tokens (revocable, hashed); access JWTs still live ≤ 1 h.
+- **FR-43 / AC-14 / EC-11:** modes now apply when verify would create an account; the invite code is given at start
+  and used (atomically) at verify. Status codes kept (400 INVITE_REQUIRED, 422 INVITE_INVALID, 403 REGISTRATION_CLOSED).
+- **FR-49 / API-19:** `DELETE /api/me` takes `{ code }` (a fresh email code) instead of `{ password }` (CR-1.5).
+- **UI-1:** `/login` becomes email → code; `/register` redirects to `/login` (one flow creates or signs in). New route
+  `/login/link` for the email link. FR-37's screen count is unchanged (UI-1 still one screen).
+- **UI-3 / UI-5 / FR-2:** guests can open Today and Workout without an account (CR-1.7); safety acceptance is still
+  required first, kept in the browser for guests.
+- **FR-26:** voice input off by default → **on** by default (CR-1.14); still optional, note still shown; the fixed
+  command set grows to the CR-1.13 grammar.
+- **MED-2:** the microphone is requested together with the camera on "Start workout", not on the voice toggle
+  (CR-1.14). Still never recorded or uploaded; stopped with the camera.
+- **FR-23 / FR-21:** a new auto-end (3 s without movement after ≥ 1 rep, CR-1.11) is added beside the existing ones;
+  the 10 s out-of-frame confirmation stays. FR-29's RPE + pain answers are now also accepted by voice (same values).
+- **FR-14:** calibration (2 s still) runs inside the spoken 3-2-1 after the 1 s start-position hold (CR-1.10, D-46).
+- **NFR-6:** "after first load works offline" is dropped (CR-1.17); the set queue and EC-8 stay.
+
+#### Retrofit now
+None as separate retrofit steps: every item lands through the new slices below, which edit the built code they
+touch and update the built cards' rows they supersede (listed per slice). Each slice keeps the whole suite green,
+so the order is additive first, cut-over second.
+
+#### New slices (build order, after ST-21; before the release steps in item 23)
+24. [ST-22](stories/ST-22-auth-passwordless.md) · auth-passwordless · slice (API) · ST-01, ST-11 · 🔴
+25. [ST-23](stories/ST-23-guest-coach-shared.md) · guest-coach-shared · slice (shared/) · ST-08 · 🟡
+26. [ST-24](stories/ST-24-voice-dialog-core.md) · voice-dialog-core · slice (web, no UI) · ST-17 · 🟡
+27. [ST-25](stories/ST-25-guest-mode-and-login-ui.md) · guest-mode-and-login-ui · ui-slice + API cut-over · ST-22, ST-23 · 🔴
+28. [ST-26](stories/ST-26-voice-first-workout.md) · voice-first-workout · ui-slice · ST-24, ST-25 (port interface only) · 🔴
+29. `/redteam` again (auth changed), then `/spec-audit`, `/docs`, `/release`.
+
+- **ST-22 auth-passwordless** (CR-1.1, 1.2, 1.4, 1.5 API, 1.6, 1.3 data part). Additive only: register, login, the
+  Bearer refresh and `DELETE /me { password }` keep working until ST-25 cuts over, so the built web app and every
+  e2e spec stay green.
+  - Files: `src/modules/auth/{email-routes,email-service,email-repo,refresh-service,refresh-repo,cookie}.ts`,
+    `src/modules/auth/mailer/{index,console,smtp,resend,templates}.ts` (adapter; `buildApp({ mailer })` lets tests
+    inject an outbox), `migrations/007_email_login.sql`, `docker-compose.yml` + `docker-compose.dev.yml` (Mailpit,
+    loopback 1025/8025), `docker-compose.cloud.yml` + `.env.example` (`MAIL_TRANSPORT`, `MAIL_FROM`,
+    `MAIL_SMTP_URL`, `MAIL_RESEND_API_KEY`, `PUBLIC_BASE_URL`, `REFRESH_TTL_DAYS=90`, `LOGIN_CODE_TTL_MIN=10`,
+    `COOKIE_SECURE=auto`), `web/e2e/helpers/mailpit.ts` (reads the newest message for an address via Mailpit's HTTP
+    API), `test/helpers/mail.ts` (in-process outbox), `docs/DEPLOY.md` (mail transport section).
+  - Shared lines (main agent): `src/app.ts` (routes, cookie parsing), `src/config.ts` (mail, cookie, TTL vars and the
+    startup refusal of `console` when `NODE_ENV=production`), `src/lib/errors.ts` (`CODE_INVALID`),
+    `src/plugins/*` (pino redact: `code`, `token`, `cookie`, `set-cookie`).
+  - Dependency: `nodemailer` for SMTP (D-46; `resend` uses plain `fetch`). Also `@fastify/cookie` (D-46).
+  - Migration 007 (additive): new tables `email_login_codes` (id, email citext, code_hmac, link_token_hash UNIQUE,
+    invite_code_hash NULL, attempts int DEFAULT 0 CHECK ≤ 5, expires_at, consumed_at NULL, created_at; index on
+    (email, created_at DESC)) and `refresh_tokens` (id, user_id FK ON DELETE CASCADE, family_id uuid, token_hash
+    UNIQUE, expires_at, rotated_at NULL, revoked_at NULL, created_at; indexes on user_id and family_id);
+    `ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL` — relaxes a constraint only, every existing row and
+    every old write stays valid, so it counts as additive-compatible (no data changes, no DROP COLUMN, no RENAME).
+  - Tests: `test/auth-email.test.ts`, `test/auth-session.test.ts`, `test/mailer.test.ts` (rows on the card), plus an
+    old-data test: a user created by the old register (with a password hash) signs in by email.
+- **ST-23 guest-coach-shared** (CR-1.7 logic part). Move `rulesNextSet`, `rulesMessageFor`, `rulesSummary` and the
+  FR-31 `clampRecommendation` (+ bounds, clamp rule ids) into `shared/coach/` as pure TypeScript (no Node, Fastify,
+  DOM or React imports), plus `shared/coach/starter.ts` (the built-in guest starter session, D-46).
+  `src/modules/coach/guardrails.ts` and `providers/rules.ts` become re-exports, so behaviour is unchanged and the
+  existing coach tests pass untouched (`test/coach-guardrails.test.ts`, `test/coach-rules.test.ts`,
+  `test/coach-next-set.test.ts`, `test/coach-summary.test.ts`). No migration. New tests: `test/shared-coach.test.ts`,
+  `web/src/sharedCoach.test.ts` (the web build imports `@shared/coach`).
+- **ST-24 voice-dialog-core** (CR-1.12 state machine, CR-1.13, CR-1.16). Framework-free TypeScript in
+  `web/src/voice/` (`grammar.ts`, `dialog.ts`, `messages.en.ts`, `index.ts`): transcripts and timer ticks in, `say` /
+  `show` / `listen` / `result` events out; no DOM, no React, no speech API. No migration. Tests:
+  `web/src/voice/grammar.test.ts`, `web/src/voice/dialog.test.ts`, `web/src/voice/messages.test.ts`.
+- **ST-25 guest-mode-and-login-ui** (CR-1.2/1.4/1.5 web, CR-1.3 cut-over, CR-1.7 store, CR-1.8, CR-1.9). The biggest
+  slice: it removes the password paths and switches every consumer in one change.
+  - API: `src/modules/import/**` (`POST /api/me/import`), `src/modules/sessions/**` (nullable `planId`/`week`/`sessionIndex` in responses), removal of `POST /api/auth/register`, `/api/auth/login`,
+    the Bearer refresh and `DELETE /me { password }` from `src/modules/auth/**`; `test/helpers/auth.ts` `createUser`
+    signs in by email through the test outbox; `test/auth.test.ts`, `test/edge-auth.test.ts`, `test/abuse.test.ts`,
+    `test/security.test.ts`, `test/hardening.test.ts`, `test/edge-health.test.ts`, `test/edge-profile.test.ts`,
+    `redteam/probes/*.mjs`, `load/seed.mjs` move to the email flow (expectations that change are listed in the reply).
+  - Migration 008 (additive): `sessions.client_id uuid NULL`, `UNIQUE (user_id, client_id)`, `sessions.source text
+    NOT NULL DEFAULT 'app' CHECK (source IN ('app','guest_import'))`, `set_logs.client_id uuid NULL`; `sessions.plan_id`,
+    `week`, `session_index` DROP NOT NULL (guest sessions have no plan; relaxing only, existing rows unchanged) with a
+    CHECK that the three are all set or all null.
+  - Web: `web/src/hooks/**` (except `useWorkoutSettings.ts`), `web/src/api/{client,types}.ts`,
+    `web/src/data/**` (new: `port.ts` the storage-agnostic workout data interface, `apiStore.ts`, `guestStore.ts`,
+    `importGuest.ts`), `web/src/router.tsx`, `web/src/pages/{Login,LoginLink,Today,Plan,History,Settings,Onboarding}.tsx`
+    + tests, `Register.tsx` removed (route redirects), `web/e2e/{auth,guest,settings,today,plan,history,onboarding}.spec.ts`,
+    `web/e2e/helpers/auth.ts` (signs in by email via Mailpit).
+  - Built cards it updates when it lands: ST-01 (rows .1–.4, .9–.11 rewritten to the email flow), ST-12, ST-20 (delete
+    with code), ST-13, ST-14, ST-15, ST-19 (guest states).
+- **ST-26 voice-first-workout** (CR-1.10, 1.11, 1.12 wiring, 1.14, 1.15). Wires ST-24's dialog into the Workout
+  screen through `web/src/data/port.ts` (from ST-25's interface, written first by the coordinator).
+  - Files: `web/src/pages/Workout.tsx` + test, `web/src/components/workout/**` (incl. `setEngine.ts` auto-start /
+    auto-end, `VoiceInput.tsx`, `SetFeedback.tsx` as the on-screen fallback, new `DialogCaption.tsx`),
+    `web/src/vision/voice.ts` (one recogniser, paused while speaking), `web/src/hooks/useWorkoutSettings.ts` (voice
+    input default on), `web/src/pages/SessionSummary.tsx` (read aloud), `web/e2e/workout-flow.spec.ts`,
+    `web/e2e/workout-camera.spec.ts`, `web/e2e/helpers/fakeSpeech.ts` (scripted `SpeechRecognition` /
+    `speechSynthesis` init script).
+  - Built cards it updates when it lands: ST-17 (row .6 mic on toggle → with camera), ST-16 (one getUserMedia with
+    audio), ST-18 (read aloud).
+  - No migration. Tests on the card (component, core and e2e with injected landmarks + fake speech).
+
+#### Parallel plan
+Migration numbers: 007 ST-22, 008 ST-25.
+
+| wave | item | command | depends on | owns (writes) |
+|---|---|---|---|---|
+| CR-a | ST-22 auth-passwordless | slice | ST-01, ST-11 | `src/modules/auth/**` (additions), `src/modules/auth/mailer/**`, `migrations/007`, compose files, `.env.example`, `test/auth-email.test.ts`, `test/auth-session.test.ts`, `test/mailer.test.ts`, `test/helpers/mail.ts`, `web/e2e/helpers/mailpit.ts`, `docs/DEPLOY.md` |
+| CR-a | ST-23 guest-coach-shared | slice | ST-08 | `shared/coach/**`, `src/modules/coach/{guardrails.ts,providers/rules.ts}` (re-exports), `test/shared-coach.test.ts`, `web/src/sharedCoach.test.ts` |
+| CR-a | ST-24 voice-dialog-core | slice | ST-17 | `web/src/voice/**` |
+| CR-b | ST-25 guest-mode-and-login-ui | ui-slice | ST-22, ST-23 | `src/modules/import/**`, `src/modules/sessions/**`, `src/modules/auth/**` (removals), `migrations/008`, `test/helpers/auth.ts` and the API tests listed above, `redteam/probes/*`, `load/seed.mjs`; web: `src/hooks/**` except `useWorkoutSettings.ts`, `src/api/**`, `src/data/**`, `src/router.tsx`, `src/pages/{Login,LoginLink,Register,Today,Plan,History,Settings,Onboarding}.tsx`, `e2e/helpers/auth.ts`, the e2e specs of those screens + `e2e/guest.spec.ts` |
+| CR-b | ST-26 voice-first-workout | ui-slice | ST-24 (+ `web/src/data/port.ts` written before the wave) | `web/src/pages/{Workout,SessionSummary}.tsx`, `web/src/components/workout/**`, `web/src/vision/voice.ts`, `web/src/hooks/useWorkoutSettings.ts`, `web/e2e/workout-flow.spec.ts`, `web/e2e/workout-camera.spec.ts`, `web/e2e/helpers/fakeSpeech.ts` |
+
+Wave CR-a items share no files: ST-22 is `src/modules/auth/` + infra, ST-23 is `shared/coach/` + two coach re-export
+files, ST-24 is `web/src/voice/`. Main agent keeps `src/app.ts`, `src/config.ts`, `src/lib/errors.ts`,
+`src/plugins/*`, `docs/PLAN.md`, `docs/DECISIONS.md`, `package.json`/lockfiles.
+Wave CR-b: before it starts the coordinator writes `web/src/data/port.ts` (the `WorkoutDataPort` interface:
+`getSession`, `logSet`, `nextSet`, `complete`, `summarise`) and `web/src/voice/index.ts` is already public from ST-24.
+ST-25 owns hooks, auth, storage and every page except Workout and SessionSummary; ST-26 owns `pages/Workout.tsx`,
+`pages/SessionSummary.tsx`, `components/workout/**`, `vision/voice.ts` and `hooks/useWorkoutSettings.ts`. The guest
+workout e2e (`e2e/guest.spec.ts`) is ST-25's; ST-26's e2e runs signed in. After both land, the coordinator runs the
+full suite once (both touched e2e helpers).
+
+#### Checklist
+- [ ] CR-1.1 email start: 202 same body, code + link, 10 min, single use, hashed, newest wins, limits — slice auth-passwordless — test test/auth-email.test.ts:sends one email with a code and a link and answers the same for any email
+- [ ] CR-1.2 email verify: code or link, creates account, CODE_INVALID, 5 wrong burn, FR-43 modes — slice auth-passwordless — test test/auth-email.test.ts:signs in an existing user and creates a new one with the code
+- [ ] CR-1.3 no passwords: register/login 404, password_hash nullable — slices auth-passwordless (data), guest-mode-and-login-ui (removal) — test test/auth.test.ts:returns 404 for the removed password routes
+- [ ] CR-1.4 90-day sliding refresh cookie, rotation, hashed, family revocation, logout — slice auth-passwordless — test test/auth-session.test.ts:rotates the refresh cookie and revokes the family on reuse
+- [ ] CR-1.5 DELETE /me { code }, revokes refresh tokens — slices auth-passwordless, guest-mode-and-login-ui (UI) — test test/auth-email.test.ts:deletes the account with a fresh email code
+- [ ] CR-1.6 mail adapter console/smtp/resend, console refused in production — slice auth-passwordless — test test/mailer.test.ts:refuses the console transport in production
+- [ ] CR-1.7 guest workout in the browser with shared rules + guardrails, no coach API — slices guest-coach-shared, guest-mode-and-login-ui — test web/e2e/guest.spec.ts:does a starter workout as a guest without any API call but config
+- [ ] CR-1.8 plan, history, resume, model coach need sign-in; sign-in offer — slice guest-mode-and-login-ui — test web/src/pages/History.test.tsx:offers sign-in to a guest
+- [ ] CR-1.9 one-time idempotent import on first sign-in, server wins, guest data cleared — slice guest-mode-and-login-ui — test test/import.test.ts:imports guest data once and keeps server profile fields
+- [ ] CR-1.10 one tap: camera + mic, spoken checklist, auto 3-2-1 — slice voice-first-workout — test web/e2e/workout-flow.spec.ts:starts the set by itself after one tap
+- [ ] CR-1.11 auto-end: target, "stop"/"done", 3 s still after ≥ 1 rep — slice voice-first-workout — test web/src/components/workout/setEngine.test.ts:ends the set after 3 s without movement only after a rep
+- [ ] CR-1.12 spoken post-set dialog with captions and buttons — slices voice-dialog-core, voice-first-workout — test web/e2e/workout-flow.spec.ts:runs the post-set conversation by voice
+- [ ] CR-1.13 fixed English grammar, one re-prompt, 2 × 8 s silence → tap — slice voice-dialog-core — test web/src/voice/grammar.test.ts:understands numbers, effort words and pain phrases
+- [ ] CR-1.14 voice input on by default, note before first start, mic with camera — slice voice-first-workout — test web/src/components/workout/VoiceInput.test.tsx:is on by default and shows the vendor note before the first start
+- [ ] CR-1.15 summary bullets read aloud — slice voice-first-workout — test web/src/pages/SessionSummary.test.tsx:reads the bullets aloud after the last set
+- [ ] CR-1.16 one English message table — slice voice-dialog-core — test web/src/voice/messages.test.ts:takes every dialog string from the English table
+- [ ] CR-1.18 pick an exercise and start, no plan/profile/login — slice guest-mode-and-login-ui — test web/e2e/guest.spec.ts:starts a chosen exercise from home without signing in
+- [ ] CR-1.19 registration open by default in every profile — slice auth-passwordless — test test/deployment.test.ts:defaults registration to open in every profile
+- [ ] CR-1.17 online only, no service worker; EC-8 queue kept — no slice (nothing to build) — test web/src/vision/pendingSets.test.ts:keeps offline sets and retries

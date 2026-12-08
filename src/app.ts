@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
@@ -14,8 +15,10 @@ import { config as defaultConfig, secureOriginOf, type Config } from './config.j
 import { createPool } from './db/pool.js';
 import { AppError, appError, retryAfterOf } from './lib/errors.js';
 import { inspectJson } from './lib/json-guard.js';
-import { authRoutes } from './modules/auth/routes.js';
-import { createAuthService } from './modules/auth/service.js';
+import { emailAuthRoutes } from './modules/auth/email-routes.js';
+import { createEmailLogin } from './modules/auth/email-service.js';
+import { createMailer, type Mailer } from './modules/auth/mailer/index.js';
+import { createRefreshService } from './modules/auth/refresh-service.js';
 import type { BuildChainDeps } from './modules/coach/chain.js';
 import { installCoach, type ChainSink } from './modules/coach/limits.js';
 import { coachRoutes } from './modules/coach/routes.js';
@@ -23,6 +26,7 @@ import { coachStatusRoutes } from './modules/coach/status.js';
 import { profileRoutes } from './modules/profile/routes.js';
 import { safetyRoutes } from './modules/safety/routes.js';
 import { exerciseRoutes } from './modules/exercises/routes.js';
+import { importRoutes } from './modules/import/routes.js';
 import { planRoutes } from './modules/plans/routes.js';
 import { sessionRoutes } from './modules/sessions/routes.js';
 import { registerAuth } from './plugins/auth.js';
@@ -47,6 +51,8 @@ export interface AppDeps {
   coach?: Pick<BuildChainDeps, 'fakeScripts' | 'fetch'> & { exposeChain?: ChainSink };
   /** Send app logs here instead of stdout (tests capture pino output to check for secrets). */
   logStream?: { write(msg: string): void };
+  /** Send email through this instead of MAIL_TRANSPORT (tests inject an in-process outbox, D-46). */
+  mailer?: Mailer;
 }
 
 export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {}): Promise<FastifyInstance> {
@@ -69,11 +75,16 @@ export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {
           'req.body.token',
           'req.body.inviteCode',
           'req.body.currentPassword',
+          'req.body.code',
+          'res.headers["set-cookie"]',
         ],
         censor: '[redacted]',
       },
     },
   }).withTypeProvider<ZodTypeProvider>();
+
+  // Refuses to build without a real transport in production (CR-1.6); tests inject an outbox instead.
+  const mailer = deps.mailer ?? createMailer(config, app.log);
 
   const ownPool = !deps.pool;
   const db = deps.pool ?? createPool(config);
@@ -121,6 +132,8 @@ export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {
     });
   }
   await app.register(cors, { origin: [config.PUBLIC_ORIGIN] });
+  // Parses the pw_refresh cookie (CR-1.4); the token is random, so the cookie is not signed.
+  await app.register(cookie);
   await app.register(rateLimit, { max: config.RATE_LIMIT_MAX, timeWindow: '1 minute' });
 
   app.addHook('onSend', async (req, reply) => {
@@ -184,12 +197,21 @@ export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {
     appName: config.APP_NAME,
     registrationMode: config.REGISTRATION_MODE,
   });
-  await app.register(authRoutes, {
+  // POST /auth/register and /auth/login are gone (CR-1.3, ST-25): only the email sign-in remains.
+  const emailLogin = createEmailLogin({ db, config, now, mailer });
+  await app.register(emailAuthRoutes, {
     prefix: '/api',
-    service: createAuthService({ db, config, now, signToken: app.signToken }),
+    emailLogin,
+    refresh: createRefreshService({ db, config, now, signToken: app.signToken }),
+    config,
   });
-  await app.register(profileRoutes, { prefix: '/api' });
+  await app.register(profileRoutes, {
+    prefix: '/api',
+    consumeLoginCode: emailLogin.consumeLoginCode,
+    config,
+  });
   await app.register(safetyRoutes, { prefix: '/api' });
+  await app.register(importRoutes, { prefix: '/api', userPerHour: 30 });
   await app.register(exerciseRoutes, { prefix: '/api' });
   await app.register(coachStatusRoutes, { prefix: '/api' });
   await app.register(coachRoutes, { prefix: '/api' });

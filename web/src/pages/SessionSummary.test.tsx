@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, api } from '@/api/client';
 import type { SessionDetail, SetLog } from '@/api/types';
 import { ToastProvider } from '@/components/ui';
@@ -71,12 +71,12 @@ function Source() {
   return <p data-testid="source">{useLastCoachSource() ?? 'none'}</p>;
 }
 
-function renderPage() {
+function renderPage(state?: unknown) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
       <ToastProvider>
-        <MemoryRouter initialEntries={['/sessions/sess-1']}>
+        <MemoryRouter initialEntries={[{ pathname: '/sessions/sess-1', state }]}>
           <Source />
           <Routes>
             <Route path="/sessions/:sessionId" element={<SessionSummary />} />
@@ -255,5 +255,53 @@ describe('SessionSummary', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Could not delete');
     expect(within(dialog).getByRole('button', { name: 'Delete' })).toBeEnabled();
+  });
+});
+
+describe('SessionSummary read aloud', () => {
+  const spoken: string[] = [];
+  beforeEach(() => {
+    spoken.length = 0;
+    class Utterance extends EventTarget {
+      volume = 1;
+      voice: unknown = null;
+      constructor(public text: string) {
+        super();
+      }
+    }
+    vi.stubGlobal('SpeechSynthesisUtterance', Utterance);
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: {
+        speaking: false,
+        pending: false,
+        // Each utterance ends a moment later, so the next one waits for it.
+        speak: (u: Utterance) => {
+          spoken.push(u.text);
+          setTimeout(() => u.dispatchEvent(new Event('end')), 5);
+        },
+        cancel: vi.fn(),
+        getVoices: () => [],
+      },
+    });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(window, 'speechSynthesis');
+    vi.unstubAllGlobals();
+  });
+
+  it('reads the bullets aloud after the last set', async () => {
+    vi.mocked(api.getSession).mockResolvedValue(makeSession());
+    const first = renderPage({ readAloud: true });
+    expect(await screen.findByText('Solid squats.')).toBeInTheDocument();
+    await waitFor(() => expect(spoken).toEqual(['Solid squats.', 'Plank held 40 s.', 'Rest well.']));
+    first.unmount();
+
+    // Opened any other way (History, a reload): shown, not spoken.
+    spoken.length = 0;
+    renderPage();
+    expect(await screen.findByText('Solid squats.')).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(spoken).toEqual([]);
   });
 });

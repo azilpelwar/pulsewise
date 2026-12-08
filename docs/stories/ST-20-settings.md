@@ -28,6 +28,7 @@ Capabilities: web
 - @covers: Settings, profile, coach, exercises
 
 ## Out of scope
+- Changed by CR-1: delete account takes an emailed code and guests see a sign-in offer (ST-25); voice input default on (ST-26).
 - —
 
 ## Done when

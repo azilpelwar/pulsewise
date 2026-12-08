@@ -9,17 +9,17 @@ Capabilities: api, db
 ## Acceptance criteria
 | AC | Given / When / Then | Spec | Test |
 |---|---|---|---|
-| ST-01.1 | Given open mode, when POST /api/auth/register with a valid email and 8-char password, then 201 with token and user {id,email,createdAt}, email lower-cased | SPEC.md:366 | test/auth.test.ts › registers a user in open mode |
-| ST-01.2 | Given an existing email in any case, when register, then 409 EMAIL_TAKEN | SPEC.md:128 | test/auth.test.ts › rejects a duplicate email case-insensitively |
-| ST-01.3 | Given a 7-char or 129-char password or bad email, when register, then 400 VALIDATION_ERROR | SPEC.md:128 | test/auth.test.ts › rejects invalid registration input |
-| ST-01.4 | Given a user, when login with right and wrong credentials, then 200 token / 401 INVALID_CREDENTIALS with identical message for unknown email | SPEC.md:367 | test/auth.test.ts › logs in and hides which credential was wrong |
-| ST-01.5 | Given invite mode, when register with no code / unknown / expired / used-up code, then 400 INVITE_REQUIRED / 422 INVITE_INVALID ×3; a valid code works and uses increases by 1 | SPEC.md:643 | test/auth.test.ts › enforces invite codes in invite mode |
-| ST-01.6 | Given closed mode, when register, then 403 REGISTRATION_CLOSED, and login still works | SPEC.md:643 | test/auth.test.ts › rejects registration but allows login in closed mode |
-| ST-01.7 | Given a 1-use code, when 20 registrations race with it, then exactly one 201 | SPEC.md:579 | test/auth.test.ts › redeems a single-use invite exactly once under concurrency |
+| ST-01.1 | Superseded by CR-1 (D-46): open-mode sign-up is POST /api/auth/email/start + verify, created:true, email lower-cased (ST-22.6); register is 404 (ST-25.1) | SPEC.md:366 | test/auth-email.test.ts › signs in an existing user and creates a new one with the code |
+| ST-01.2 | Superseded by CR-1 (D-46): an existing email in any case signs into the same account, created:false; 409 cannot happen | SPEC.md:128 | test/abuse.test.ts › email is normalised: case and surrounding spaces count as the same account and the same email limit |
+| ST-01.3 | Superseded by CR-1 (D-46): no password; invalid email or code input on start/verify is 400 VALIDATION_ERROR (ST-22.3/.8) | SPEC.md:128 | test/auth-email.test.ts › expires codes after 10 minutes and accepts each once |
+| ST-01.4 | Superseded by CR-1 (D-46): login is 404; start answers known and unknown email identically (ST-22.1) | SPEC.md:367 | test/auth.test.ts › returns 404 for the removed password routes |
+| ST-01.5 | Superseded by CR-1 (D-46): invite mode applies when verify would create an account (ST-22.9) | SPEC.md:643 | test/auth-email.test.ts › applies invite mode when verify would create an account |
+| ST-01.6 | Superseded by CR-1 (D-46): closed mode refuses new accounts and still signs in existing ones (ST-22.10) | SPEC.md:643 | test/auth-email.test.ts › refuses new accounts but signs in existing users in closed mode |
+| ST-01.7 | Superseded by CR-1 (D-46): a 1-use invite under 20 parallel verifies creates exactly one account (ST-22.11) | SPEC.md:579 | test/auth-email.test.ts › redeems a single-use invite exactly once under concurrency |
 | ST-01.8 | Given the admin script, when run with --uses 2 --days 3, then it prints a 32-character base32 code once and stores only its sha256 with max_uses 2 and expiry in 3 days | SPEC.md:331 | test/invite-script.test.ts › creates a hashed invite code with uses and expiry |
-| ST-01.9 | Given 5 registrations from one IP in an hour, when a 6th, then 429 RATE_LIMITED with retryAfterSeconds | SPEC.md:595 | test/auth.test.ts › limits registrations per IP |
-| ST-01.10 | Given 10 login attempts for one email from many IPs in 15 min, when an 11th, then 429; separately 10 attempts from one IP across many emails, then 429 | SPEC.md:596 | test/auth.test.ts › limits login attempts per email and IP |
-| ST-01.11 | Given a token, when POST /api/auth/refresh, then 200 new token with exp 1 h and same authTime; expired token, authTime older than 12 h, or a deleted user → 401 | SPEC.md:564 | test/auth.test.ts › refreshes a valid token and rejects an expired one |
+| ST-01.9 | Superseded by CR-1 (D-46): sign-up limit is the email start limit, 20 per IP and 5 per email per hour (ST-22.5) | SPEC.md:595 | test/auth-email.test.ts › limits starts per email and per IP |
+| ST-01.10 | Superseded by CR-1 (D-46): per-email wrong-code cap 10/day and per-IP verify 30/15 min | SPEC.md:596 | test/abuse.test.ts › per email: after 10 wrong codes the 11th attempt is 429 even from fresh IPs and with the right code |
+| ST-01.11 | Superseded by CR-1 (D-46): refresh uses the HttpOnly cookie with a 1 h access token and 90-day sliding expiry (ST-22.13) | SPEC.md:564 | test/auth-session.test.ts › slides the 90-day expiry on every refresh |
 
 ## Interfaces
 - Endpoints: POST /api/auth/register, /api/auth/login, /api/auth/refresh, GET /api/config (docs/API.md §Public)
@@ -36,6 +36,7 @@ Capabilities: api, db
 - @covers: auth
 
 ## Out of scope
+- Changed by CR-1: email code/link sign-in and cookie refresh added by ST-22; register, login, the Bearer refresh and password delete removed by ST-25, which rewrites rows .1–.4 and .9–.11.
 - Password reset, email verification.
 
 ## Done when

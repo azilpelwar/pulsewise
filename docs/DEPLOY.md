@@ -19,7 +19,7 @@ browser --HTTPS--> host TLS proxy --HTTP--> web (nginx, 127.0.0.1:8080) --> app 
 | Profile | Command | Database | `TRUST_PROXY_HOPS` |
 |---|---|---|---|
 | Local | `docker compose up --build` (UI on :8080) | `db` service in the file | 1 (nginx) |
-| Demo tunnel | local profile plus a tunnel agent pointing at `localhost:8080`; set `TRUST_PROXY_HOPS=2`, `PUBLIC_ORIGIN=https://<tunnel host>`, `REGISTRATION_MODE=invite` and a real `JWT_SECRET` (below) | `db` service | 2 (tunnel + nginx) |
+| Demo tunnel | local profile plus a tunnel agent pointing at `localhost:8080`; set `TRUST_PROXY_HOPS=2`, `PUBLIC_ORIGIN=https://<tunnel host>` and a real `JWT_SECRET` (below); optionally `REGISTRATION_MODE=invite` to keep strangers out (registration is open by default) | `db` service | 2 (tunnel + nginx) |
 | Cloud | `docker compose -f docker-compose.cloud.yml up -d --build` | external, `DATABASE_URL` | 2 (host proxy + nginx) |
 
 Compose publishes the web container on `127.0.0.1:8080` only, so a tunnel agent on the same host works but other machines on the LAN cannot reach it; widen that binding only after setting a real `JWT_SECRET` (the app refuses the compose default secret with `TRUST_PROXY_HOPS` >= 2 or a non-open `REGISTRATION_MODE`).
@@ -45,7 +45,11 @@ Create `.env` next to `docker-compose.cloud.yml` (`cp .env.example .env`; never 
 | `PUBLIC_ORIGIN` | `https://health.zilpelwar.com` (turns on the HTTPS redirect and HSTS) |
 | `DATABASE_URL` | your managed Postgres, e.g. `postgres://user:pass@host:5432/db?sslmode=require` |
 | `JWT_SECRET` | `openssl rand -base64 48`. The app refuses to start in production with the dev value, a placeholder, or fewer than 32 characters |
-| `REGISTRATION_MODE` | `invite` (cloud default), `open` or `closed` |
+| `REGISTRATION_MODE` | `open` (default in every profile, CR-1.19), `invite` or `closed` |
+| `MAIL_TRANSPORT` | `smtp` or `resend` (required: the app refuses to start in production without one, and refuses `console`). See "Sign-in email" below |
+| `MAIL_FROM` | sender, e.g. `Health <no-reply@health.zilpelwar.com>` (a domain your mail provider verified) |
+| `PUBLIC_BASE_URL` | base of the emailed sign-in link; default `PUBLIC_ORIGIN` (never taken from the request's Host header) |
+| `COOKIE_SECURE` | `auto` (default: `Secure` on HTTPS requests from the trusted proxy), `true` or `false` |
 | `APP_NAME` | display name, default `Health` |
 | `COACH_PROVIDERS` | `rules` (built-in, no model). For a hosted model add its name, e.g. `hosted,rules`, plus `COACH_HOSTED_*` (see `.env.example`); keep the token in the secret store |
 
@@ -54,6 +58,26 @@ allowed to (or an admin must create both extensions in the target database first
 a privileged role or via their console.
 
 Check the file without building anything: `make cloud-config`.
+
+### Sign-in email (CR-1.6, D-46)
+
+Sign-in is by a 6-digit code or a link sent by email, so production needs a real mail account. Choose one:
+
+- **SMTP** (any provider): `MAIL_TRANSPORT=smtp`, `MAIL_SMTP_URL=smtps://<user>:<password>@<host>:465` (or
+  `smtp://...:587`, upgraded with STARTTLS when the server offers it). The URL holds a password: keep it in `.env` or
+  the secret store.
+- **Resend** (HTTPS API): `MAIL_TRANSPORT=resend`, `MAIL_RESEND_API_KEY=<key>` (secret store),
+  `MAIL_RESEND_URL=https://api.resend.com/emails`.
+
+Both need `MAIL_FROM` on a domain the provider has verified (SPF/DKIM), or messages land in spam. The code and link
+live 10 minutes (`LOGIN_CODE_TTL_MIN`); starts are limited to 5 per email and 20 per IP per hour, verifies to 30 per
+IP per 15 minutes. The app never logs codes, links, tokens or cookies; only the development `console` transport
+prints them, and it is refused when `NODE_ENV=production`.
+
+Locally, `docker compose up` sends through Mailpit (`axllent/mailpit`): open http://localhost:8025 to read the code.
+With `make db` plus `npm run dev` on the host, start Mailpit too (`docker compose -f docker-compose.yml -f
+docker-compose.dev.yml up -d mailpit`) and set `MAIL_TRANSPORT=smtp MAIL_SMTP_URL=smtp://127.0.0.1:1025`, or use
+`MAIL_TRANSPORT=console` and read the code from the app log.
 
 ## 3. TLS
 

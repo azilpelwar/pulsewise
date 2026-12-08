@@ -25,7 +25,7 @@ export const settingsSchema = z.object({
 export type Settings = z.infer<typeof settingsSchema>;
 
 /** The size cap applies to what the client sent (before stripping), so junk cannot hide behind unknown keys. */
-const settingsInput = z
+export const settingsInput = z
   .record(z.string(), z.unknown())
   .refine((s) => Buffer.byteLength(JSON.stringify(s)) <= SETTINGS_MAX_BYTES, {
     message: 'settings must be at most 8 KB',
@@ -58,5 +58,11 @@ export const profileResponse = z.object({
 });
 export type Profile = z.infer<typeof profileResponse>;
 
-export const deleteAccountBody = z.object({ password: z.string().min(1).max(128) });
+/**
+ * `{ code }`: a fresh email code from POST /api/auth/email/start for the user's own email (CR-1.5). The password form
+ * is gone since the ST-25 cut-over (CR-1.3): `{ password }` alone is 400. A link token is not accepted (D-46).
+ */
+export const deleteAccountBody = z.object({
+  code: z.string().regex(/^\d{6}$/, 'The code is 6 digits'),
+});
 export type DeleteAccountBody = z.infer<typeof deleteAccountBody>;

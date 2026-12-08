@@ -1,9 +1,8 @@
 import { Link, Route, Routes } from 'react-router-dom';
 import Layout from '@/components/Layout';
 import { Card, EmptyState, PageShell, buttonClasses } from '@/components/ui';
-import { useAuth } from '@/hooks/useAuth';
 
-function NotFoundView({ signedIn }: { signedIn: boolean }) {
+function NotFoundView() {
   return (
     <PageShell title="Page not found">
       <Card flush>
@@ -12,8 +11,8 @@ function NotFoundView({ signedIn }: { signedIn: boolean }) {
           description="The address may be wrong, or the page may have moved."
           headingLevel={2}
           action={
-            <Link to={signedIn ? '/' : '/login'} className={buttonClasses()}>
-              {signedIn ? 'Today' : 'Sign in'}
+            <Link to="/" className={buttonClasses()}>
+              Today
             </Link>
           }
         />
@@ -22,14 +21,12 @@ function NotFoundView({ signedIn }: { signedIn: boolean }) {
   );
 }
 
-/** Unknown routes: reachable signed out (no redirect to /login); signed-in users keep the app shell. */
+/** Unknown routes: a not-found view inside the app shell, for guests and signed-in users alike (CR-1.7). */
 export default function NotFound() {
-  const { isAuthenticated } = useAuth();
-  if (!isAuthenticated) return <NotFoundView signedIn={false} />;
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route path="*" element={<NotFoundView signedIn />} />
+        <Route path="*" element={<NotFoundView />} />
       </Route>
     </Routes>
   );

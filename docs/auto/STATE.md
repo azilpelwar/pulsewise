@@ -1,5 +1,7 @@
 # Auto-mode state
 
+> 2026-12-08: CR-1 done and checkpointed (see RUN.md "CR-1"). Remaining gaps are listed by `make spec-audit`.
+
 | id | step | command | args | group | status | notes |
 |----|------|---------|------|-------|--------|-------|
 | S01 | plan | spec-to-plan | | | done | reviewer + product-owner passes done |
@@ -32,4 +34,4 @@
 | S28 | red team | redteam | | | done | |
 | S29 | spec audit | spec-audit | | | done | real data; gaps go in REPORT.md |
 | S30 | docs | docs | | | done | |
-| S31 | release check | release | | | todo | local only, never push |
+| S31 | release check | release | | | done | local release check: fresh clone ok; release gate lists 53 gaps for the human |

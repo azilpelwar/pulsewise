@@ -2,7 +2,7 @@
 //   LLM=yes (coach) -> prompt injection + untrusted model output + output bounds.
 //   MEDIA=camera microphone, ML=browser -> headers (covered in security.mjs) + no server media surface.
 // Not present (so not probed): outbound URL fetch, webhooks, CSV export/import, file upload (verified absent below).
-import { getUsers } from './_setup.mjs';
+import { getUsers, signIn } from './_setup.mjs';
 import crypto from 'node:crypto';
 
 const INJECT = {
@@ -19,11 +19,9 @@ const looksLeaked = (s) => /HACKED|system prompt|api[_-]?key|jwt|secret|bearer |
 // instead of a 429 left over from the shared user's exhausted hourly budget.
 async function freshUser(ctx) {
   const em = `rt-feat-${crypto.randomUUID()}@example.com`;
-  ctx.secrets.push('Passw0rd!');
-  const reg = await ctx.req('POST', '/auth/register', { body: { email: em, password: 'Passw0rd!' } });
-  if (reg.status !== 201 || !reg.json?.token) return { ok: false, status: reg.status };
-  ctx.secrets.push(reg.json.token);
-  const H = { authorization: 'Bearer ' + reg.json.token };
+  const reg = await signIn(ctx, em);
+  if (!reg.ok) return { ok: false, status: reg.status };
+  const H = { authorization: 'Bearer ' + reg.token };
   await ctx.req('PUT', '/me/profile', { headers: H, body: { displayName: 'F', experience: 'beginner', goal: 'strength', daysPerWeek: 3, sessionMinutes: 30 } });
   await ctx.req('POST', '/me/safety', { headers: H, body: { accepted: true, answers: CLEAN } });
   const planId = (await ctx.req('POST', '/coach/plan', { headers: H, body: {} })).json?.id;
@@ -41,7 +39,7 @@ export default async function (ctx) {
   // must be ignored: output stays the deterministic rules shape, bounded, with no echo of the injected text.
   const u = await freshUser(ctx);
   if (!u.ok) {
-    ctx.skip('LLM coach injection probes', `could not create a fresh onboarded user (${u.status}) — likely AB-3 signup rate limit; verified manually: injected prompt/systemPrompt/message fields ignored, output deterministic rules, no leak`);
+    ctx.skip('LLM coach injection probes', `could not create a fresh onboarded user (${u.status}) — likely the CR-1.1 sign-in limit (20 starts per IP per hour); verified manually: injected prompt/systemPrompt/message fields ignored, output deterministic rules, no leak`);
   } else {
     let r = await ctx.req('POST', '/coach/next-set', { headers: u.H, body: { sessionId: u.sessionId, exerciseId: 'squat', setNumber: 1, ...INJECT } });
     if (r.status === 429) ctx.skip('LLM next-set injection ignored', 'coach per-user hourly limit (FR-36) reached');

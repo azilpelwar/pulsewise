@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getProfile } from '../src/modules/profile/service.js';
 import { getSafetyStatus } from '../src/modules/safety/service.js';
 import { makeApp } from './helpers/app.js';
-import { authHeader, createUser } from './helpers/auth.js';
+import { authHeader, createUser, emailCode } from './helpers/auth.js';
 import { closeTestPool, resetDb, testPool } from './helpers/db.js';
 
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
@@ -183,7 +183,7 @@ describe('PUT /api/me/profile', () => {
 
 describe('DELETE /api/me', () => {
   it('deletes the account and all its data', async () => {
-    const { token, user, password } = await createUser(app);
+    const { token, user } = await createUser(app);
     const other = await createUser(app);
     await put(token, valid);
     await put(other.token, valid);
@@ -192,12 +192,15 @@ describe('DELETE /api/me', () => {
     const del = (t: string, payload: unknown) =>
       app.inject({ method: 'DELETE', url: '/api/me', headers: authHeader(t), payload: payload as object });
 
-    expect((await del(token, { password: 'wrong-password' })).statusCode).toBe(401);
-    expect((await del(token, { password: 'wrong-password' })).json().error.code).toBe('INVALID_CREDENTIALS');
+    const code = await emailCode(app, user.email);
+    const wrong = code === '000000' ? '000001' : '000000';
+    expect((await del(token, { code: wrong })).statusCode).toBe(401);
+    expect((await del(token, { code: wrong })).json().error.code).toBe('CODE_INVALID');
     expect((await del(token, {})).statusCode).toBe(400);
+    expect((await del(token, { password: 'Passw0rd!' })).statusCode).toBe(400);
     expect((await get(token)).json().displayName).toBe('Ana');
 
-    const ok = await del(token, { password });
+    const ok = await del(token, { code });
     expect(ok.statusCode).toBe(204);
     expect(ok.body).toBe('');
     for (const table of ['users', 'profiles', 'safety_acceptances']) {
@@ -219,8 +222,8 @@ describe('DELETE /api/me', () => {
     expect(after.json().error.code).toBe('UNAUTHENTICATED');
   });
 
-  it('limits password attempts on account deletion', async () => {
-    const { token, password } = await createUser(app);
+  it('limits code attempts on account deletion', async () => {
+    const { token, user } = await createUser(app);
     const del = (payload: unknown) =>
       app.inject({
         method: 'DELETE',
@@ -228,8 +231,14 @@ describe('DELETE /api/me', () => {
         headers: authHeader(token),
         payload: payload as object,
       });
-    for (let i = 0; i < 10; i++) expect((await del({ password: 'wrong-password' })).statusCode).toBe(401);
-    const blocked = await del({ password });
+    // Each start gives a fresh code, so the 5-wrong-codes burn never hides the per-user limit (10 per 15 min).
+    let code = '';
+    for (let i = 0; i < 10; i++) {
+      if (i % 4 === 0) code = await emailCode(app, user.email);
+      const wrong = code === '000000' ? '000001' : '000000';
+      expect((await del({ code: wrong })).statusCode).toBe(401);
+    }
+    const blocked = await del({ code });
     expect(blocked.statusCode).toBe(429);
     expect(blocked.json().error.code).toBe('RATE_LIMITED');
     expect(Number(blocked.headers['retry-after'])).toBe(blocked.json().error.details[0].retryAfterSeconds);
@@ -242,7 +251,7 @@ describe('auth on /api/me', () => {
       { method: 'GET', url: '/api/me/profile' },
       { method: 'PUT', url: '/api/me/profile', payload: valid },
       { method: 'POST', url: '/api/me/safety', payload: { accepted: true, answers: noAnswers } },
-      { method: 'DELETE', url: '/api/me', payload: { password: 'Passw0rd!' } },
+      { method: 'DELETE', url: '/api/me', payload: { code: '123456' } },
     ] as const;
     for (const c of calls) {
       for (const headers of [{}, { authorization: 'Bearer not-a-token' }]) {

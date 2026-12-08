@@ -6,7 +6,8 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, api } from '@/api/client';
 import type { CoachStatus, Profile } from '@/api/types';
-import { AuthProvider, SESSION_KEY } from '@/hooks/useAuth';
+import type { ReactNode } from 'react';
+import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import { setLastCoachSource } from '@/hooks/lastCoachSource';
 import Settings from './Settings';
 
@@ -14,9 +15,11 @@ vi.mock('@/api/client', async (orig) => ({
   ...(await orig<typeof import('@/api/client')>()),
   api: {
     config: vi.fn(),
-    login: vi.fn(),
-    register: vi.fn(),
+    emailStart: vi.fn(),
+    emailVerify: vi.fn(),
     refresh: vi.fn(),
+    logout: vi.fn(),
+    importGuest: vi.fn(),
     getProfile: vi.fn(),
     saveProfile: vi.fn(),
     deleteAccount: vi.fn(),
@@ -37,6 +40,7 @@ const profile: Profile = {
   safetyAcceptedAt: '2026-12-07T10:00:00.000Z',
   onboardingComplete: true,
 };
+const authUser = { id: 'u1', email: 'ana@example.com', createdAt: '2026-12-07T10:00:00.000Z' };
 const rules: CoachStatus = { runsOn: 'rules', label: 'Built-in rules', sendsDataToProvider: false };
 const exercises = {
   items: [
@@ -64,6 +68,11 @@ function Where() {
   return <p data-testid="where">{useLocation().pathname}</p>;
 }
 
+/** Like AuthRoot: screens render once the first refresh has answered. */
+function Ready({ children }: { children: ReactNode }) {
+  return useAuth().status === 'loading' ? null : children;
+}
+
 function renderSettings() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -71,7 +80,14 @@ function renderSettings() {
       <MemoryRouter initialEntries={['/settings']}>
         <AuthProvider>
           <Routes>
-            <Route path="/settings" element={<Settings />} />
+            <Route
+              path="/settings"
+              element={
+                <Ready>
+                  <Settings />
+                </Ready>
+              }
+            />
             <Route path="*" element={<Where />} />
           </Routes>
         </AuthProvider>
@@ -81,12 +97,11 @@ function renderSettings() {
 }
 
 beforeEach(() => {
+  localStorage.clear();
   sessionStorage.clear();
-  sessionStorage.setItem(
-    SESSION_KEY,
-    JSON.stringify({ token: 't', signedInAt: Date.now(), refreshedAt: Date.now() }),
-  );
   for (const fn of Object.values(api)) vi.mocked(fn).mockReset();
+  vi.mocked(api.refresh).mockResolvedValue({ token: 't', user: authUser });
+  vi.mocked(api.emailStart).mockResolvedValue({ sent: true });
   vi.mocked(api.getProfile).mockResolvedValue(profile);
   vi.mocked(api.coachStatus).mockResolvedValue(rules);
   vi.mocked(api.getExercises).mockResolvedValue(exercises);
@@ -171,7 +186,7 @@ describe('Settings', () => {
   it('handles loading and error', async () => {
     vi.mocked(api.getProfile).mockReturnValueOnce(new Promise(() => undefined));
     const first = renderSettings();
-    expect(screen.getByRole('status', { name: /loading settings/i })).toBeInTheDocument();
+    expect(await screen.findByRole('status', { name: /loading settings/i })).toBeInTheDocument();
     first.unmount();
 
     vi.mocked(api.getProfile).mockRejectedValueOnce(new ApiError(500, 'INTERNAL', 'Boom'));
@@ -235,7 +250,8 @@ describe('Settings', () => {
     const u = userEvent.setup();
     await u.click(await screen.findByRole('button', { name: 'Delete account' }));
     const dialog = screen.getByRole('dialog', { name: 'Delete account' });
-    await u.type(within(dialog).getByLabelText('Password'), 'Passw0rd!');
+    await u.click(within(dialog).getByRole('button', { name: 'Email me a code' }));
+    await u.type(await within(dialog).findByLabelText('6-digit code'), '123456');
     await u.click(within(dialog).getByRole('button', { name: 'Delete my account' }));
     await waitFor(() => expect(api.deleteAccount).toHaveBeenCalled());
 
@@ -243,27 +259,31 @@ describe('Settings', () => {
     fireEvent(dialog, esc);
     expect(esc.defaultPrevented).toBe(true);
     expect(dialog).toHaveAttribute('open');
-    expect(within(dialog).getByLabelText('Password')).toHaveValue('Passw0rd!');
+    expect(within(dialog).getByLabelText('6-digit code')).toHaveValue('123456');
   });
 
-  it('deletes the account', async () => {
-    vi.mocked(api.deleteAccount).mockRejectedValueOnce(
-      new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid password'),
-    );
+  it('deletes the account with an emailed code', async () => {
     renderSettings();
     const u = userEvent.setup();
     await u.click(await screen.findByRole('button', { name: 'Delete account' }));
     const dialog = screen.getByRole('dialog', { name: 'Delete account' });
-    const confirm = within(dialog).getByRole('button', { name: 'Delete my account' });
+    expect(within(dialog).getByText(/ana@example.com/)).toBeInTheDocument();
+    await u.click(within(dialog).getByRole('button', { name: 'Email me a code' }));
+    expect(api.emailStart).toHaveBeenCalledWith({ email: 'ana@example.com' });
+    const confirm = await within(dialog).findByRole('button', { name: 'Delete my account' });
+
+    // no code: client check, no call
     await u.click(confirm);
-    expect(await within(dialog).findByText('Enter your password')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Enter the 6-digit code from the email')).toBeInTheDocument();
     expect(api.deleteAccount).not.toHaveBeenCalled();
 
-    // wrong password: field error, session kept
-    await u.type(within(dialog).getByLabelText('Password'), 'wrongpass1');
+    // wrong code: the API's message, still signed in
+    vi.mocked(api.deleteAccount).mockRejectedValueOnce(
+      new ApiError(401, 'CODE_INVALID', 'This code is not valid. Request a new one.'),
+    );
+    await u.type(within(dialog).getByLabelText('6-digit code'), '000000');
     await u.click(confirm);
-    expect(await within(dialog).findByText('Password is incorrect')).toBeInTheDocument();
-    expect(sessionStorage.getItem(SESSION_KEY)).not.toBeNull();
+    expect(await within(dialog).findByText('This code is not valid. Request a new one.')).toBeInTheDocument();
     expect(screen.queryByTestId('where')).not.toBeInTheDocument();
 
     // rate limited
@@ -275,13 +295,27 @@ describe('Settings', () => {
       'Too many attempts. Try again in 10 minutes',
     );
 
-    // success: logged out, sent to /login
+    // success: guest mode, back home
     vi.mocked(api.deleteAccount).mockResolvedValueOnce(undefined);
-    await u.clear(within(dialog).getByLabelText('Password'));
-    await u.type(within(dialog).getByLabelText('Password'), 'Passw0rd!');
+    await u.clear(within(dialog).getByLabelText('6-digit code'));
+    await u.type(within(dialog).getByLabelText('6-digit code'), '123456');
     await u.click(confirm);
-    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/login'));
-    expect(api.deleteAccount).toHaveBeenLastCalledWith({ password: 'Passw0rd!' });
-    expect(sessionStorage.getItem(SESSION_KEY)).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/));
+    expect(api.deleteAccount).toHaveBeenLastCalledWith({ code: '123456' });
+  });
+
+  it('offers sign-in to a guest instead of the coach and account settings', async () => {
+    vi.mocked(api.refresh).mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'Sign in'));
+    renderSettings();
+    expect(await screen.findByRole('heading', { name: 'Sign in with email' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in with email' })).toHaveAttribute('href', '/login');
+    expect(screen.queryByRole('button', { name: 'Delete account' })).not.toBeInTheDocument();
+    expect(api.getProfile).not.toHaveBeenCalled();
+    expect(api.coachStatus).not.toHaveBeenCalled();
+  });
+
+  it('turns voice input on by default', async () => {
+    renderSettings();
+    expect(await screen.findByRole('switch', { name: 'Voice commands' })).toBeChecked();
   });
 });

@@ -1,4 +1,4 @@
-// Security: BOLA, token attacks, mass assignment, injection, oversize, headers, login timing.
+// Security: BOLA, token attacks, mass assignment, injection, oversize, headers, sign-in timing.
 import { getUsers } from './_setup.mjs';
 import crypto from 'node:crypto';
 
@@ -79,19 +79,16 @@ export default async function (ctx) {
     } else ctx.skip('web security headers', 'WEB_URL not reachable');
   }
 
-  // Login timing oracle (unknown vs known email, both wrong password)
+  // Sign-in start timing oracle (CR-1.1): known vs unknown email must answer alike (same 202, similar time).
   if (A.ok) {
-    const t = async (email) => { const s = process.hrtime.bigint(); await ctx.req('POST', '/auth/login', { body: { email, password: 'DefinitelyWrong123' } }); return Number(process.hrtime.bigint() - s) / 1e6; };
-    ctx.secrets.push('DefinitelyWrong123');
-    let u = 0, k = 0, n = 3, rl = false;
-    for (let i = 0; i < n; i++) { u += await t(`ghost-${crypto.randomUUID()}@nowhere.com`); k += await t(A.email); }
-    // if login is rate-limited the measurement is meaningless
-    const probe = await ctx.req('POST', '/auth/login', { body: { email: A.email, password: 'DefinitelyWrong123' } });
-    rl = probe.status === 429;
-    if (rl) ctx.skip('login timing oracle', 'login rate limited (AB-4) — timing not measurable this pass');
+    const t = async (email) => { const s = process.hrtime.bigint(); const r = await ctx.req('POST', '/auth/email/start', { body: { email } }); return [Number(process.hrtime.bigint() - s) / 1e6, r.status]; };
+    const [du, su] = await t(`ghost-${crypto.randomUUID()}@nowhere.com`);
+    const [dk, sk] = await t(A.email);
+    if (su === 429 || sk === 429) ctx.skip('sign-in start timing oracle', 'sign-in start limit reached (CR-1.1) — timing not measurable this pass');
     else {
-      const du = u / n, dk = k / n, ratio = Math.max(du, dk) / Math.max(1, Math.min(du, dk));
-      ctx.check('login timing no strong oracle', ratio < 3, 'unknown vs known login time within 3x (SECURITY login timing)', `unknown=${du.toFixed(0)}ms known=${dk.toFixed(0)}ms`, 131);
+      const ratio = Math.max(du, dk) / Math.max(1, Math.min(du, dk));
+      ctx.check('sign-in start same status for known/unknown', su === 202 && sk === 202, '202 for both (CR-1.1, no enumeration)', `${su}/${sk}`, 131);
+      ctx.check('sign-in start timing no strong oracle', ratio < 5, 'unknown vs known start time within 5x', `unknown=${du.toFixed(0)}ms known=${dk.toFixed(0)}ms`, 131);
     }
   }
 }

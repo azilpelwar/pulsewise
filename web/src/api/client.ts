@@ -1,7 +1,6 @@
 import type {
   ApiErrorBody,
   AppConfig,
-  AuthResponse,
   CoachStatus,
   CoachSummary,
   DeleteAccountRequest,
@@ -9,7 +8,6 @@ import type {
   Healthz,
   NextSetRequest,
   Recommendation,
-  LoginRequest,
   Plan,
   Profile,
   ProfileUpdate,
@@ -22,7 +20,11 @@ import type {
   SetLog,
   SetLogRequest,
   StartSessionRequest,
-  RegisterRequest,
+  EmailStartRequest,
+  EmailVerifyRequest,
+  EmailVerifyResponse,
+  ImportRequest,
+  ImportResponse,
 } from './types';
 
 /** An API failure with the server's error code and message (never a raw stack or SQL). */
@@ -81,7 +83,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   }
   if (!res.ok) {
     const err = (body as ApiErrorBody | null)?.error;
-    // D-22: only UNAUTHENTICATED ends the session (INVALID_CREDENTIALS from login or DELETE /me does not).
+    // D-22: only UNAUTHENTICATED ends the session (CODE_INVALID from verify or DELETE /me does not).
     if (res.status === 401 && err?.code === 'UNAUTHENTICATED' && sentToken && sentToken === authToken)
       onUnauthenticated?.();
     throw new ApiError(
@@ -97,11 +99,15 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
 export const api = {
   healthz: () => request<Healthz>('/healthz'),
   config: () => request<AppConfig>('/config'),
-  login: (body: LoginRequest) =>
-    request<AuthResponse>('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
-  register: (body: RegisterRequest) =>
-    request<AuthResponse>('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
-  refresh: () => request<RefreshResponse>('/auth/refresh', { method: 'POST' }),
+  emailStart: (body: EmailStartRequest) =>
+    request<{ sent: true }>('/auth/email/start', { method: 'POST', body: JSON.stringify(body) }),
+  emailVerify: (body: EmailVerifyRequest) =>
+    request<EmailVerifyResponse>('/auth/email/verify', { method: 'POST', body: JSON.stringify(body) }),
+  /** Cookie refresh (CR-1.4): no token is sent; an empty JSON body forces the CORS preflight (D-46 CSRF). */
+  refresh: () => request<RefreshResponse>('/auth/refresh', { method: 'POST', body: '' }),
+  logout: () => request<void>('/auth/logout', { method: 'POST', body: '' }),
+  importGuest: (body: ImportRequest) =>
+    request<ImportResponse>('/me/import', { method: 'POST', body: JSON.stringify(body) }),
   getProfile: () => request<Profile>('/me/profile'),
   saveProfile: (body: ProfileUpdate) =>
     request<Profile>('/me/profile', { method: 'PUT', body: JSON.stringify(body) }),

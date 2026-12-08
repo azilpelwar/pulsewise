@@ -76,20 +76,20 @@ export async function upsertProfile(
   return toProfile(rows[0]!);
 }
 
-export async function findPasswordHash(db: Queryable, userId: string): Promise<string | null> {
-  const { rows } = await db.query<{ password_hash: string }>(
-    'SELECT password_hash FROM users WHERE id = $1',
-    [userId],
-  );
-  return rows[0]?.password_hash ?? null;
+export async function findUserEmail(db: Queryable, userId: string): Promise<string | null> {
+  const { rows } = await db.query<{ email: string }>('SELECT email FROM users WHERE id = $1', [userId]);
+  return rows[0]?.email ?? null;
 }
 
 /** Deletes the user; every user-owned table cascades (FR-49). */
 export async function deleteUser(db: Queryable, userId: string): Promise<void> {
-  // One statement: the user row and the login counters keyed by its email go together (no email left behind).
+  // One statement: the user row, the login counters keyed by its email and its email sign-in codes go together (no
+  // email left behind). Refresh tokens cascade from the user row.
   await db.query(
-    `WITH gone AS (DELETE FROM users WHERE id = $1 RETURNING email)
-     DELETE FROM rate_limit_counters WHERE key IN (SELECT 'login:email:' || email FROM gone)`,
+    `WITH gone AS (DELETE FROM users WHERE id = $1 RETURNING email),
+     codes AS (DELETE FROM email_login_codes WHERE email IN (SELECT email FROM gone))
+     DELETE FROM rate_limit_counters
+     WHERE key IN (SELECT k || email FROM gone, unnest(ARRAY['login:email:', 'email-start:email:']) AS k)`,
     [userId],
   );
 }

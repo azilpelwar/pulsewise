@@ -27,10 +27,16 @@ services:
       # Local only. The image runs with NODE_ENV=production, which needs 32+ characters; override for any real use.
       JWT_SECRET: ${JWT_SECRET:-local-compose-secret-0123456789abcdef-not-for-real-use}
       APP_NAME: Health
-      # Local defaults, overridable. A public profile (demo tunnel) must set a real JWT_SECRET and PUBLIC_ORIGIN, and
-      # should set REGISTRATION_MODE=invite; the app refuses this file's default secret for a public https origin.
+      # Local defaults, overridable. A public profile (demo tunnel) must set a real JWT_SECRET and PUBLIC_ORIGIN; the
+      # app refuses this file's default secret for a public https origin. Registration is open by default (CR-1.19).
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
       REGISTRATION_MODE: ${REGISTRATION_MODE:-open}
+      # Sign-in emails (CR-1.6): the image runs with NODE_ENV=production, so they go to Mailpit, never the console.
+      # Read the code at http://localhost:8025.
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-smtp}
+      MAIL_SMTP_URL: ${MAIL_SMTP_URL:-smtp://mailpit:1025}
+      MAIL_FROM: ${MAIL_FROM:-Health <no-reply@localhost>}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
       LOG_LEVEL: info
       BUILD_ID: dev
       COACH_PROVIDERS: ${COACH_PROVIDERS:-rules}
@@ -42,6 +48,13 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    restart: unless-stopped
+
+  # Local mail catcher for sign-in emails (D-46). Its web UI is on loopback only; nothing leaves the machine.
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - '127.0.0.1:8025:8025'
     restart: unless-stopped
 
   web:

@@ -1,5 +1,5 @@
 // Abuse (AB-1..AB-7): cost, scraping, farming, quotas. Missing spec-stated limits are FAIL; undocumented gaps RISK.
-import { getUsers } from './_setup.mjs';
+import { getUsers, signIn } from './_setup.mjs';
 import crypto from 'node:crypto';
 
 export default async function (ctx) {
@@ -25,11 +25,10 @@ export default async function (ctx) {
   // Run in isolation: this exhausts a user's hourly coach budget. Uses a FRESH user so other probes keep working.
   if (process.env.RUN_LIMIT_PROBES === '1') {
     const stamp = crypto.randomUUID();
-    const reg = await ctx.req('POST', '/auth/register', { body: { email: `rt-limit-${stamp}@example.com`, password: 'Passw0rd!' } });
-    if (reg.status !== 201) { ctx.skip('AB-1 coach per-user limit', `could not register limit user (${reg.status}) — AB-3 signup limit`); }
+    const reg = await signIn(ctx, `rt-limit-${stamp}@example.com`);
+    if (!reg.ok) { ctx.skip('AB-1 coach per-user limit', `could not sign in limit user (${reg.status}) — CR-1.1 sign-in limit`); }
     else {
-      ctx.secrets.push('Passw0rd!'); ctx.secrets.push(reg.json.token);
-      const H = { authorization: 'Bearer ' + reg.json.token };
+      const H = { authorization: 'Bearer ' + reg.token };
       await ctx.req('PUT', '/me/profile', { headers: H, body: { displayName: 'L', experience: 'beginner', goal: 'strength', daysPerWeek: 3, sessionMinutes: 30 } });
       await ctx.req('POST', '/me/safety', { headers: H, body: { accepted: true, answers: { heartCondition: false, chestPain: false, dizziness: false, boneJointProblem: false, bloodPressureMedication: false, otherReason: false, pregnant: false } } });
       let first429 = null, body = null;
@@ -44,16 +43,22 @@ export default async function (ctx) {
     ctx.skip('AB-1 coach per-user limit', 'limit probe disabled (set RUN_LIMIT_PROBES=1); confirmed manually: 429 RATE_LIMITED w/ retryAfterSeconds');
   }
 
-  // AB-3 signup / AB-4 login limits: these are IP-wide and sticky; run only when explicitly requested.
+  // AB-3 / AB-4 after CR-1: account farming and code guessing go through POST /auth/email/start (20 per IP per hour,
+  // 5 per email per hour, CR-1.1). IP-wide and sticky: run only when explicitly requested.
   if (process.env.RUN_LIMIT_PROBES === '1') {
     let first429 = null;
-    for (let i = 1; i <= 12; i++) {
-      const r = await ctx.req('POST', '/auth/register', { body: { email: `rt-farm-${crypto.randomUUID()}@example.com`, password: 'Passw0rd!' } });
-      ctx.secrets.push('Passw0rd!');
+    for (let i = 1; i <= 25; i++) {
+      const r = await ctx.req('POST', '/auth/email/start', { body: { email: `rt-farm-${crypto.randomUUID()}@example.com` } });
       if (r.status === 429) { first429 = i; break; }
     }
-    ctx.check('AB-3 signup per-IP limit', first429 !== null && first429 <= 6, '429 by ~5 signups/hour per IP (AB-3)', first429 ? `429 at #${first429}` : 'no 429 in 12', 589);
+    ctx.check('AB-3 sign-in start per-IP limit', first429 !== null && first429 <= 21, '429 by ~20 starts/hour per IP (CR-1.1, AB-3)', first429 ? `429 at #${first429}` : 'no 429 in 25', 589);
   } else {
-    ctx.skip('AB-3/AB-4 signup & login limits', 'IP-wide limit probes disabled; confirmed manually: register 429 after ~5/IP, login 429 after ~10/15min');
+    ctx.skip('AB-3/AB-4 sign-in limits', 'IP-wide limit probes disabled (set RUN_LIMIT_PROBES=1): email start 429 after 20/IP/hour or 5/email/hour (CR-1.1)');
+  }
+
+  // The password routes are gone (CR-1.3): nothing left to guess passwords against.
+  for (const path of ['/auth/register', '/auth/login']) {
+    const r = await ctx.req('POST', path, { body: { email: `rt-gone-${crypto.randomUUID()}@example.com`, password: 'Passw0rd!' } });
+    ctx.check(`${path} removed`, r.status === 404, '404 NOT_FOUND (CR-1.3)', `${r.status}`, 589);
   }
 }

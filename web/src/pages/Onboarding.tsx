@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { ApiError } from '@/api/client';
 import { SAFETY_KEYS, type Profile, type ProfileUpdate, type SafetyAnswers } from '@/api/types';
@@ -15,7 +15,9 @@ import {
   Select,
   SkeletonCard,
 } from '@/components/ui';
+import { useIsGuest } from '@/hooks/useAuth';
 import { useAcceptSafety, useCoachStatus, useProfile, useSaveProfile } from '@/hooks/useProfile';
+import { safeReturnPath } from './authShared';
 
 type Step = 1 | 2 | 3;
 const STEP_TITLES: Record<Step, string> = {
@@ -224,6 +226,7 @@ function Readiness({
   onDone: () => void;
 }) {
   const accept = useAcceptSafety();
+  const guest = useIsGuest();
   const [missing, setMissing] = useState<string[]>([]);
   const [ackError, setAckError] = useState<string>();
   const [banner, setBanner] = useState<string>();
@@ -261,7 +264,10 @@ function Readiness({
 
   return (
     <form noValidate className="space-y-5" onSubmit={(e) => void submit(e)}>
-      <p className="text-sm text-ds-muted">Answer all seven questions. This stays private to your account.</p>
+      <p className="text-sm text-ds-muted">
+        Answer all seven questions.{' '}
+        {guest ? 'Your answers stay in this browser.' : 'This stays private to your account.'}
+      </p>
       {banner && <Alert tone="error">{banner}</Alert>}
       {missing.length > 0 && <Alert tone="error">Answer all 7 questions</Alert>}
       {SAFETY_KEYS.map((k) => (
@@ -426,9 +432,17 @@ function ProfileStep({ profile, onBack }: { profile: Profile; onBack: () => void
   );
 }
 
-/** UI-2 Onboarding: safety notice, readiness questionnaire, profile. Resumes where the profile says (FR-2..FR-4). */
+/**
+ * UI-2 Onboarding: safety notice, readiness questionnaire, profile. Resumes where the profile says (FR-2..FR-4).
+ * A guest (CR-1.18) does only the safety notice and the questions, kept in the browser, then goes on to `state.next`
+ * (the workout they picked on Today); no profile step.
+ */
 export default function Onboarding() {
   const profile = useProfile();
+  const guest = useIsGuest();
+  const navigate = useNavigate();
+  const next = safeReturnPath((useLocation().state as { next?: unknown } | null)?.next);
+  const steps = guest ? 2 : 3;
   const [step, setStep] = useState<Step | null>(null);
   // Always starts unticked, also when the stored profile says safety was accepted: Back from a resumed step 3
   // shows step 1 unticked.
@@ -446,7 +460,7 @@ export default function Onboarding() {
     if (loaded) heading.current?.focus();
   }, [loaded, current]);
 
-  if (profile.data?.onboardingComplete) return <Navigate to="/" replace />;
+  if (profile.data?.onboardingComplete) return <Navigate to={guest ? next : '/'} replace />;
 
   if (profile.isPending) {
     return (
@@ -475,14 +489,18 @@ export default function Onboarding() {
   return (
     <NarrowShell>
       <Card>
-        <h1 className="text-[28px] font-medium tracking-tight text-ds-text sm:text-[30px]">Onboarding</h1>
+        <h1 className="text-[28px] font-medium tracking-tight text-ds-text sm:text-[30px]">
+          {guest ? 'Before you start' : 'Onboarding'}
+        </h1>
         <div className="mt-4 space-y-2">
-          <p className="text-sm font-medium text-ds-muted">Step {current} of 3</p>
+          <p className="text-sm font-medium text-ds-muted">
+            Step {current} of {steps}
+          </p>
           <ProgressBar
             label="Onboarding progress"
             value={current}
-            max={3}
-            valueText={`Step ${current} of 3`}
+            max={steps}
+            valueText={`Step ${current} of ${steps}`}
           />
         </div>
         <h2 ref={heading} tabIndex={-1} className="mt-6 text-xl font-medium text-ds-text focus:outline-none">
@@ -499,7 +517,7 @@ export default function Onboarding() {
               acknowledged={acknowledged}
               setAcknowledged={setAcknowledged}
               onBack={() => setStep(1)}
-              onDone={() => setStep(3)}
+              onDone={() => (guest ? navigate(next, { replace: true }) : setStep(3))}
             />
           )}
           {current === 3 && <ProfileStep profile={profile.data} onBack={() => setStep(2)} />}

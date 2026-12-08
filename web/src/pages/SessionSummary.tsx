@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { EXERCISES } from '@shared/exercises';
 import { ApiError } from '@/api/client';
 import { planErrorMessage } from '@/api/planErrors';
@@ -20,6 +20,13 @@ import {
   type Column,
 } from '@/components/ui';
 import { useDeleteSession, useSession, useSummariseSession } from '@/hooks/useSession';
+import { DEFAULT_VOICE_SETTINGS, Speaker, type VoiceSettings } from '@/vision/voice';
+
+/** Navigation state from the voice-first workout: read the summary aloud once (CR-1.15). */
+export interface ReadAloudState {
+  readAloud?: boolean;
+  voice?: VoiceSettings;
+}
 
 function exerciseName(id: string): string {
   return EXERCISES.find((e) => e.id === id)?.name ?? id;
@@ -122,6 +129,24 @@ export default function SessionSummary() {
     requested.current = sessionId;
     mutate();
   }, [needsSummary, sessionId, mutate]);
+
+  // CR-1.15: after a voice workout the bullets are read aloud, once, in order. The flag is cleared from the history
+  // entry at once, so a reload or coming back does not read them again.
+  const location = useLocation();
+  const readAloud = (location.state as ReadAloudState | null) ?? null;
+  const speaker = useMemo(() => new Speaker(), []);
+  const readFor = useRef<string | null>(null);
+  const bullets = (detail?.summary ?? summarise.data)?.bullets ?? null;
+  useEffect(() => {
+    if (!readAloud?.readAloud || !bullets || !sessionId || readFor.current === sessionId) return;
+    readFor.current = sessionId;
+    speaker.configure(readAloud.voice ?? DEFAULT_VOICE_SETTINGS);
+    void (async () => {
+      for (const b of bullets) await speaker.say(b);
+    })();
+    navigate(location.pathname, { replace: true, state: null });
+  }, [readAloud, bullets, sessionId, speaker, navigate, location.pathname]);
+  useEffect(() => () => speaker.cancel(), [speaker]);
 
   const header = { title: 'Session summary' };
   const back = (
@@ -238,9 +263,12 @@ export default function SessionSummary() {
   return (
     <PageShell
       {...header}
-      description={`${when} · Week ${data.week}, session ${data.sessionIndex + 1}${
-        data.status === 'in_progress' ? ' · In progress' : ''
-      }`}
+      description={`${when}${
+        // A guest or imported session has no plan position (CR-1.7).
+        data.week !== null && data.sessionIndex !== null
+          ? ` · Week ${data.week}, session ${data.sessionIndex + 1}`
+          : ''
+      }${data.status === 'in_progress' ? ' · In progress' : ''}`}
       actions={back}
     >
       <StatCard

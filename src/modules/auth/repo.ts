@@ -4,12 +4,13 @@ import type { PublicUser } from './schema.js';
 interface UserRow {
   id: string;
   email: string;
-  password_hash: string;
+  /** NULL for accounts created by email sign-in (CR-1.3, migration 007). */
+  password_hash: string | null;
   created_at: Date;
 }
 
 export interface UserWithHash extends PublicUser {
-  passwordHash: string;
+  passwordHash: string | null;
 }
 
 function toUser(row: UserRow): UserWithHash {
@@ -35,8 +36,12 @@ export async function userExists(db: Queryable, id: string): Promise<boolean> {
   return (rowCount ?? 0) > 0;
 }
 
-/** Inserts a user. Throws pg error 23505 when the email is taken. */
-export async function insertUser(db: Queryable, email: string, passwordHash: string): Promise<UserWithHash> {
+/** Inserts a user (`passwordHash` null for email sign-in). Throws pg error 23505 when the email is taken. */
+export async function insertUser(
+  db: Queryable,
+  email: string,
+  passwordHash: string | null,
+): Promise<UserWithHash> {
   const { rows } = await db.query<UserRow>(
     'INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email, password_hash, created_at',
     [email, passwordHash],

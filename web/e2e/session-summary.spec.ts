@@ -1,6 +1,6 @@
 // @covers SessionSummary, sessions, coach, plans, profile, auth
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { SESSION_KEY, apiRegister, completeOnboarding } from './helpers/auth';
+import { createUser, signInAs } from './helpers/auth';
 import { expectNoSeriousAxeViolations } from './helpers/axe';
 import { VIEWPORTS, expectNoOverflow } from './helpers/layout';
 
@@ -13,8 +13,7 @@ interface Block {
 
 /** A new user with a plan and one completed session holding one logged set, all through the real API. */
 async function seedCompletedSession(request: APIRequestContext) {
-  const user = await apiRegister(request);
-  await completeOnboarding(request, user.token);
+  const user = await createUser(request);
   const headers = { authorization: `Bearer ${user.token}` };
   const planRes = await request.post('/api/coach/plan', { headers });
   expect(planRes.status()).toBe(201);
@@ -49,14 +48,9 @@ async function seedCompletedSession(request: APIRequestContext) {
   return { user, id };
 }
 
-async function openSignedIn(page: Page, token: string, path: string) {
-  const now = Date.now();
-  await page.addInitScript(
-    ([key, value]) => {
-      if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, value);
-    },
-    [SESSION_KEY, JSON.stringify({ token, signedInAt: now, refreshedAt: now })] as const,
-  );
+/** Signs the browser in as `email` through the email flow (refresh cookie), then opens `path`. */
+async function openSignedIn(page: Page, email: string, path: string) {
+  await signInAs(page, email);
   await page.goto(path);
 }
 
@@ -68,7 +62,7 @@ async function check(page: Page) {
 test.describe('session summary screen', () => {
   test('shows a real session summary', async ({ page }) => {
     const { user, id } = await seedCompletedSession(page.request);
-    await openSignedIn(page, user.token, `/sessions/${id}`);
+    await openSignedIn(page, user.email, `/sessions/${id}`);
 
     await expect(page.getByRole('heading', { level: 1, name: 'Session summary' })).toBeVisible();
     await expect(page.getByText('Total reps')).toBeVisible();
@@ -101,9 +95,8 @@ test.describe('session summary screen', () => {
   });
 
   test('shows a not-found view for an unknown session', async ({ page }) => {
-    const user = await apiRegister(page.request);
-    await completeOnboarding(page.request, user.token);
-    await openSignedIn(page, user.token, '/sessions/00000000-0000-4000-8000-000000000000');
+    const user = await createUser(page.request);
+    await openSignedIn(page, user.email, '/sessions/00000000-0000-4000-8000-000000000000');
     await expect(page.getByRole('heading', { name: 'Session not found' })).toBeVisible();
     await check(page);
   });
@@ -129,7 +122,7 @@ test.describe('session summary screen', () => {
             await gate;
             await route.continue();
           });
-          await openSignedIn(page, user.token, `/sessions/${id}`);
+          await openSignedIn(page, user.email, `/sessions/${id}`);
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
           await expect(page.getByRole('status', { name: 'Writing your summary' })).toBeVisible();
           // reducedMotion stops the skeleton shimmer, so axe can scan this state too.

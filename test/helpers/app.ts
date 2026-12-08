@@ -2,8 +2,18 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp, type AppDeps } from '../../src/app.js';
 import { loadConfig } from '../../src/config.js';
 import type { ProviderChain } from '../../src/modules/coach/chain.js';
+import { createOutbox, type Outbox } from './mail.js';
 
 const chains = new WeakMap<FastifyInstance, ProviderChain>();
+const outboxes = new WeakMap<FastifyInstance, Outbox>();
+
+/**
+ * Every email the app sent (sign-in codes and links), for `createUser` and tests. Apps built with an explicit
+ * `MAIL_TRANSPORT` (mailer tests) have none.
+ */
+export function outboxOf(app: FastifyInstance): Outbox | undefined {
+  return outboxes.get(app);
+}
 
 /**
  * The app's raw coach chain, for tests only (routes must use `app.coachCall`; a static test enforces it).
@@ -21,10 +31,24 @@ export function chainOf(app: FastifyInstance): ProviderChain {
  */
 export async function makeApp(env: NodeJS.ProcessEnv = {}, deps: AppDeps = {}): Promise<FastifyInstance> {
   let chain: ProviderChain | undefined;
+  // Mail goes to an in-process outbox (also when a test passes its own mailer: both see every message), unless the
+  // test asks for a real transport.
+  const outbox = env.MAIL_TRANSPORT === undefined || deps.mailer ? createOutbox() : undefined;
+  const own = deps.mailer;
+  const mailer =
+    outbox && own
+      ? {
+          async send(msg: Parameters<Outbox['mailer']['send']>[0]) {
+            await outbox.mailer.send(msg);
+            await own.send(msg);
+          },
+        }
+      : (outbox?.mailer ?? own);
   const app = await buildApp(
     loadConfig({ LOG_LEVEL: 'silent', ...env, DATABASE_URL: process.env.DATABASE_URL }),
     {
       ...deps,
+      ...(mailer ? { mailer } : {}),
       coach: {
         ...deps.coach,
         exposeChain: (c) => {
@@ -36,5 +60,6 @@ export async function makeApp(env: NodeJS.ProcessEnv = {}, deps: AppDeps = {}): 
   );
   await app.ready();
   if (chain) chains.set(app, chain);
+  if (outbox) outboxes.set(app, outbox);
   return app;
 }

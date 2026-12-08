@@ -1,12 +1,14 @@
+import type pg from 'pg';
 import type { Queryable } from '../../db/pool.js';
 import { appError } from '../../lib/errors.js';
+import { withTransaction } from '../../db/pool.js';
 import { checkRateLimit } from '../../lib/rate-limit.js';
-import { verifyPassword } from '../auth/service.js';
+import type { CodeOutcome } from '../auth/email-service.js';
 import { getSafetyStatus } from '../safety/service.js';
 import * as repo from './repo.js';
 import type { Profile, ProfileBody } from './schema.js';
 
-/** Wrong-password attempts on DELETE /me per user per window (a stolen token must not brute-force it). */
+/** Wrong-code attempts on DELETE /me per user per window (a stolen token must not brute-force it). */
 const DELETE_LIMIT = 10;
 const DELETE_WINDOW_SECONDS = 900;
 
@@ -52,18 +54,26 @@ export async function saveProfile(db: Queryable, userId: string, input: ProfileB
   return getProfile(db, userId);
 }
 
-/** Re-authenticates with the password, then deletes the user row; cascades remove everything else. */
-export async function deleteAccount(
-  db: Queryable,
+/**
+ * DELETE /me { code } (CR-1.5): the code must be the live email code of the user's own email. A wrong code counts an
+ * attempt (committed before the 401); the right one is consumed in the same transaction as the delete. Refresh
+ * tokens and login codes go with the user row (cascade, repo.deleteUser).
+ */
+export async function deleteAccountWithCode(
+  db: pg.Pool,
   userId: string,
-  password: string,
+  code: string,
   now: Date,
+  consumeLoginCode: (client: Queryable, email: string, code: string) => Promise<CodeOutcome>,
 ): Promise<void> {
   await checkRateLimit(db, `delete-account:user:${userId}`, DELETE_LIMIT, DELETE_WINDOW_SECONDS, now);
-  const hash = await repo.findPasswordHash(db, userId);
-  if (hash === null) throw appError('UNAUTHENTICATED', 'Authentication required');
-  if (!(await verifyPassword(password, hash))) {
-    throw appError('INVALID_CREDENTIALS', 'Password is incorrect');
-  }
-  await repo.deleteUser(db, userId);
+  const outcome = await withTransaction(async (client) => {
+    const email = await repo.findUserEmail(client, userId);
+    if (email === null) return 'gone' as const;
+    const result = await consumeLoginCode(client, email, code);
+    if (result === 'ok') await repo.deleteUser(client, userId);
+    return result;
+  }, db);
+  if (outcome === 'gone') throw appError('UNAUTHENTICATED', 'Authentication required');
+  if (outcome !== 'ok') throw appError('CODE_INVALID', 'This code is not valid. Request a new one.');
 }

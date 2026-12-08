@@ -17,6 +17,9 @@ import {
   useToast,
   type Column,
 } from '@/components/ui';
+import { GuestDroppedNote } from '@/components/GuestDroppedNote';
+import { SignInPrompt } from '@/components/SignInPrompt';
+import { useIsGuest } from '@/hooks/useAuth';
 import { useSessions } from '@/hooks/usePlan';
 import { useDeleteSession } from '@/hooks/useSession';
 
@@ -32,8 +35,34 @@ function dateOf(s: SessionListItem): string {
   });
 }
 
-/** History (UI-8): past sessions newest first, 20 per page, each opening its summary; delete behind a confirm. */
+/** "Week 2, session 1" for a plan session; a workout not started from a plan (CR-1.9) has no week. */
+function sessionLabel(s: SessionListItem): string {
+  return s.week === null || s.sessionIndex === null
+    ? 'Single exercise'
+    : `Week ${s.week}, session ${s.sessionIndex + 1}`;
+}
+
+/**
+ * History (UI-8): past sessions newest first, 20 per page, each opening its summary; delete behind a confirm.
+ * History across devices needs an account (CR-1.8): a guest is offered sign-in.
+ */
 export default function History() {
+  const guest = useIsGuest();
+  if (guest) {
+    return (
+      <PageShell title="History" description="Your past workouts.">
+        <SignInPrompt
+          icon="clock"
+          description="Sign in to keep your workouts. The ones you did in this browser move to your account."
+        />
+        <GuestDroppedNote />
+      </PageShell>
+    );
+  }
+  return <HistoryScreen />;
+}
+
+function HistoryScreen() {
   const [offset, setOffset] = useState(0);
   const [target, setTarget] = useState<SessionListItem | null>(null);
   const sessions = useSessions(PAGE_SIZE, offset);
@@ -69,7 +98,7 @@ export default function History() {
     {
       key: 'session',
       header: 'Session',
-      cell: (s) => `Week ${s.week}, session ${s.sessionIndex + 1}`,
+      cell: sessionLabel,
     },
     {
       key: 'exercises',
@@ -97,7 +126,7 @@ export default function History() {
         <Button
           variant="ghost"
           size="sm"
-          aria-label={`Delete session of ${dateOf(s)}, week ${s.week} session ${s.sessionIndex + 1}`}
+          aria-label={`Delete session of ${dateOf(s)}, ${sessionLabel(s).toLowerCase()}`}
           onClick={() => setTarget(s)}
         >
           Delete

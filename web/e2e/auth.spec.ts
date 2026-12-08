@@ -1,133 +1,160 @@
-// @covers Login, Register, auth, config, profile, safety
-import { expect, test } from '@playwright/test';
-import { PASSWORD, SESSION_KEY, apiRegister, completeOnboarding, uniqueEmail } from './helpers/auth';
+// @covers Login, LoginLink, Register, auth, config, profile, safety, import
+import { expect, test, type Page } from '@playwright/test';
+import { createUser, requestSignInMail, uniqueEmail, waitForSignInMail } from './helpers/auth';
 import { expectNoSeriousAxeViolations } from './helpers/axe';
 import { VIEWPORTS, expectNoOverflow } from './helpers/layout';
 
+/** Every storage entry of the page, to prove no token is kept there (CR-1.4). */
+async function storedValues(page: Page): Promise<string> {
+  return page.evaluate(() =>
+    [localStorage, sessionStorage]
+      .flatMap((s) => Array.from({ length: s.length }, (_, i) => `${s.key(i)}=${s.getItem(s.key(i)!)}`))
+      .join('\n'),
+  );
+}
+
+async function enterEmail(page: Page, email: string) {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Email me a code' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Check your email' })).toBeVisible();
+}
+
 test.describe('auth screens', () => {
-  test('registers and signs in', async ({ page }) => {
-    const email = uniqueEmail('reg');
+  test('signs in with the emailed code', async ({ page, request }) => {
+    // A new email: the account is created and onboarding comes next.
+    const email = uniqueEmail('code');
+    await enterEmail(page, email);
+    const mail = await waitForSignInMail(email);
+    await expect(page.getByLabel('6-digit code')).toBeFocused();
 
-    // Register by keyboard: label, tab, label, tab, Enter.
-    await page.goto('/register');
-    await expect(page.getByRole('heading', { level: 1, name: 'Create account' })).toBeVisible();
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Password').fill(PASSWORD);
-    await page.getByLabel('Password').press('Enter');
-    await expect(page).toHaveURL(/\/onboarding$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Onboarding' })).toBeVisible();
-    const stored = await page.evaluate((k) => sessionStorage.getItem(k), SESSION_KEY);
-    expect(stored).toBeTruthy();
-    const token = (JSON.parse(stored!) as { token: string }).token;
+    // A wrong code: "That code is not right", still on the code step.
+    const wrong = mail.code === '000000' ? '111111' : '000000';
+    await page.getByLabel('6-digit code').fill(wrong);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByText(/That code is not right/)).toBeVisible();
+    await expectNoSeriousAxeViolations(page);
 
-    // A reload keeps the session.
-    await page.reload();
-    await expect(page).toHaveURL(/\/onboarding$/);
-
-    // Sign out and in again before onboarding is complete: back to /onboarding.
-    await page.evaluate((k) => sessionStorage.removeItem(k), SESSION_KEY);
-    await page.goto('/login');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Password').fill(PASSWORD);
+    await page.getByLabel('6-digit code').fill(mail.code);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(/\/onboarding$/);
 
-    // Complete onboarding (API), sign out and in: now Today.
-    await completeOnboarding(page.request, token);
-    await page.evaluate((k) => sessionStorage.removeItem(k), SESSION_KEY);
-    await page.goto('/login');
-    await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Password').fill(PASSWORD);
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    // An account whose onboarding is complete goes to Today.
+    const done = await createUser(request);
+    await page.context().clearCookies();
+    await enterEmail(page, done.email);
+    const mail2 = await waitForSignInMail(done.email);
+    await page.getByLabel('6-digit code').fill(mail2.code);
+    await page.getByLabel('6-digit code').press('Enter');
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('button', { name: 'Sign out' }).filter({ visible: true })).toBeVisible();
+  });
+
+  test('signs in with the emailed link', async ({ page, request }) => {
+    const user = await createUser(request);
+    const mail = await requestSignInMail(request, user.email);
+    expect(mail.link).toContain('/login/link#token=');
+    await page.goto(mail.link.replace(/^https?:\/\/[^/]+/, ''));
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+    // The token is gone from the address bar and from history.
+    expect(page.url()).not.toContain('token');
+    expect(await page.evaluate(() => window.location.hash)).toBe('');
+    await expect(page.getByRole('button', { name: 'Sign out' }).filter({ visible: true })).toBeVisible();
 
-    // Log out goes to /login and drops the token.
-    await page.getByRole('button', { name: 'Log out' }).filter({ visible: true }).click();
-    await expect(page).toHaveURL(/\/login$/);
-    expect(await page.evaluate((k) => sessionStorage.getItem(k), SESSION_KEY)).toBeNull();
+    // The same link a second time is refused with a way back to sign in.
+    await page.context().clearCookies();
+    await page.goto(mail.link.replace(/^https?:\/\/[^/]+/, ''));
+    await expect(page.getByText(/expired or was already used/)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Sign in with email' })).toBeVisible();
   });
 
-  test('sends signed-out visitors to Sign in and returns them after login', async ({ page, request }) => {
-    const user = await apiRegister(request);
-    await completeOnboarding(request, user.token);
-    await page.goto('/history');
-    await expect(page).toHaveURL(/\/login$/);
-    await page.getByLabel('Email').fill(user.email);
-    await page.getByLabel('Password').fill(user.password);
+  test('stays signed in across a reload without a stored token', async ({ page, context, request }) => {
+    const user = await createUser(request);
+    await enterEmail(page, user.email);
+    const mail = await waitForSignInMail(user.email);
+    await page.getByLabel('6-digit code').fill(mail.code);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/history$/);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('button', { name: 'Sign out' }).filter({ visible: true })).toBeVisible();
+
+    // Nothing that looks like a token is in localStorage or sessionStorage.
+    const stored = await storedValues(page);
+    expect(stored).not.toMatch(/eyJ[\w-]+\.[\w-]+/);
+    expect(stored).not.toMatch(/token/i);
+
+    // A reload and a second tab are signed in from the refresh cookie.
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Sign out' }).filter({ visible: true })).toBeVisible();
+    const tab = await context.newPage();
+    await tab.goto('/settings');
+    await expect(tab.getByLabel('Display name')).toHaveValue('E2E');
+    expect(await storedValues(tab)).not.toMatch(/eyJ[\w-]+\.[\w-]+/);
+    await tab.close();
   });
 
-  test('shows a wrong-password error', async ({ page, request }) => {
-    const user = await apiRegister(request);
-    await page.goto('/login');
-    await page.getByLabel('Email').fill(user.email);
-    await page.getByLabel('Password').fill('WrongPassw0rd!');
+  test('signs out and returns to guest mode', async ({ page, request }) => {
+    const user = await createUser(request);
+    await enterEmail(page, user.email);
+    const mail = await waitForSignInMail(user.email);
+    await page.getByLabel('6-digit code').fill(mail.code);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('alert')).toHaveText(/Email or password is incorrect/);
-    await expect(page).toHaveURL(/\/login$/);
-    await expectNoSeriousAxeViolations(page);
-    await page.screenshot({ path: '../.harness/screenshots/auth-error.png', fullPage: true });
+    await expect(page).toHaveURL(/\/$/);
+
+    const logout = page.waitForResponse((r) => r.url().endsWith('/api/auth/logout'));
+    await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).click();
+    expect((await logout).status()).toBe(204);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Pick an exercise' })).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Sign in', exact: true }).filter({ visible: true }),
+    ).toBeVisible();
   });
 
-  test('shows client and server field errors, and an existing email', async ({ page, request }) => {
-    const user = await apiRegister(request);
+  test('redirects /register to the email sign-in', async ({ page }) => {
     await page.goto('/register');
-    await page.getByLabel('Email').fill('nope');
-    await page.getByLabel('Password').fill('short');
-    await page.getByRole('button', { name: 'Create account' }).click();
-    await expect(page.getByText('Enter a valid email address')).toBeVisible();
-    await expect(page.getByText('Password must be at least 8 characters')).toBeVisible();
-    await page.getByLabel('Email').fill(user.email);
-    await page.getByLabel('Password').fill(PASSWORD);
-    await page.getByRole('button', { name: 'Create account' }).click();
-    await expect(page.getByRole('alert')).toHaveText(/An account with this email already exists/);
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
+    await expect(page.getByLabel('Password')).toHaveCount(0);
   });
 
   test('passes axe and overflow', async ({ page }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(120_000);
+    const email = uniqueEmail('axe');
     for (const theme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: theme });
-      for (const route of ['/login', '/register']) {
-        for (const vp of VIEWPORTS) {
-          await page.setViewportSize(vp);
-          await page.goto(route);
-          await expect(page.getByLabel('Email')).toBeVisible();
-          await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-          await expectNoOverflow(page);
-          await expectNoSeriousAxeViolations(page);
-          if (theme === 'light' && route === '/login' && vp === VIEWPORTS[2]) {
-            await page.screenshot({ path: '../.harness/screenshots/auth.png', fullPage: true });
-          }
+      for (const vp of VIEWPORTS) {
+        await page.setViewportSize(vp);
+        await page.goto('/login');
+        await expect(page.getByLabel('Email')).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await expectNoOverflow(page);
+        await expectNoSeriousAxeViolations(page);
+        if (theme === 'light' && vp === VIEWPORTS[2]) {
+          await page.screenshot({ path: '../.harness/screenshots/auth.png', fullPage: true });
         }
+        // Field error showing.
+        await page.getByRole('button', { name: 'Email me a code' }).click();
+        await expect(page.getByText('Enter your email')).toBeVisible();
+        await expect(page.getByLabel('Email')).toBeFocused();
+        await expectNoOverflow(page);
+        await expectNoSeriousAxeViolations(page);
+      }
+    }
+    // The code step.
+    await enterEmail(page, email);
+    for (const theme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: theme });
+      for (const vp of VIEWPORTS) {
+        await page.setViewportSize(vp);
+        await expect(page.getByLabel('6-digit code')).toBeVisible();
+        await expectNoOverflow(page);
+        await expectNoSeriousAxeViolations(page);
       }
     }
   });
 
-  test('passes axe and overflow with field errors showing', async ({ page }) => {
-    test.setTimeout(90_000);
-    for (const theme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: theme });
-      for (const [route, submit] of [
-        ['/login', 'Sign in'],
-        ['/register', 'Create account'],
-      ] as const) {
-        for (const vp of VIEWPORTS) {
-          await page.setViewportSize(vp);
-          await page.goto(route);
-          await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-          await page.getByRole('button', { name: submit }).click();
-          await expect(page.getByText('Enter your email')).toBeVisible();
-          await expect(page.getByLabel('Email')).toBeFocused();
-          await expectNoOverflow(page);
-          await expectNoSeriousAxeViolations(page);
-        }
-      }
-    }
-  });
-
-  test('shows a not-found view to signed-out visitors', async ({ page }) => {
+  test('shows a not-found view to guests', async ({ page }) => {
     await page.goto('/nope');
     await expect(page).toHaveURL(/\/nope$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
@@ -136,7 +163,7 @@ test.describe('auth screens', () => {
       await expectNoOverflow(page);
     }
     await expectNoSeriousAxeViolations(page);
-    await page.getByRole('link', { name: 'Sign in' }).click();
+    await page.getByRole('link', { name: 'Sign in', exact: true }).filter({ visible: true }).click();
     await expect(page).toHaveURL(/\/login$/);
   });
 });

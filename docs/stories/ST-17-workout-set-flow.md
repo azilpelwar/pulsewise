@@ -14,7 +14,7 @@ Capabilities: web
 | ST-17.3 | Given the intro, then the ghost demo animates through keyframes with the view and 2–3 form points | SPEC.md:319 | web/src/components/workout/ExerciseIntro.test.tsx › shows the exercise intro |
 | ST-17.4 | Given ghost and skeleton toggles, then each layer hides; failing joints are drawn in danger colour with a text label | SPEC.md:228 | web/src/vision/draw.test.ts › draws ghost skeleton and failing joints with labels |
 | ST-17.5 | Given cues, then each spoken cue also appears in the aria-live cue text; mute, volume and voice persist to profile settings | SPEC.md:248 | web/src/components/workout/VoiceControls.test.tsx › persists voice settings and mirrors cues as text |
-| ST-17.6 | Given voice input enabled, then the mic is requested on the toggle, commands map to the same actions as their buttons, and the vendor-processing note shows | SPEC.md:250 | web/src/components/workout/VoiceInput.test.tsx › maps voice commands to buttons |
+| ST-17.6 | Changed by CR-1 (ST-26): voice input is on by default, the mic is asked with the camera, spoken commands map to the same actions as their buttons, and the vendor note shows | SPEC.md:250 | web/src/components/workout/VoiceInput.test.tsx › maps the spoken set commands to the same actions as the buttons |
 | ST-17.7 | Given RPE and pain chosen, when Continue, then the set posts with the vision summary and the recommendation shows; pain shows the stop message | SPEC.md:423 | web/src/components/workout/SetFeedback.test.tsx › saves feedback and shows the recommendation |
 | ST-17.8 | Given the network offline at set end, then the set is kept and saved when back online; SET_EXISTS counts as saved | SPEC.md:576 | web/src/vision/pendingSets.test.ts › keeps offline sets and retries |
 | ST-17.9 | Given the camera track ends mid-set, then "Camera disconnected" and the set can still be ended and saved | SPEC.md:575 | web/src/pages/Workout.test.tsx › handles a disconnected camera |
@@ -31,6 +31,7 @@ Capabilities: web
 - @covers: Workout, vision-core, sessions, coach, profile
 
 ## Out of scope
+- Changed by CR-1: voice-first flow (auto start/end, spoken post-set dialog, mic requested with the camera, voice input on by default) in ST-26, which rewrites row .6.
 - Accuracy on real people (ST-21).
 
 ## Done when

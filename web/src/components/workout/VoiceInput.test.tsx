@@ -1,122 +1,138 @@
-// @covers Workout
-import { render, screen } from '@testing-library/react';
+// @covers Workout, profile
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
-import type { RecognitionCtor, VoiceCommand } from '@/vision/voice';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { api } from '@/api/client';
+import type { Profile } from '@/api/types';
+import { useWorkoutSettings } from '@/hooks/useWorkoutSettings';
+import { parseSetCommand } from '@/vision/voice';
 import { SetCommands } from './SetCommands';
-import { VoiceInput } from './VoiceInput';
+import { VoiceInput, VoiceNote, acknowledgeVoiceNote, voiceNoteAcknowledged } from './VoiceInput';
 
-class FakeRecognition {
-  static last: FakeRecognition | null = null;
-  static started = 0;
-  continuous = false;
-  interimResults = false;
-  lang = '';
-  onresult: ((e: unknown) => void) | null = null;
-  onerror: ((e: { error: string }) => void) | null = null;
-  onend: (() => void) | null = null;
-  start = vi.fn(() => void FakeRecognition.started++);
-  stop = vi.fn();
-  abort = vi.fn();
-  constructor() {
-    FakeRecognition.last = this;
-  }
-  say(text: string) {
-    this.onresult?.({ resultIndex: 0, results: [[{ transcript: text }]] });
-  }
-}
-const ctor = FakeRecognition as unknown as RecognitionCtor;
+vi.mock('@/api/client', async (orig) => ({
+  ...(await orig<typeof import('@/api/client')>()),
+  api: { getProfile: vi.fn(), saveProfile: vi.fn() },
+}));
 
-function Host({ onCommand, initial = false }: { onCommand: (c: VoiceCommand) => void; initial?: boolean }) {
-  const [enabled, setEnabled] = useState(initial);
+const profile: Profile = {
+  displayName: 'Sam',
+  experience: 'beginner',
+  goal: 'general_fitness',
+  daysPerWeek: 3,
+  sessionMinutes: 30,
+  heightCm: null,
+  weightKg: null,
+  settings: {},
+  safetyAcceptedAt: '2026-12-01T00:00:00.000Z',
+  onboardingComplete: true,
+};
+
+/** The Workout screen's pieces: the switch from the profile settings, and the note beside "Start workout". */
+function Host() {
+  const { settings, update, ready } = useWorkoutSettings();
+  const [seen, setSeen] = useState(voiceNoteAcknowledged);
+  if (!ready) return <p>Loading</p>;
   return (
     <>
-      <VoiceInput enabled={enabled} onEnabledChange={setEnabled} onCommand={onCommand} ctor={ctor} />
-      <SetCommands status="running" onCommand={onCommand} />
+      {settings.voiceInput && !seen && <VoiceNote />}
+      <button
+        onClick={() => {
+          acknowledgeVoiceNote();
+          setSeen(voiceNoteAcknowledged());
+        }}
+      >
+        Start workout
+      </button>
+      <VoiceInput
+        enabled={settings.voiceInput}
+        onEnabledChange={(on) => update({ voiceInput: on })}
+        supported
+      />
     </>
   );
 }
+function renderHost() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <Host />
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.mocked(api.getProfile).mockResolvedValue(profile);
+  vi.mocked(api.saveProfile).mockResolvedValue(profile);
+});
+afterEach(() => vi.clearAllMocks());
 
 describe('VoiceInput', () => {
-  it('maps voice commands to buttons', async () => {
-    FakeRecognition.last = null;
-    FakeRecognition.started = 0;
-    const onCommand = vi.fn();
-    render(<Host onCommand={onCommand} />);
+  it('is on by default and shows the vendor note before the first start', async () => {
+    const first = renderHost();
+    const toggle = await screen.findByRole('switch', { name: 'Voice input' });
+    // A new profile (no saved setting): on (CR-1.14).
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    const note = screen.getByRole('note', { name: 'Voice input' });
+    expect(note).toHaveTextContent(/processed by the browser vendor.s servers/i);
+    expect(note).toHaveTextContent(/camera and the microphone/i);
 
-    // Off by default: nothing listens, nothing asked of the microphone.
-    expect(screen.getByRole('switch', { name: 'Voice input' })).toHaveAttribute('aria-checked', 'false');
-    expect(FakeRecognition.started).toBe(0);
-    // The vendor-processing note is shown next to the switch.
-    expect(screen.getByText(/processed by the browser vendor.s servers/i)).toBeInTheDocument();
+    // Starting with the note on screen acknowledges it; it is not shown again, also after a reload.
+    await userEvent.click(screen.getByRole('button', { name: 'Start workout' }));
+    expect(screen.queryByRole('note', { name: 'Voice input' })).not.toBeInTheDocument();
+    first.unmount();
+    renderHost();
+    await screen.findByRole('switch', { name: 'Voice input' });
+    expect(screen.queryByRole('note', { name: 'Voice input' })).not.toBeInTheDocument();
 
-    // The microphone is requested on the toggle.
+    // It can be turned off on the Workout screen: the profile is saved with voice input off.
     await userEvent.click(screen.getByRole('switch', { name: 'Voice input' }));
-    expect(FakeRecognition.started).toBe(1);
-    expect(screen.getByRole('switch', { name: 'Voice input' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('switch', { name: 'Voice input' })).toHaveAttribute('aria-checked', 'false');
+    await waitFor(() =>
+      expect(api.saveProfile).toHaveBeenCalledWith(
+        expect.objectContaining({ settings: expect.objectContaining({ voiceInput: { enabled: false } }) }),
+      ),
+    );
+  });
 
-    const pairs: [string, string, VoiceCommand][] = [
-      ['pause', 'Pause', 'pause'],
-      ['end set', 'End set', 'end-set'],
-      ['too easy', 'Too easy', 'too-easy'],
-      ['too hard', 'Too hard', 'too-hard'],
-      ['pain', 'Pain', 'pain'],
+  it('keeps a saved "off" setting', async () => {
+    vi.mocked(api.getProfile).mockResolvedValue({ ...profile, settings: { voiceInput: { enabled: false } } });
+    renderHost();
+    const toggle = await screen.findByRole('switch', { name: 'Voice input' });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByRole('note', { name: 'Voice input' })).not.toBeInTheDocument();
+  });
+
+  it('says why the coach cannot listen, and when the browser has no recognition', () => {
+    const { rerender } = render(
+      <VoiceInput enabled onEnabledChange={vi.fn()} supported message="The microphone is blocked." />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('The microphone is blocked.');
+    rerender(<VoiceInput enabled onEnabledChange={vi.fn()} supported={false} />);
+    expect(screen.getByText(/This browser cannot listen.*answer with the buttons/i)).toBeInTheDocument();
+  });
+
+  it('maps the spoken set commands to the same actions as the buttons', async () => {
+    const onCommand = vi.fn();
+    render(<SetCommands status="running" onCommand={onCommand} />);
+    const pairs: [string, string][] = [
+      ['pause', 'Pause'],
+      ['end set', 'End set'],
+      ['too easy', 'Too easy'],
+      ['too hard', 'Too hard'],
+      ['pain', 'Pain'],
     ];
-    for (const [said, button, command] of pairs) {
-      onCommand.mockClear();
-      FakeRecognition.last!.say(said);
-      expect(onCommand).toHaveBeenCalledWith(command);
+    for (const [said, button] of pairs) {
       onCommand.mockClear();
       await userEvent.click(screen.getByRole('button', { name: button }));
-      expect(onCommand).toHaveBeenCalledWith(command); // the same action as the spoken command
+      expect(onCommand).toHaveBeenCalledWith(parseSetCommand(said));
     }
-
-    // Switching off stops listening.
-    await userEvent.click(screen.getByRole('switch', { name: 'Voice input' }));
-    expect(FakeRecognition.last!.stop).toHaveBeenCalled();
-  });
-
-  it('does not start listening from a saved "on" setting until the switch is clicked', async () => {
-    FakeRecognition.last = null;
-    FakeRecognition.started = 0;
-    const { rerender } = render(
-      <VoiceInput enabled suspended onEnabledChange={vi.fn()} onCommand={vi.fn()} ctor={ctor} />,
-    );
-    // The camera goes live (suspended -> false): still no recognition, so no microphone prompt.
-    rerender(<VoiceInput enabled onEnabledChange={vi.fn()} onCommand={vi.fn()} ctor={ctor} />);
-    expect(FakeRecognition.started).toBe(0);
-    expect(screen.getByRole('switch', { name: 'Voice input' })).toHaveAttribute('aria-checked', 'false');
-    await userEvent.click(screen.getByRole('switch', { name: 'Voice input' }));
-    expect(FakeRecognition.started).toBe(1);
-  });
-
-  it('stops listening when suspended (camera off) and when unmounted', async () => {
-    FakeRecognition.last = null;
-    const { rerender, unmount } = render(
-      <VoiceInput enabled onEnabledChange={vi.fn()} onCommand={vi.fn()} ctor={ctor} />,
-    );
-    await userEvent.click(screen.getByRole('switch', { name: 'Voice input' }));
-    const first = FakeRecognition.last!;
-    expect(first.start).toHaveBeenCalled();
-    rerender(<VoiceInput enabled suspended onEnabledChange={vi.fn()} onCommand={vi.fn()} ctor={ctor} />);
-    expect(first.stop).toHaveBeenCalled();
-    rerender(<VoiceInput enabled onEnabledChange={vi.fn()} onCommand={vi.fn()} ctor={ctor} />);
-    const second = FakeRecognition.last!;
-    unmount();
-    expect(second.stop).toHaveBeenCalled();
-  });
-
-  it('tells the user when the microphone is blocked or the browser cannot listen', async () => {
-    FakeRecognition.last = null;
-    const { unmount } = render(<Host onCommand={vi.fn()} initial />);
-    await userEvent.click(screen.getByRole('switch', { name: 'Voice input' })); // saved "on" shows off: click to listen
-    FakeRecognition.last!.onerror?.({ error: 'not-allowed' });
-    expect(await screen.findByRole('alert')).toHaveTextContent(/microphone is blocked/i);
-    unmount();
-    render(<VoiceInput enabled={false} onEnabledChange={vi.fn()} onCommand={vi.fn()} ctor={null} />);
-    expect(screen.getByRole('switch', { name: 'Voice input' })).toBeDisabled();
-    expect(screen.getByText(/does not support voice input/i)).toBeInTheDocument();
+    // CR-1.11: "stop" and "done" end the set like End set.
+    expect(parseSetCommand('stop')).toBe('end-set');
+    expect(parseSetCommand("okay I'm done")).toBe('end-set');
+    expect(parseSetCommand('seven')).toBeNull();
   });
 
   it('disables the buttons that do not fit the state', () => {

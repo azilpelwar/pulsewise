@@ -17,6 +17,10 @@ interface Props {
   showPrompt?: boolean;
   /** Set-flow content over the whole stage (prompts, rest, finish). Children take their own pointer events. */
   children?: React.ReactNode;
+  /** The start button's label: "Start workout" in the voice-first workout (camera and microphone together). */
+  startLabel?: string;
+  /** Shown above the start button (the voice input vendor note before the first start, CR-1.14). */
+  note?: React.ReactNode;
 }
 
 const FAILURES = ['denied', 'no-camera', 'in-use', 'unsupported', 'model-failed', 'unknown'] as const;
@@ -35,6 +39,8 @@ export function CameraStage({
   intro,
   showPrompt = true,
   children,
+  startLabel = 'Start camera',
+  note,
 }: Props) {
   const live = state === 'live';
   return (
@@ -58,7 +64,7 @@ export function CameraStage({
       {!live && showPrompt && (
         <div className="absolute inset-0 flex items-center justify-center overflow-y-auto p-6">
           <div className="w-full max-w-md space-y-4 rounded-ds-md border border-ds-border bg-ds-card p-6">
-            <Intro state={state} onStart={onStart} intro={intro} />
+            <Intro state={state} onStart={onStart} intro={intro} startLabel={startLabel} note={note} />
           </div>
         </div>
       )}
@@ -71,10 +77,14 @@ function Intro({
   state,
   onStart,
   intro,
+  startLabel,
+  note,
 }: {
   state: CameraState;
   onStart: () => void;
   intro?: React.ReactNode;
+  startLabel: string;
+  note?: React.ReactNode;
 }) {
   if (state === 'insecure') {
     return (
@@ -105,12 +115,12 @@ function Intro({
       {failure && <Alert title={failure.title}>{failure.body}</Alert>}
       {state === 'released' && (
         <Alert tone="info" title="Camera turned off">
-          This tab was hidden for over a minute, so the camera was released. Press Start camera to continue.
+          This tab was hidden for over a minute, so the camera was released. Press {startLabel} to continue.
         </Alert>
       )}
       {state === 'disconnected' && (
         <Alert title="Camera disconnected">
-          The camera stopped sending video. Reconnect it, then press Start camera.
+          The camera stopped sending video. Reconnect it, then press {startLabel}.
         </Alert>
       )}
       {requesting && (
@@ -119,8 +129,9 @@ function Intro({
           Waiting for camera permission…
         </p>
       )}
+      {note}
       <Button onClick={onStart} loading={requesting} size="lg">
-        Start camera
+        {startLabel}
       </Button>
     </>
   );

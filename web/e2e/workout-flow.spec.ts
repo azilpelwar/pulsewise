@@ -1,8 +1,9 @@
 // @covers Workout, vision-core, sessions, exercises, plans, coach, profile, auth
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Page, type Request } from '@playwright/test';
-import { SESSION_KEY, apiRegister, completeOnboarding } from './helpers/auth';
-import { expectNoOverflow } from './helpers/layout';
+import { createUser, signInAs } from './helpers/auth';
+import { expectSpoken, hear, installFakeSpeech, setVoiceInput, spoken } from './helpers/fakeSpeech';
+import { VIEWPORTS, expectNoOverflow } from './helpers/layout';
 
 interface Block {
   exerciseId: string;
@@ -11,10 +12,13 @@ interface Block {
   targetSeconds?: number;
 }
 
-/** A signed-in user with an in-progress session, created through the real API. */
-async function seedSession(request: APIRequestContext) {
-  const user = await apiRegister(request);
-  await completeOnboarding(request, user.token);
+/**
+ * A signed-in user with an in-progress session, created through the real API. `voice: false` (the default here) turns
+ * voice input off for the click-flow tests; the voice-first tests keep the new default (on).
+ */
+async function seedSession(request: APIRequestContext, { voice = false } = {}) {
+  const user = await createUser(request);
+  if (!voice) await setVoiceInput(request, user.token, false);
   const headers = { authorization: `Bearer ${user.token}` };
   const planRes = await request.post('/api/coach/plan', { headers });
   expect(planRes.ok()).toBe(true);
@@ -32,6 +36,7 @@ async function seedSession(request: APIRequestContext) {
   // The landmark fixture performs squats only, so the flow tests need a plan that starts with one.
   expect(first.exerciseId, 'the injected landmarks are a squat').toBe('squat');
   return {
+    email: user.email,
     token: user.token,
     sessionId: session.id,
     blocks: session.blocks,
@@ -41,14 +46,9 @@ async function seedSession(request: APIRequestContext) {
   };
 }
 
-async function signInWith(page: Page, token: string) {
-  const now = Date.now();
-  await page.addInitScript(
-    ([key, value]) => {
-      if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, value);
-    },
-    [SESSION_KEY, JSON.stringify({ token, signedInAt: now, refreshedAt: now })] as const,
-  );
+/** Signs the browser in as `email` through the email flow (the refresh cookie lands in its jar). */
+async function signInWith(page: Page, email: string) {
+  await signInAs(page, email);
 }
 
 /** Axe on everything but the camera picture, which is a live mirror with nothing to caption. */
@@ -93,8 +93,8 @@ test.describe('workout set flow', () => {
   });
 
   test('runs a full set with injected landmarks', async ({ page, request }) => {
-    const { token, sessionId, headers, firstName, firstSets } = await seedSession(request);
-    await signInWith(page, token);
+    const { email, sessionId, headers, firstName, firstSets } = await seedSession(request);
+    await signInWith(page, email);
     await page.goto(`/workout/${sessionId}${FIXTURE(3)}`);
     await expectNoOverflow(page);
     await countReps(page, 3, firstName);
@@ -146,8 +146,8 @@ test.describe('workout set flow', () => {
     page,
     request,
   }) => {
-    const { token, sessionId, firstName } = await seedSession(request);
-    await signInWith(page, token);
+    const { email, sessionId, firstName } = await seedSession(request);
+    await signInWith(page, email);
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto(`/workout/${sessionId}${FIXTURE(3)}`);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -160,37 +160,9 @@ test.describe('workout set flow', () => {
     await expectNoOverflow(page);
   });
 
-  test('sends no media and no large bodies', async ({ page, request }) => {
-    const { token, sessionId, firstName } = await seedSession(request);
-    await signInWith(page, token);
-    const requests: Request[] = [];
-    page.on('request', (r) => requests.push(r));
-    await page.goto(`/workout/${sessionId}${FIXTURE(2)}`);
-    await countReps(page, 2, firstName);
-    await page.getByRole('button', { name: 'End set' }).click();
-    const dialog = await answerFeedback(page, 5, 'None');
-    await dialog.getByRole('button', { name: 'Continue' }).click();
-    await expect(dialog.getByRole('region', { name: 'Next set' })).toBeVisible();
-
-    const writes = requests.filter((r) => ['POST', 'PUT', 'PATCH'].includes(r.method()));
-    expect(writes.some((r) => r.url().includes(`/api/sessions/${sessionId}/sets`))).toBe(true);
-    for (const r of requests) {
-      const data = r.postDataBuffer();
-      const size = data?.length ?? 0;
-      expect(size, `${r.method()} ${r.url()} body is ${size} bytes`).toBeLessThanOrEqual(50 * 1024);
-      const type = (await r.allHeaders())['content-type'] ?? '';
-      expect(type, `${r.url()} content-type`).not.toMatch(/^(image|video|audio)\/|multipart|octet-stream/);
-      if (data) {
-        const text = data.toString('utf8');
-        expect(text, `${r.url()} body`).not.toMatch(/data:(image|video|audio)|;base64,|blob:/i);
-      }
-      expect(r.url(), 'no media is uploaded to another origin').toMatch(/^(http:\/\/localhost|data:|blob:)/);
-    }
-  });
-
   test('stops the exercise after a pain answer and moves on', async ({ page, request }) => {
-    const { token, sessionId, blocks, firstName } = await seedSession(request);
-    await signInWith(page, token);
+    const { email, sessionId, blocks, firstName } = await seedSession(request);
+    await signInWith(page, email);
     await page.goto(`/workout/${sessionId}${FIXTURE(2)}`);
     await countReps(page, 2, firstName);
     await page.getByRole('button', { name: 'End set' }).click();
@@ -215,8 +187,8 @@ test.describe('workout set flow', () => {
     page,
     request,
   }) => {
-    const { token, sessionId, firstName } = await seedSession(request);
-    await signInWith(page, token);
+    const { email, sessionId, firstName } = await seedSession(request);
+    await signInWith(page, email);
     await page.goto(`/workout/${sessionId}${FIXTURE(3)}`);
     await countReps(page, 1, firstName);
     await page.getByRole('button', { name: 'Pain' }).click();
@@ -230,8 +202,8 @@ test.describe('workout set flow', () => {
     page,
     request,
   }) => {
-    const { token, sessionId, headers, firstName } = await seedSession(request);
-    await signInWith(page, token);
+    const { email, sessionId, headers, firstName } = await seedSession(request);
+    await signInWith(page, email);
     let offline = true;
     await page.route('**/api/sessions/*/sets', (route) => (offline ? route.abort() : route.continue()));
     await page.goto(`/workout/${sessionId}${FIXTURE(2)}`);
@@ -257,5 +229,197 @@ test.describe('workout set flow', () => {
         return ((await res.json()) as { sets: { setNumber: number; repsDone: number }[] }).sets;
       })
       .toMatchObject([{ setNumber: 1, repsDone: 2 }]);
+  });
+});
+
+/** One tap on Start workout, then the voice-first set runs by itself: checklist, 3-2-1, `reps` squats, auto-end. */
+async function voiceSet(page: Page, reps: number) {
+  await page.getByRole('button', { name: 'Start workout' }).click();
+  const panel = page.getByRole('region', { name: 'Set', exact: true });
+  await expect(panel.getByText(String(reps), { exact: true })).toBeVisible({ timeout: 45_000 });
+  // 3 s without movement after the last rep ends the set: the coach asks.
+  const coach = page.getByRole('region', { name: 'Coach question' });
+  await expect(coach.getByRole('status')).toContainText(`You did ${reps} reps. How hard was that`, {
+    timeout: 15_000,
+  });
+  return coach;
+}
+
+const isSetPost = (sessionId: string) => (r: { url(): string; request(): Request }) =>
+  r.url().includes(`/api/sessions/${sessionId}/sets`) && r.request().method() === 'POST';
+
+test.describe('voice-first workout', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await installFakeSpeech(page);
+  });
+
+  test('starts the set by itself after one tap', async ({ page, request }) => {
+    const { email, sessionId } = await seedSession(request, { voice: true });
+    await signInWith(page, email);
+    await page.goto(`/workout/${sessionId}${FIXTURE(3)}`);
+    // Voice input is on for a new profile, with the vendor note before the first start.
+    await expect(page.getByRole('switch', { name: 'Voice input' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('note', { name: 'Voice input' })).toContainText('browser vendor');
+    await page.getByRole('button', { name: 'Start workout' }).click();
+
+    // The checklist is spoken, then 3-2-1 (calibration inside), then counting, with no further touch.
+    await expectSpoken(page, /Get into position\.$/);
+    const panel = page.getByRole('region', { name: 'Set', exact: true });
+    await expect(panel.getByText('3', { exact: true })).toBeVisible({ timeout: 45_000 });
+    const said = await spoken(page);
+    const at = (t: string) => said.indexOf(t);
+    expect(at('3')).toBeGreaterThan(-1);
+    expect(at('3')).toBeLessThan(at('2'));
+    expect(at('2')).toBeLessThan(at('1'));
+    expect(at('1')).toBeLessThan(at('Go'));
+    await expect(page.getByRole('button', { name: 'Start set' })).toHaveCount(0);
+    await page.screenshot({ path: '../.harness/screenshots/workout-voice-counting.png' });
+
+    // It ends by itself after 3 s without movement and asks how hard it was.
+    const coach = page.getByRole('region', { name: 'Coach question' });
+    await expect(coach.getByRole('status')).toContainText(
+      'You did 3 reps. How hard was that, from 1 to 10?',
+      {
+        timeout: 15_000,
+      },
+    );
+    await expectSpoken(page, 'You did 3 reps. How hard was that, from 1 to 10?');
+    // The note is not shown again once a workout was started with it.
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Start workout' })).toBeVisible();
+    await expect(page.getByRole('note', { name: 'Voice input' })).toHaveCount(0);
+  });
+
+  test('runs the post-set conversation by voice', async ({ page, request }) => {
+    const { email, sessionId, firstSets } = await seedSession(request, { voice: true });
+    await signInWith(page, email);
+    await page.goto(`/workout/${sessionId}${FIXTURE(2)}`);
+    const coach = await voiceSet(page, 2);
+
+    await hear(page, 'seven');
+    await expect(coach.getByRole('status')).toContainText('Any pain?');
+    const saved = page.waitForResponse(isSetPost(sessionId));
+    const recommended = page.waitForResponse((r) => r.url().includes('/api/coach/next-set'));
+    await hear(page, 'a bit sore');
+
+    const savedRes = await saved;
+    expect(savedRes.status()).toBe(201);
+    expect(savedRes.request().postDataJSON()).toMatchObject({
+      exerciseId: 'squat',
+      setNumber: 1,
+      repsDone: 2,
+      rpe: 7,
+      pain: 'mild_discomfort',
+    });
+    const rec = (await (await recommended).json()) as { message: string };
+    // The recommendation is spoken and shown, then the next question.
+    await expectSpoken(page, rec.message);
+    await expect(coach.getByRole('status')).toContainText(rec.message);
+    await expect(coach.getByRole('status')).toContainText('Another set, or stop here?');
+    await page.screenshot({ path: '../.harness/screenshots/workout-voice-dialog.png' });
+
+    expect(firstSets, 'the plan gives the first exercise at least two sets').toBeGreaterThanOrEqual(2);
+    await hear(page, 'another set');
+    await expect(page.getByRole('timer')).toBeVisible();
+    await expectSpoken(page, /^Rest \d+ seconds/);
+    // "skip" by voice ends the rest; the next set starts by itself (setup check, no Start set).
+    await hear(page, 'skip');
+    await expect(page.getByText(`Set 2 of ${firstSets}`)).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Setup check' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start set' })).toHaveCount(0);
+  });
+
+  test('stops the exercise after a spoken pain answer', async ({ page, request }) => {
+    const { email, sessionId, blocks, firstName } = await seedSession(request, { voice: true });
+    await signInWith(page, email);
+    await page.goto(`/workout/${sessionId}${FIXTURE(2)}`);
+    const coach = await voiceSet(page, 2);
+    await hear(page, 'six');
+    await expect(coach.getByRole('status')).toContainText('Any pain?');
+    const saved = page.waitForResponse(isSetPost(sessionId));
+    await hear(page, 'it hurts');
+    expect((await saved).request().postDataJSON()).toMatchObject({ rpe: 6, pain: 'pain' });
+
+    // FR-31's stop message is spoken and shown; only next exercise or finish are offered.
+    const stop = /^Stop this exercise for today and rest\./;
+    await expectSpoken(page, stop);
+    await expect(coach.getByRole('status')).toContainText('Stop this exercise for today and rest.');
+    await expect(coach.getByRole('status')).toContainText('Next exercise, or finish?');
+    await expect(coach.getByRole('button', { name: 'Another set' })).toHaveCount(0);
+
+    if (blocks.length > 1) {
+      await hear(page, 'next exercise');
+      await expect(page.getByRole('timer')).toBeVisible();
+      await hear(page, 'skip');
+      // The other sets of the stopped exercise are skipped: the next exercise's intro comes next (FR-39).
+      await expect(page.getByRole('heading', { name: /Get ready:/ })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /Get ready:/ })).not.toContainText(firstName);
+    } else {
+      await hear(page, 'finish');
+      await expect(page).toHaveURL(new RegExp(`/sessions/${sessionId}$`));
+    }
+  });
+
+  test('sends no media and no large bodies', async ({ page, request }) => {
+    const { email, sessionId } = await seedSession(request, { voice: true });
+    await signInWith(page, email);
+    const requests: Request[] = [];
+    page.on('request', (r) => requests.push(r));
+    await page.goto(`/workout/${sessionId}${FIXTURE(2)}`);
+    const coach = await voiceSet(page, 2);
+    await hear(page, 'five');
+    const recommended = page.waitForResponse((r) => r.url().includes('/api/coach/next-set'));
+    await hear(page, 'no pain');
+    await recommended;
+    await expect(coach.getByRole('status')).toContainText('Another set, or stop here?');
+    await hear(page, 'finish');
+    await expect(page).toHaveURL(new RegExp(`/sessions/${sessionId}$`), { timeout: 15_000 });
+
+    const writes = requests.filter((r) => ['POST', 'PUT', 'PATCH'].includes(r.method()));
+    expect(writes.some((r) => r.url().includes(`/api/sessions/${sessionId}/sets`))).toBe(true);
+    expect(writes.some((r) => r.url().includes(`/api/sessions/${sessionId}/complete`))).toBe(true);
+    for (const r of requests) {
+      const data = r.postDataBuffer();
+      const size = data?.length ?? 0;
+      expect(size, `${r.method()} ${r.url()} body is ${size} bytes`).toBeLessThanOrEqual(50 * 1024);
+      const type = (await r.allHeaders())['content-type'] ?? '';
+      expect(type, `${r.url()} content-type`).not.toMatch(/^(image|video|audio)\/|multipart|octet-stream/);
+      if (data) {
+        const text = data.toString('utf8');
+        expect(text, `${r.url()} body`).not.toMatch(/data:(image|video|audio)|;base64,|blob:/i);
+      }
+      expect(r.url(), 'no media is uploaded to another origin').toMatch(/^(http:\/\/localhost|data:|blob:)/);
+    }
+  });
+
+  test('passes axe and overflow with captions', async ({ page, request }) => {
+    const { email, sessionId } = await seedSession(request, { voice: true });
+    await signInWith(page, email);
+    await page.goto(`/workout/${sessionId}${FIXTURE(2)}`);
+    const coach = await voiceSet(page, 2);
+    const wide = VIEWPORTS.filter((v) => v.width >= 768);
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+      for (const v of wide) {
+        await page.setViewportSize(v);
+        await expect(coach.getByRole('group', { name: 'Answers' })).toBeVisible();
+        await expectNoOverflow(page);
+        await expectNoSeriousAxeViolations(page);
+      }
+    }
+    // The pain question and the recommendation with the next question, in the dark theme.
+    await hear(page, 'seven');
+    await expect(coach.getByRole('status')).toContainText('Any pain?');
+    await expectNoOverflow(page);
+    await expectNoSeriousAxeViolations(page);
+    await hear(page, 'none');
+    await expect(coach.getByRole('status')).toContainText('Another set, or stop here?');
+    for (const v of wide) {
+      await page.setViewportSize(v);
+      await expectNoOverflow(page);
+      await expectNoSeriousAxeViolations(page);
+    }
   });
 });

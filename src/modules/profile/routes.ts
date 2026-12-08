@@ -3,10 +3,19 @@ import { appError } from '../../lib/errors.js';
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { deleteAccountBody, profileBody, profileResponse } from './schema.js';
-import { deleteAccount, getProfile, saveProfile } from './service.js';
+import { clearRefreshCookie } from '../auth/cookie.js';
+import type { EmailLogin } from '../auth/email-service.js';
+import type { Config } from '../../config.js';
+import { deleteAccountWithCode, getProfile, saveProfile } from './service.js';
+
+export interface ProfileRoutesOptions {
+  /** Checks a fresh email code for DELETE /me { code } (CR-1.5). */
+  consumeLoginCode: EmailLogin['consumeLoginCode'];
+  config: Pick<Config, 'COOKIE_SECURE' | 'REFRESH_TTL_DAYS'>;
+}
 
 /** GET/PUT /me/profile, DELETE /me (docs/API.md §Me). Mounted under /api. */
-export const profileRoutes: FastifyPluginAsync = async (app) => {
+export const profileRoutes: FastifyPluginAsync<ProfileRoutesOptions> = async (app, opts) => {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const auth = { onRequest: [app.authenticate] };
 
@@ -24,7 +33,8 @@ export const profileRoutes: FastifyPluginAsync = async (app) => {
   );
 
   r.delete('/me', { ...auth, schema: { body: deleteAccountBody } }, async (req, reply) => {
-    await deleteAccount(app.db, req.user.id, req.body.password, app.now());
+    await deleteAccountWithCode(app.db, req.user.id, req.body.code, app.now(), opts.consumeLoginCode);
+    clearRefreshCookie(req, reply, opts.config);
     return reply.status(204).send();
   });
 };

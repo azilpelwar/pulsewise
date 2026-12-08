@@ -1,20 +1,12 @@
 // @covers Onboarding, profile, safety, coach
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { SESSION_KEY, apiRegister, completeOnboarding } from './helpers/auth';
+import { apiSignIn, createUser, signInAs } from './helpers/auth';
 import { expectNoSeriousAxeViolations } from './helpers/axe';
 import { VIEWPORTS, expectNoOverflow } from './helpers/layout';
 
-/** A new user whose onboarding is not done, signed in by seeding the app's session entry. */
+/** A new user whose onboarding is not done; the browser is signed in through the email flow (refresh cookie). */
 async function signInFresh(page: Page | BrowserContext) {
-  const user = await apiRegister(page.request);
-  const now = Date.now();
-  await page.addInitScript(
-    ([key, value]) => {
-      if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, value);
-    },
-    [SESSION_KEY, JSON.stringify({ token: user.token, signedInAt: now, refreshedAt: now })] as const,
-  );
-  return user;
+  return apiSignIn(page.request);
 }
 
 const step = (page: Page, name: string) => page.getByRole('heading', { level: 2, name });
@@ -105,13 +97,8 @@ test.describe('onboarding', () => {
   });
 
   test('sends a user whose onboarding is done to Today', async ({ page, request }) => {
-    const user = await apiRegister(request);
-    await completeOnboarding(request, user.token);
-    const now = Date.now();
-    await page.addInitScript(([key, value]) => sessionStorage.setItem(key, value), [
-      SESSION_KEY,
-      JSON.stringify({ token: user.token, signedInAt: now, refreshedAt: now }),
-    ] as const);
+    const user = await createUser(request);
+    await signInAs(page, user.email);
     await page.goto('/onboarding');
     await expect(page).toHaveURL(/\/$/);
   });
@@ -121,7 +108,7 @@ test.describe('onboarding', () => {
     for (const theme of ['light', 'dark'] as const) {
       for (const vp of VIEWPORTS) {
         // Step 2 stores safety, so each round needs a user who has not started: a fresh browser context
-        // per round, with its own session entry.
+        // per round, signed in as its own new user.
         const context = await browser.newContext({ colorScheme: theme, viewport: vp });
         const page = await context.newPage();
         await signInFresh(context);

@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+/** An empty or blank env value (compose's `${VAR:-}`) counts as unset. */
+const emptyAsUnset = <T extends z.ZodType>(inner: T) =>
+  z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), inner);
+
 const schema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DATABASE_URL: z.string().min(1).default('postgres://app:app@db:5432/app'),
@@ -25,6 +29,36 @@ const schema = z.object({
   LIST_USER_MINUTE_LIMIT: z.coerce.number().int().min(1).default(120),
   LIST_IP_MINUTE_LIMIT: z.coerce.number().int().min(1).default(120),
   SESSION_START_HOURLY_LIMIT: z.coerce.number().int().min(1).default(20),
+  // Passwordless sign-in (CR-1.1, CR-1.4, CR-1.6, D-46).
+  // console (dev only, refused in production) | smtp | resend. Unset: console outside production, none in production.
+  MAIL_TRANSPORT: emptyAsUnset(z.enum(['console', 'smtp', 'resend']).optional()),
+  MAIL_FROM: emptyAsUnset(z.string().min(3).max(200).default('no-reply@localhost')),
+  /** smtp://host:port or smtps://user:pass@host:465. Env only; never logged. */
+  MAIL_SMTP_URL: emptyAsUnset(z.string().min(1).optional()),
+  /** Env only; never logged. */
+  MAIL_RESEND_API_KEY: emptyAsUnset(z.string().min(1).optional()),
+  /** Resend's send endpoint (documented in .env.example); kept out of the code like every other origin (FR-48). */
+  MAIL_RESEND_URL: emptyAsUnset(z.url().optional()),
+  /** Base of the emailed sign-in link. Default: PUBLIC_ORIGIN. Never taken from the Host header. */
+  PUBLIC_BASE_URL: emptyAsUnset(z.url().optional()),
+  LOGIN_CODE_TTL_MIN: z.coerce.number().int().min(1).max(60).default(10),
+  REFRESH_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(90),
+  /** A rotated refresh token reused within this many seconds is a benign two-tab race (401, no revocation). */
+  REFRESH_REUSE_GRACE_SECONDS: z.coerce.number().int().min(0).max(300).default(10),
+  /** auto: Secure when the request is HTTPS (X-Forwarded-Proto from the trusted proxy). */
+  COOKIE_SECURE: z.enum(['auto', 'true', 'false']).default('auto'),
+  EMAIL_START_EMAIL_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(5),
+  EMAIL_START_IP_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(20),
+  EMAIL_VERIFY_IP_LIMIT_PER_15MIN: z.coerce.number().int().min(1).default(30),
+  /** Wrong sign-in codes allowed per email per 24 h (across starts); more gets 429. */
+  EMAIL_VERIFY_DAILY_FAIL_LIMIT: z.coerce.number().int().min(1).default(10),
+  /**
+   * Cookie refreshes per hour per IP. High enough for a shared NAT (every page load of every signed-in user counts);
+   * the tight limit is per login (AUTH_REFRESH_FAMILY_LIMIT_PER_HOUR).
+   */
+  AUTH_REFRESH_IP_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(600),
+  /** Cookie refreshes per hour per refresh-token family (one sign-in in one browser). */
+  AUTH_REFRESH_FAMILY_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(60),
 });
 
 // Coach (SPEC.md §5.10, INT-1). Global COACH_* keys; per-provider keys are COACH_<NAME>_* (see parseCoach).
@@ -172,7 +206,11 @@ function parseCoach(env: NodeJS.ProcessEnv): CoachConfig {
   };
 }
 
-export type Config = z.infer<typeof schema> & { coach: CoachConfig };
+export type Config = Omit<z.infer<typeof schema>, 'PUBLIC_BASE_URL'> & {
+  /** Resolved: PUBLIC_BASE_URL without a trailing slash, or PUBLIC_ORIGIN. */
+  PUBLIC_BASE_URL: string;
+  coach: CoachConfig;
+};
 
 /** The origin (no path) when `value` is an https URL off localhost; otherwise null (FR-42, D-33). */
 export function secureOriginOf(value: string): string | null {
@@ -214,10 +252,32 @@ function assertNotExposedWithDefaultSecret(env: NodeJS.ProcessEnv): void {
     );
 }
 
+/**
+ * Mail transport (CR-1.6, D-46): console is for development only and refused in production; smtp and resend need
+ * their settings. Unset in production stays unset here (scripts load config too); the app refuses to start then.
+ */
+function resolveMail(parsed: z.infer<typeof schema>, env: NodeJS.ProcessEnv): z.infer<typeof schema> {
+  const production = env.NODE_ENV === 'production';
+  if (parsed.MAIL_TRANSPORT === 'console' && production)
+    throw new Error(
+      'MAIL_TRANSPORT=console is for development only; use smtp or resend when NODE_ENV=production',
+    );
+  const transport = parsed.MAIL_TRANSPORT ?? (production ? undefined : 'console');
+  if (transport === 'smtp' && !parsed.MAIL_SMTP_URL)
+    throw new Error('MAIL_TRANSPORT=smtp needs MAIL_SMTP_URL (e.g. smtp://mailpit:1025)');
+  if (transport === 'resend' && !parsed.MAIL_RESEND_API_KEY)
+    throw new Error('MAIL_TRANSPORT=resend needs MAIL_RESEND_API_KEY');
+  if (transport === 'resend' && !parsed.MAIL_RESEND_URL)
+    throw new Error('MAIL_TRANSPORT=resend needs MAIL_RESEND_URL (see .env.example)');
+  return { ...parsed, MAIL_TRANSPORT: transport };
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   assertProductionSecret(env);
   assertNotExposedWithDefaultSecret(env);
-  return { ...schema.parse(env), coach: parseCoach(env) };
+  const parsed = resolveMail(schema.parse(env), env);
+  const publicBaseUrl = (parsed.PUBLIC_BASE_URL ?? parsed.PUBLIC_ORIGIN).replace(/\/+$/, '');
+  return { ...parsed, PUBLIC_BASE_URL: publicBaseUrl, coach: parseCoach(env) };
 }
 
 export const config: Config = loadConfig();

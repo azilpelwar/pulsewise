@@ -2,7 +2,7 @@
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeApp } from './helpers/app.js';
-import { authHeader, createUser } from './helpers/auth.js';
+import { authHeader, createUser, emailCode } from './helpers/auth.js';
 import { closeTestPool, resetDb, testPool } from './helpers/db.js';
 
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
@@ -171,13 +171,14 @@ describe('POST /api/me/safety: state and contract', () => {
 
   it('is 401 for a token whose account was deleted, and never 5xx when the account is deleted mid-flight', async () => {
     const u = await createUser(app);
+    const code = await emailCode(app, u.user.email);
     const results = await Promise.all([
       ...Array.from({ length: 10 }, () => post(u.token, { accepted: true, answers: none })),
       app.inject({
         method: 'DELETE',
         url: '/api/me',
         headers: authHeader(u.token),
-        payload: { password: u.password },
+        payload: { code },
       }),
       ...Array.from({ length: 10 }, () => post(u.token, { accepted: true, answers: none })),
     ]);

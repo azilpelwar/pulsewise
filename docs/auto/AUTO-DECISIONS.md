@@ -120,3 +120,7 @@ Confidence: high
   and 2 missing harness-default read limits, all fixed. Reviewer: 0 high, 2 medium (session start cap, LAN exposure
   with the default secret), fixed. Edge cases: 2 bugs fixed. Load: p95 35 ms, 0 errors, invariants clean, with
   limits raised on the bench stack only. Accepted risks logged in D-44.
+
+## D-17 · CR-1 · voice-first, guest mode, passwordless sign-in
+Built ST-22 to ST-26 in two waves, reviewed, fixed 9 review findings and a wrong-code-cap race found by the moved
+attack tests, red-team delta 0 defects. Details in docs/DECISIONS.md D-46 and D-47.

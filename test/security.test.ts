@@ -11,8 +11,8 @@ import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createInvite, generateInviteCode } from '../src/modules/auth/invite.js';
-import { makeApp } from './helpers/app.js';
-import { authHeader, createUser, randomIp, uniqueEmail } from './helpers/auth.js';
+import { makeApp, outboxOf } from './helpers/app.js';
+import { authHeader, createUser, emailCode, randomIp, uniqueEmail } from './helpers/auth.js';
 import { closeTestPool, resetDb, testPool } from './helpers/db.js';
 
 const SECRET = 'security-test-secret-0123456789abcdef';
@@ -44,8 +44,9 @@ beforeAll(async () => {
     REGISTRATION_MODE: 'open',
     JWT_SECRET: SECRET,
     RATE_LIMIT_MAX: '100000',
-    LOGIN_LIMIT_PER_15MIN: '100000',
-    REGISTER_LIMIT_PER_HOUR: '100000',
+    EMAIL_START_IP_LIMIT_PER_HOUR: '100000',
+    EMAIL_START_EMAIL_LIMIT_PER_HOUR: '100000',
+    EMAIL_VERIFY_IP_LIMIT_PER_15MIN: '100000',
     COACH_USER_MINUTE_LIMIT: '100000',
     COACH_USER_HOURLY_LIMIT: '100000',
   });
@@ -69,6 +70,52 @@ function signJwt(
 }
 const nowSec = () => Math.floor(Date.now() / 1000);
 
+/** The passwordless sign-in (CR-1.1, CR-1.2): POST /auth/email/start, then /auth/email/verify with the emailed code. */
+async function emailSignIn(
+  target: FastifyInstance,
+  email: string,
+  opts: { inviteCode?: string; ip?: string; extra?: Record<string, unknown> } = {},
+) {
+  const ip = opts.ip ?? randomIp();
+  const start = await target.inject({
+    method: 'POST',
+    url: '/api/auth/email/start',
+    remoteAddress: ip,
+    payload: {
+      ...opts.extra,
+      email,
+      ...(opts.inviteCode === undefined ? {} : { inviteCode: opts.inviteCode }),
+    },
+  });
+  expect(start.statusCode, start.body).toBe(202);
+  return target.inject({
+    method: 'POST',
+    url: '/api/auth/email/verify',
+    remoteAddress: ip,
+    payload: { ...opts.extra, email, code: outboxOf(target)!.codeFor(email) },
+  });
+}
+
+/** A refresh-cookie value (`pw_refresh=...`) from a response's Set-Cookie. */
+const refreshCookieOf = (res: { headers: Record<string, unknown> }) =>
+  (
+    ([] as string[])
+      .concat((res.headers['set-cookie'] as string | string[] | undefined) ?? [])
+      .find((c) => c.startsWith('pw_refresh=')) ?? ''
+  ).split(';')[0]!;
+
+/** POST /auth/refresh with the HttpOnly cookie (CR-1.4). */
+const cookieRefresh = (target: FastifyInstance, cookie: string) =>
+  target.inject({
+    method: 'POST',
+    url: '/api/auth/refresh',
+    remoteAddress: randomIp(),
+    headers: { 'content-type': 'application/json', cookie },
+  });
+
+/** The password-era routes removed by CR-1.3 (ST-25): they must stay 404. */
+const REMOVED_PASSWORD_ROUTES = ['/api/auth/register', '/api/auth/login'];
+
 interface Block {
   exerciseId: string;
   sets: number;
@@ -78,7 +125,8 @@ interface Block {
 interface Owner {
   token: string;
   user: { id: string; email: string };
-  password: string;
+  /** `pw_refresh=<token>` from the sign-in (CR-1.4). */
+  cookie: string;
   h: { authorization: string };
   planId: string;
   sessionId: string;
@@ -165,7 +213,7 @@ const PROTECTED: RouteDef[] = [
   { method: 'POST', url: () => '/api/auth/refresh' },
   { method: 'GET', url: () => '/api/me/profile' },
   { method: 'PUT', url: () => '/api/me/profile', body: () => profile },
-  { method: 'DELETE', url: () => '/api/me', body: () => ({ password: 'Passw0rd!' }) },
+  { method: 'DELETE', url: () => '/api/me', body: () => ({ code: '000000' }) },
   {
     method: 'POST',
     url: () => '/api/me/safety',
@@ -325,9 +373,11 @@ describe('authentication on every protected route (SPEC §6, security.md §Auth)
       method: 'DELETE',
       url: '/api/me',
       headers: gone.h,
-      payload: { password: gone.password },
+      payload: { code: await emailCode(app, gone.user.email) },
     });
     expect(del.statusCode).toBe(204);
+    // the deleted account's refresh cookie renews nothing either (CR-1.5: every refresh token revoked)
+    expectError(await cookieRefresh(app, gone.cookie), 401, 'UNAUTHENTICATED');
     for (const route of PROTECTED) {
       const res = await app.inject({
         method: route.method,
@@ -344,39 +394,99 @@ describe('authentication on every protected route (SPEC §6, security.md §Auth)
     }
   });
 
-  it('login errors are identical for unknown email and wrong password (FR-1, security.md §Auth)', async () => {
-    const wrongPw = await app.inject({
+  it('sign-in answers are identical for a known and an unknown email (FR-1, security.md §Auth, CR-1.1)', async () => {
+    // was: login errors identical for unknown email and wrong password (POST /auth/login, removed by CR-1.3)
+    const startKnown = await app.inject({
       method: 'POST',
-      url: '/api/auth/login',
+      url: '/api/auth/email/start',
       remoteAddress: randomIp(),
-      payload: { email: a.user.email, password: 'WrongPassw0rd!' },
+      payload: { email: a.user.email },
     });
-    const noUser = await app.inject({
+    const startUnknown = await app.inject({
       method: 'POST',
-      url: '/api/auth/login',
+      url: '/api/auth/email/start',
       remoteAddress: randomIp(),
-      payload: { email: uniqueEmail('nobody'), password: 'WrongPassw0rd!' },
+      payload: { email: uniqueEmail('nobody') },
     });
-    expectError(wrongPw, 401, 'INVALID_CREDENTIALS');
-    expectError(noUser, 401, 'INVALID_CREDENTIALS');
-    expect(wrongPw.json()).toEqual(noUser.json());
+    expect(startKnown.statusCode).toBe(202);
+    expect(startUnknown.statusCode).toBe(202);
+    expect(startKnown.body).toBe(startUnknown.body);
+    expect(startKnown.json()).toEqual({ sent: true });
+    // a wrong code is one error whether or not the email has an account (or a live code)
+    const wrongKnown = await app.inject({
+      method: 'POST',
+      url: '/api/auth/email/verify',
+      remoteAddress: randomIp(),
+      payload: {
+        email: a.user.email,
+        code: outboxOf(app)!.codeFor(a.user.email) === '000000' ? '000001' : '000000',
+      },
+    });
+    const wrongUnknown = await app.inject({
+      method: 'POST',
+      url: '/api/auth/email/verify',
+      remoteAddress: randomIp(),
+      payload: { email: uniqueEmail('nobody'), code: '000000' },
+    });
+    expectError(wrongKnown, 401, 'CODE_INVALID');
+    expectError(wrongUnknown, 401, 'CODE_INVALID');
+    expect(wrongKnown.json()).toEqual(wrongUnknown.json());
+    // an unknown link token gets the same body too
+    const wrongLink = await app.inject({
+      method: 'POST',
+      url: '/api/auth/email/verify',
+      remoteAddress: randomIp(),
+      payload: { token: 'x'.repeat(43) },
+    });
+    expect(wrongLink.json()).toEqual(wrongKnown.json());
+  });
+
+  it('the removed password routes are 404 NOT_FOUND for any body, so they are no oracle (CR-1.3)', async () => {
+    for (const url of REMOVED_PASSWORD_ROUTES) {
+      for (const payload of [
+        { email: a.user.email, password: 'WrongPassw0rd!' },
+        { email: uniqueEmail('nobody'), password: 'WrongPassw0rd!' },
+        {},
+      ]) {
+        const res = await app.inject({ method: 'POST', url, remoteAddress: randomIp(), payload });
+        expectError(res, 404, 'NOT_FOUND');
+      }
+    }
+  });
+
+  it('a Bearer token alone cannot refresh, and a bad refresh cookie is 401 (CR-1.4)', async () => {
+    const bearerOnly = await app.inject({
+      method: 'POST',
+      url: '/api/auth/refresh',
+      headers: { ...a.h, 'content-type': 'application/json' },
+    });
+    expectError(bearerOnly, 401, 'UNAUTHENTICATED');
+    for (const cookie of [
+      'pw_refresh=',
+      'pw_refresh=garbage',
+      `pw_refresh=${'A'.repeat(43)}`,
+      `pw_refresh=${a.token}`,
+    ]) {
+      expectError(await cookieRefresh(app, cookie), 401, 'UNAUTHENTICATED');
+    }
   });
 
   it('no response ever contains a password hash (security.md §Leakage)', async () => {
+    const signIn = await emailSignIn(app, a.user.email);
+    expect(signIn.statusCode).toBe(200);
+    const refreshed = await cookieRefresh(app, refreshCookieOf(signIn));
+    expect(refreshed.statusCode).toBe(200);
     const bodies = [
       await app.inject({ method: 'GET', url: '/api/me/profile', headers: a.h }),
       await app.inject({ method: 'GET', url: `/api/sessions/${a.sessionId}`, headers: a.h }),
       await app.inject({ method: 'GET', url: '/api/sessions', headers: a.h }),
-      await app.inject({
-        method: 'POST',
-        url: '/api/auth/login',
-        remoteAddress: randomIp(),
-        payload: { email: a.user.email, password: a.password },
-      }),
+      signIn,
+      refreshed,
     ].map((r) => r.body);
     for (const b of bodies) {
       expect(b).not.toMatch(/scrypt\$/);
       expect(b).not.toMatch(/password/i);
+      expect(b).not.toMatch(/hash/i);
     }
   });
 });
@@ -533,37 +643,35 @@ describe('ID tampering: user B against user A resources (SPEC §6 "404 NOT_FOUND
 // ---------- 3. Mass assignment ----------
 
 describe('mass assignment (security.md §Mass assignment)', () => {
-  it('POST /auth/register ignores id, role, createdAt, userId (API-1)', async () => {
+  it('POST /auth/email/start and /verify ignore id, role, createdAt, userId, passwordHash (CR-1.1, CR-1.2)', async () => {
+    // was: POST /auth/register ignores id, role, createdAt, userId (API-1, removed by CR-1.3)
     const fakeId = randomUUID();
-    const res = await app.inject({
-      method: 'POST',
-      url: '/api/auth/register',
-      remoteAddress: randomIp(),
-      payload: {
-        email: uniqueEmail('mass'),
-        password: 'Passw0rd!',
+    const email = uniqueEmail('mass');
+    const res = await emailSignIn(app, email, {
+      extra: {
         id: fakeId,
         userId: fakeId,
         role: 'admin',
         isAdmin: true,
+        created: false,
         createdAt: '2000-01-01T00:00:00.000Z',
         passwordHash: 'scrypt$1$1$1$x$y',
+        password: 'Passw0rd!',
       },
     });
-    expect(res.statusCode).toBe(201);
-    const body = res.json() as { token: string; user: Record<string, unknown> };
-    expect(Object.keys(body).sort()).toEqual(['token', 'user']);
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { token: string; user: Record<string, unknown>; created: boolean };
+    expect(Object.keys(body).sort()).toEqual(['created', 'token', 'user']);
+    expect(body.created).toBe(true);
     expect(Object.keys(body.user).sort()).toEqual(['createdAt', 'email', 'id']);
     expect(body.user.id).not.toBe(fakeId);
     expect(body.user.createdAt).not.toBe('2000-01-01T00:00:00.000Z');
-    // the real password still works, the injected hash was not stored
-    const login = await app.inject({
-      method: 'POST',
-      url: '/api/auth/login',
-      remoteAddress: randomIp(),
-      payload: { email: body.user.email, password: 'Passw0rd!' },
-    });
-    expect(login.statusCode).toBe(200);
+    // the injected hash was not stored, and the account signs in again as itself
+    const { rows } = await testPool().query('SELECT password_hash FROM users WHERE id = $1', [body.user.id]);
+    expect(rows[0].password_hash).toBeNull();
+    const again = await emailSignIn(app, email);
+    expect(again.statusCode).toBe(200);
+    expect(again.json()).toMatchObject({ created: false, user: { id: body.user.id } });
   });
 
   it('PUT /me/profile cannot set safetyAcceptedAt or onboardingComplete; unknown settings keys are stripped (API-4)', async () => {
@@ -763,8 +871,9 @@ describe('bad input is 400 with the error shape, never 500 (security.md §Input 
     });
   }
 
-  it('POST /auth/register and /auth/login reject a malformed or empty body (public routes)', async () => {
-    for (const url of ['/api/auth/register', '/api/auth/login']) {
+  it('POST /auth/email/start and /auth/email/verify reject a malformed or empty body (public routes)', async () => {
+    // was: /auth/register and /auth/login (removed by CR-1.3; they are 404 now, see below)
+    for (const url of ['/api/auth/email/start', '/api/auth/email/verify']) {
       for (const payload of ['{"email":', '', '[]', 'null']) {
         const res = await app.inject({
           method: 'POST',
@@ -776,27 +885,63 @@ describe('bad input is 400 with the error shape, never 500 (security.md §Input 
         expectError(res, 400, 'VALIDATION_ERROR');
       }
     }
+    for (const url of REMOVED_PASSWORD_ROUTES) {
+      const res = await app.inject({
+        method: 'POST',
+        url,
+        remoteAddress: randomIp(),
+        headers: { 'content-type': 'application/json' },
+        payload: '{"email":',
+      });
+      expect(res.statusCode, `${url} -> ${res.body}`).toBeLessThan(500);
+      expect([400, 404]).toContain(res.statusCode);
+    }
   });
 
   const big = 'a'.repeat(10_000);
-  const registerCases: [string, Record<string, unknown>][] = [
-    ['email over 254 chars', { email: `${'a'.repeat(250)}@example.com`, password: 'Passw0rd!' }],
-    ['10 KB email', { email: `${big}@example.com`, password: 'Passw0rd!' }],
-    ['password of 7 chars', { email: uniqueEmail(), password: 'Short1!' }],
-    ['password over 128 chars', { email: uniqueEmail(), password: 'p'.repeat(129) }],
-    ['inviteCode over 64 chars', { email: uniqueEmail(), password: 'Passw0rd!', inviteCode: 'x'.repeat(65) }],
-    ['email as a number', { email: 123, password: 'Passw0rd!' }],
-    ['email as an object', { email: { $ne: null }, password: 'Passw0rd!' }],
-    ['password as boolean', { email: uniqueEmail(), password: true }],
-    ['password as array', { email: uniqueEmail(), password: ['Passw0rd!'] }],
-    ['missing password', { email: uniqueEmail() }],
-    ['invalid email', { email: 'not-an-email', password: 'Passw0rd!' }],
+  // was: POST /auth/register cases (API-1). Email and invite limits move to /email/start; the password limits map to
+  // the one secret the client now sends, the 6-digit code / link token on /email/verify.
+  const startCases: [string, Record<string, unknown>][] = [
+    ['email over 254 chars', { email: `${'a'.repeat(250)}@example.com` }],
+    ['10 KB email', { email: `${big}@example.com` }],
+    ['inviteCode over 64 chars', { email: uniqueEmail(), inviteCode: 'x'.repeat(65) }],
+    ['inviteCode as a number', { email: uniqueEmail(), inviteCode: 123 }],
+    ['email as a number', { email: 123 }],
+    ['email as an object', { email: { $ne: null } }],
+    ['missing email', {}],
+    ['invalid email', { email: 'not-an-email' }],
   ];
-  for (const [label, payload] of registerCases) {
-    it(`POST /auth/register: ${label} -> 400 (API-1)`, async () => {
+  for (const [label, payload] of startCases) {
+    it(`POST /auth/email/start: ${label} -> 400 (CR-1.1)`, async () => {
       const res = await app.inject({
         method: 'POST',
-        url: '/api/auth/register',
+        url: '/api/auth/email/start',
+        remoteAddress: randomIp(),
+        payload,
+      });
+      expectError(res, 400, 'VALIDATION_ERROR');
+    });
+  }
+  const verifyCases: [string, Record<string, unknown>][] = [
+    ['code of 5 digits (was: password of 7 chars)', { email: uniqueEmail(), code: '12345' }],
+    ['code of 7 digits (was: password over 128 chars)', { email: uniqueEmail(), code: '1234567' }],
+    ['link token over 128 chars (was: password over 128 chars)', { token: 't'.repeat(129) }],
+    ['code as boolean (was: password as boolean)', { email: uniqueEmail(), code: true }],
+    ['code as array (was: password as array)', { email: uniqueEmail(), code: ['123456'] }],
+    ['code as a number', { email: uniqueEmail(), code: 123456 }],
+    ['code with letters', { email: uniqueEmail(), code: '12345a' }],
+    ['missing code (was: missing password)', { email: uniqueEmail() }],
+    ['code without email', { code: '123456' }],
+    ['code and link token together', { email: uniqueEmail(), code: '123456', token: 'abc' }],
+    ['empty link token', { token: '' }],
+    ['email as an object', { email: { $ne: null }, code: '123456' }],
+    ['invalid email', { email: 'not-an-email', code: '123456' }],
+  ];
+  for (const [label, payload] of verifyCases) {
+    it(`POST /auth/email/verify: ${label} -> 400 (CR-1.2)`, async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/auth/email/verify',
         remoteAddress: randomIp(),
         payload,
       });
@@ -804,17 +949,19 @@ describe('bad input is 400 with the error shape, never 500 (security.md §Input 
     });
   }
 
-  it('POST /auth/login: wrong types and huge values -> 400 (API-2)', async () => {
+  it('POST /auth/email/verify: wrong types and huge values -> 400 (was: POST /auth/login, API-2)', async () => {
     for (const payload of [
-      { email: 1, password: 'Passw0rd!' },
-      { email: uniqueEmail(), password: { $gt: '' } },
-      { email: `${big}@example.com`, password: 'Passw0rd!' },
-      { email: uniqueEmail(), password: big },
+      { email: 1, code: '123456' },
+      { email: uniqueEmail(), code: { $gt: '' } },
+      { email: `${big}@example.com`, code: '123456' },
+      { email: uniqueEmail(), code: big },
+      { token: big },
+      { token: { $ne: null } },
       {},
     ]) {
       const res = await app.inject({
         method: 'POST',
-        url: '/api/auth/login',
+        url: '/api/auth/email/verify',
         remoteAddress: randomIp(),
         payload,
       });
@@ -975,10 +1122,21 @@ describe('bad input is 400 with the error shape, never 500 (security.md §Input 
     }
   });
 
-  it('DELETE /me: missing, empty, wrong-type and oversized password -> 400 (API-19)', async () => {
-    for (const payload of [{}, { password: '' }, { password: 123 }, { password: 'p'.repeat(129) }]) {
+  it('DELETE /me: missing, empty, wrong-type and oversized code, or the old password form -> 400 (API-19, CR-1.5)', async () => {
+    for (const payload of [
+      {},
+      { code: '' },
+      { code: 123456 },
+      { code: '1'.repeat(129) },
+      { code: '12345' },
+      { code: '12345a' },
+      { token: 'x'.repeat(43) },
+      { password: 'Passw0rd!' },
+    ]) {
       expectError(await app.inject({ method: 'DELETE', url: '/api/me', headers: a.h, payload }), 400);
     }
+    // the account is still there
+    expect((await app.inject({ method: 'GET', url: '/api/me/profile', headers: a.h })).statusCode).toBe(200);
   });
 
   const badIds = [
@@ -1048,13 +1206,13 @@ describe('bad input is 400 with the error shape, never 500 (security.md §Input 
       payload: { ...profile, displayName: 'x'.repeat(120 * 1024) },
     });
     expectError(res, 413, 'PAYLOAD_TOO_LARGE');
-    const reg = await app.inject({
-      method: 'POST',
-      url: '/api/auth/register',
-      remoteAddress: randomIp(),
-      payload: { email: uniqueEmail(), password: 'x'.repeat(200 * 1024) },
-    });
-    expect(reg.statusCode).toBe(413);
+    for (const [url, payload] of [
+      ['/api/auth/email/start', { email: uniqueEmail(), inviteCode: 'x'.repeat(200 * 1024) }],
+      ['/api/auth/email/verify', { token: 'x'.repeat(200 * 1024) }],
+    ] as const) {
+      const res = await app.inject({ method: 'POST', url, remoteAddress: randomIp(), payload });
+      expect(res.statusCode, url).toBe(413);
+    }
   });
 
   it('deeply nested JSON does not crash the server', async () => {
@@ -1079,43 +1237,61 @@ describe('bad input is 400 with the error shape, never 500 (security.md §Input 
 // ---------- 5. Injection ----------
 
 describe(`SQL injection: "${INJECTION}" is treated as data (AGENTS.md non-negotiables, security.md §Injection)`, () => {
-  it('login with an injection password for a real email is 401', async () => {
+  it('an injection code or link token for a real email is 400 or 401 CODE_INVALID, never a sign-in', async () => {
+    // was: login with an injection password for a real email is 401 (POST /auth/login, removed by CR-1.3)
     const u = await createUser(app);
-    const res = await app.inject({
+    await emailCode(app, u.user.email); // a live code exists, so a bypass would have something to match
+    const asCode = await app.inject({
       method: 'POST',
-      url: '/api/auth/login',
+      url: '/api/auth/email/verify',
       remoteAddress: randomIp(),
-      payload: { email: u.user.email, password: `${INJECTION}xx` },
+      payload: { email: u.user.email, code: `${INJECTION}xx` },
     });
-    expectError(res, 401, 'INVALID_CREDENTIALS');
+    expectError(asCode, 400, 'VALIDATION_ERROR');
+    for (const token of [
+      INJECTION,
+      `x' OR consumed_at IS NULL --`,
+      "'; UPDATE email_login_codes SET attempts = 0; --",
+    ]) {
+      const asToken = await app.inject({
+        method: 'POST',
+        url: '/api/auth/email/verify',
+        remoteAddress: randomIp(),
+        payload: { token },
+      });
+      expectError(asToken, 401, 'CODE_INVALID');
+    }
+    const { rows } = await testPool().query(
+      'SELECT count(*)::int AS n FROM email_login_codes WHERE email = $1 AND consumed_at IS NULL',
+      [u.user.email],
+    );
+    expect(rows[0].n).toBe(1);
   });
 
-  it('an email with a quote registers and logs in as plain data', async () => {
+  it('an email with a quote signs up and signs in as plain data', async () => {
     const email = `o'neil-${randomUUID().slice(0, 8)}@example.com`;
-    const reg = await app.inject({
-      method: 'POST',
-      url: '/api/auth/register',
-      remoteAddress: randomIp(),
-      payload: { email, password: `${INJECTION}pw` },
-    });
-    expect(reg.statusCode).toBe(201);
-    const login = await app.inject({
-      method: 'POST',
-      url: '/api/auth/login',
-      remoteAddress: randomIp(),
-      payload: { email, password: `${INJECTION}pw` },
-    });
+    const reg = await emailSignIn(app, email);
+    expect(reg.statusCode).toBe(200);
+    expect(reg.json()).toMatchObject({ created: true, user: { email } });
+    const login = await emailSignIn(app, email);
     expect(login.statusCode).toBe(200);
-    expect(login.json().user.email).toBe(email);
+    expect(login.json()).toMatchObject({ created: false, user: { email, id: reg.json().user.id } });
   });
 
-  it('an injection email for login is 400 or 401, never a login', async () => {
+  it('an injection email for sign-in is 400 or 401, never a sign-in', async () => {
     for (const email of [`${INJECTION}@example.com`, `admin'--@example.com`, `x@example.com' OR '1'='1`]) {
+      const start = await app.inject({
+        method: 'POST',
+        url: '/api/auth/email/start',
+        remoteAddress: randomIp(),
+        payload: { email },
+      });
+      expect([202, 400]).toContain(start.statusCode);
       const res = await app.inject({
         method: 'POST',
-        url: '/api/auth/login',
+        url: '/api/auth/email/verify',
         remoteAddress: randomIp(),
-        payload: { email, password: 'Passw0rd!' },
+        payload: { email, code: '000000' },
       });
       expect([400, 401]).toContain(res.statusCode);
     }
@@ -1150,12 +1326,7 @@ describe(`SQL injection: "${INJECTION}" is treated as data (AGENTS.md non-negoti
       `x' OR uses < max_uses --`,
       "'; UPDATE invite_codes SET uses = 0; --",
     ]) {
-      const res = await inv.inject({
-        method: 'POST',
-        url: '/api/auth/register',
-        remoteAddress: randomIp(),
-        payload: { email: uniqueEmail(), password: 'Passw0rd!', inviteCode },
-      });
+      const res = await emailSignIn(inv, uniqueEmail(), { inviteCode });
       expectError(res, 422, 'INVITE_INVALID');
     }
   });
@@ -1188,16 +1359,17 @@ describe(`SQL injection: "${INJECTION}" is treated as data (AGENTS.md non-negoti
 describe('invite codes (security.md §Tokens or codes users present, FR-43, AB-5, DM-7)', () => {
   let inv: FastifyInstance;
   beforeAll(async () => {
-    inv = await makeApp({ REGISTRATION_MODE: 'invite', JWT_SECRET: SECRET, REGISTER_LIMIT_PER_HOUR: '1000' });
+    inv = await makeApp({
+      REGISTRATION_MODE: 'invite',
+      JWT_SECRET: SECRET,
+      EMAIL_START_IP_LIMIT_PER_HOUR: '1000',
+      EMAIL_VERIFY_IP_LIMIT_PER_15MIN: '1000',
+    });
     extraApps.push(inv);
   });
+  /** Sign-up in invite mode (was: POST /auth/register): the invite goes with /email/start, redeemed at /verify. */
   const register = (inviteCode: string | undefined, email = uniqueEmail('inv')) =>
-    inv.inject({
-      method: 'POST',
-      url: '/api/auth/register',
-      remoteAddress: randomIp(),
-      payload: { email, password: 'Passw0rd!', ...(inviteCode === undefined ? {} : { inviteCode }) },
-    });
+    emailSignIn(inv, email, { inviteCode });
 
   it('generated codes carry at least 128 bits (≥ 26 base32 chars) and do not repeat', () => {
     const codes = new Set(Array.from({ length: 2000 }, () => generateInviteCode()));
@@ -1216,13 +1388,15 @@ describe('invite codes (security.md §Tokens or codes users present, FR-43, AB-5
 
   it('a 1-use code works once; the second use is INVITE_INVALID (single use)', async () => {
     const { code } = await createInvite(testPool(), { uses: 1, days: 14 });
-    expect((await register(code)).statusCode).toBe(201);
+    const first = await register(code);
+    expect(first.statusCode).toBe(200);
+    expect(first.json().created).toBe(true);
     expectError(await register(code), 422, 'INVITE_INVALID');
   });
 
   it('unknown, expired and used-up codes get one identical error (AB-5, FR-43)', async () => {
     const used = await createInvite(testPool(), { uses: 1, days: 14 });
-    expect((await register(used.code)).statusCode).toBe(201);
+    expect((await register(used.code)).statusCode).toBe(200);
     const expired = await createInvite(testPool(), {
       uses: 5,
       days: 1,
@@ -1237,24 +1411,50 @@ describe('invite codes (security.md §Tokens or codes users present, FR-43, AB-5
   });
 
   it('a taken email does not burn an invite use (EC-11 adjacent)', async () => {
+    // was: register with a taken email is 409 EMAIL_TAKEN. In the email flow a taken email simply signs in
+    // (created: false); the invite sent with it must not be redeemed.
     const { code } = await createInvite(testPool(), { uses: 1, days: 14 });
     const email = uniqueEmail('dup');
     const first = await createInvite(testPool(), { uses: 1, days: 14 });
-    expect((await register(first.code, email)).statusCode).toBe(201);
-    expectError(await register(code, email), 409, 'EMAIL_TAKEN');
-    expect((await register(code)).statusCode).toBe(201);
+    const created = await register(first.code, email);
+    expect(created.statusCode).toBe(200);
+    expect(created.json().created).toBe(true);
+    const again = await register(code, email);
+    expect(again.statusCode).toBe(200);
+    expect(again.json()).toMatchObject({ created: false, user: { id: created.json().user.id } });
+    const other = await register(code);
+    expect(other.statusCode).toBe(200);
+    expect(other.json().created).toBe(true);
   });
 
   it('a 1-use code redeemed by 10 parallel registrations succeeds exactly once (EC-11, correctness.md)', async () => {
     const { code } = await createInvite(testPool(), { uses: 1, days: 14 });
-    const results = await Promise.all(Array.from({ length: 10 }, () => register(code)));
-    expect(results.filter((r) => r.statusCode === 201)).toHaveLength(1);
+    const emails = Array.from({ length: 10 }, () => uniqueEmail('par'));
+    const results = await Promise.all(emails.map((e) => register(code, e)));
+    expect(results.filter((r) => r.statusCode === 200)).toHaveLength(1);
     expect(results.filter((r) => r.statusCode === 422)).toHaveLength(9);
+    const { rows } = await testPool().query('SELECT count(*)::int AS n FROM users WHERE email = ANY($1)', [
+      emails,
+    ]);
+    expect(rows[0].n).toBe(1);
   });
 
   it('missing / blank code is 400 INVITE_REQUIRED', async () => {
     expectError(await register(undefined), 400, 'INVITE_REQUIRED');
     expectError(await register('   '), 400, 'INVITE_REQUIRED');
+  });
+
+  it('the removed POST /auth/register is 404 in invite mode too, so no sign-up path skips the invite (CR-1.3)', async () => {
+    const { code } = await createInvite(testPool(), { uses: 1, days: 14 });
+    const res = await inv.inject({
+      method: 'POST',
+      url: '/api/auth/register',
+      remoteAddress: randomIp(),
+      payload: { email: uniqueEmail('inv'), password: 'Passw0rd!', inviteCode: code },
+    });
+    expectError(res, 404, 'NOT_FOUND');
+    // the invite is still unused
+    expect((await register(code)).statusCode).toBe(200);
   });
 });
 
@@ -1270,7 +1470,7 @@ describe('headers and CORS (security.md §Abuse, §Headers per capability, NFR-8
   it('CORS never allows a foreign origin and never answers *', async () => {
     const res = await app.inject({
       method: 'OPTIONS',
-      url: '/api/auth/login',
+      url: '/api/auth/email/start',
       headers: { origin: 'https://evil.example', 'access-control-request-method': 'POST' },
     });
     expect(res.headers['access-control-allow-origin']).not.toBe('*');
@@ -1344,7 +1544,9 @@ describe('secrets never leave through logs or health (security.md §Logs, NFR-13
       { status: 200, headers: { 'content-type': 'application/json' } },
     )) as typeof fetch;
 
-  it('app logs at trace level contain no password, JWT, invite code or provider token', async () => {
+  it('app logs at trace level contain no sign-in code, link token, refresh cookie, JWT, invite code or provider token', async () => {
+    // was: "... no password, JWT, invite code or provider token" (passwords removed by CR-1.3; the email code, the
+    // link token and the refresh cookie are the secrets that replaced them)
     const lines: string[] = [];
     const logged = await makeApp(
       {
@@ -1358,33 +1560,56 @@ describe('secrets never leave through logs or health (security.md §Logs, NFR-13
       { coach: { fetch: okFetch }, logStream: { write: (m) => void lines.push(m) } },
     );
     extraApps.push(logged);
-    const password = 'Sup3r-Secret-Passw0rd!';
+    const outbox = outboxOf(logged)!;
     const { code } = await createInvite(testPool(), { uses: 1, days: 14 });
     const email = uniqueEmail('logs');
-    const reg = await logged.inject({
-      method: 'POST',
-      url: '/api/auth/register',
-      remoteAddress: randomIp(),
-      payload: { email, password, inviteCode: code },
-    });
-    expect(reg.statusCode).toBe(201);
+    // sign-up with an invite and the emailed code
+    const reg = await emailSignIn(logged, email, { inviteCode: code });
+    expect(reg.statusCode).toBe(200);
+    const code1 = outbox.codeFor(email);
+    const link1 = outbox.tokenFor(email);
     const token = (reg.json() as { token: string }).token;
+    const cookie1 = refreshCookieOf(reg);
     const h = authHeader(token);
+    // sign-in again through the emailed link
+    expect(
+      (
+        await logged.inject({
+          method: 'POST',
+          url: '/api/auth/email/start',
+          remoteAddress: randomIp(),
+          payload: { email },
+        })
+      ).statusCode,
+    ).toBe(202);
+    const code2 = outbox.codeFor(email);
+    const link2 = outbox.tokenFor(email);
     const login = await logged.inject({
       method: 'POST',
-      url: '/api/auth/login',
+      url: '/api/auth/email/verify',
       remoteAddress: randomIp(),
-      payload: { email, password },
+      payload: { token: link2 },
     });
+    expect(login.statusCode).toBe(200);
     const token2 = (login.json() as { token: string }).token;
-    const refresh = await logged.inject({ method: 'POST', url: '/api/auth/refresh', headers: h });
+    const cookie2 = refreshCookieOf(login);
+    const refresh = await cookieRefresh(logged, cookie1);
+    expect(refresh.statusCode).toBe(200);
     const token3 = (refresh.json() as { token: string }).token;
-    // a failed login with a different secret password, and a garbage-but-secret-looking bearer
+    const cookie3 = refreshCookieOf(refresh);
+    // a failed sign-in with a secret-looking link token, a wrong code, and a garbage-but-secret-looking bearer
     await logged.inject({
       method: 'POST',
-      url: '/api/auth/login',
+      url: '/api/auth/email/verify',
       remoteAddress: randomIp(),
-      payload: { email, password: 'Wrong-Secret-Passw0rd!' },
+      payload: { token: 'Wrong-Secret-Link-Token-0123456789' },
+    });
+    const wrongCode = code2 === '000000' ? '000001' : '000000';
+    await logged.inject({
+      method: 'POST',
+      url: '/api/auth/email/verify',
+      remoteAddress: randomIp(),
+      payload: { email, code: wrongCode },
     });
     await logged.inject({
       method: 'GET',
@@ -1396,12 +1621,18 @@ describe('secrets never leave through logs or health (security.md §Logs, NFR-13
       url: '/api/me/profile',
       headers: { ...h, cookie: 'session=cookie-secret-777' },
     });
-    // validation failure that echoes details must not carry the password either
+    // validation failures that echo details must not carry the secrets either
     await logged.inject({
       method: 'POST',
-      url: '/api/auth/register',
+      url: '/api/auth/email/start',
       remoteAddress: randomIp(),
-      payload: { email: 'bad', password: 'Echo-Secret-Passw0rd!', inviteCode: code },
+      payload: { email: 'bad', inviteCode: code },
+    });
+    await logged.inject({
+      method: 'POST',
+      url: '/api/auth/email/verify',
+      remoteAddress: randomIp(),
+      payload: { email: 'bad', code: 'Echo-Secret-Code', token: 'Echo-Secret-Link-Token' },
     });
     // a coach call through the hosted provider
     await logged.inject({ method: 'PUT', url: '/api/me/profile', headers: h, payload: profile });
@@ -1414,21 +1645,26 @@ describe('secrets never leave through logs or health (security.md §Logs, NFR-13
     await logged.inject({ method: 'POST', url: '/api/coach/plan', headers: h });
     await logged.inject({ method: 'GET', url: '/api/health' });
     await logged.inject({ method: 'GET', url: '/api/coach/status', headers: h });
-    await logged.inject({
-      method: 'DELETE',
-      url: '/api/me',
-      headers: h,
-      payload: { password: 'Delete-Secret-Passw0rd!' },
-    });
-    await logged.inject({ method: 'DELETE', url: '/api/me', headers: h, payload: { password } });
+    // delete the account: a wrong code, then the right one
+    const deleteCode = await emailCode(logged, email);
+    const wrongDelete = deleteCode === '999999' ? '999998' : '999999';
+    await logged.inject({ method: 'DELETE', url: '/api/me', headers: h, payload: { code: wrongDelete } });
+    expect(
+      (await logged.inject({ method: 'DELETE', url: '/api/me', headers: h, payload: { code: deleteCode } }))
+        .statusCode,
+    ).toBe(204);
 
     const logs = lines.join('');
     expect(logs.length).toBeGreaterThan(0);
     for (const secret of [
-      password,
-      'Wrong-Secret-Passw0rd!',
-      'Echo-Secret-Passw0rd!',
-      'Delete-Secret-Passw0rd!',
+      'Wrong-Secret-Link-Token-0123456789',
+      'Echo-Secret-Code',
+      'Echo-Secret-Link-Token',
+      link1,
+      link2,
+      cookie1.split('=')[1]!,
+      cookie2.split('=')[1]!,
+      cookie3.split('=')[1]!,
       token,
       token2,
       token3,
@@ -1440,6 +1676,12 @@ describe('secrets never leave through logs or health (security.md §Logs, NFR-13
       SECRET,
     ]) {
       expect(logs, `log output leaks ${secret.slice(0, 6)}…`).not.toContain(secret);
+    }
+    // 6-digit codes: match them as whole numbers, so digits inside timestamps do not count
+    for (const digits of [code1, code2, wrongCode, deleteCode, wrongDelete]) {
+      expect(logs, `log output leaks the code ${digits}`).not.toMatch(
+        new RegExp(`(?<![\\d.])${digits}(?!\\d)`),
+      );
     }
     // NFR-13: never the prompt
     expect(logs).not.toMatch(/"role"\s*:\s*"system"/);
@@ -1481,9 +1723,9 @@ describe('secrets never leave through logs or health (security.md §Logs, NFR-13
     extraApps.push(broken);
     const res = await broken.inject({
       method: 'POST',
-      url: '/api/auth/login',
+      url: '/api/auth/email/start',
       remoteAddress: randomIp(),
-      payload: { email: uniqueEmail(), password: 'Passw0rd!' },
+      payload: { email: uniqueEmail() },
     });
     expect(res.statusCode).toBe(500);
     expect(res.json()).toEqual({ error: { code: 'INTERNAL', message: 'Something went wrong', details: [] } });

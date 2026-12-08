@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeApp } from './helpers/app.js';
-import { authHeader, createUser } from './helpers/auth.js';
+import { authHeader, createUser, emailCode } from './helpers/auth.js';
 import { closeTestPool, resetDb, testPool } from './helpers/db.js';
 
 const profile = {
@@ -683,9 +683,10 @@ describe('sets: duplicates, completion and concurrency', () => {
   it('never 5xx and leaves nothing behind when the account is deleted while sets are logged', async () => {
     const u = await setup();
     const s = await plankSession(u);
+    const code = await emailCode(u.a, u.user.email);
     const res = await Promise.all([
       ...Array.from({ length: 6 }, (_, i) => logSet(u, s.id, plank({ setNumber: 1 + (i % 2) }))),
-      u.a.inject({ method: 'DELETE', url: '/api/me', headers: u.h, payload: { password: u.password } }),
+      u.a.inject({ method: 'DELETE', url: '/api/me', headers: u.h, payload: { code } }),
       ...Array.from({ length: 6 }, (_, i) => logSet(u, s.id, plank({ setNumber: 1 + (i % 2) }))),
       complete(u, s.id),
     ]);

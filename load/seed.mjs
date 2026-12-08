@@ -2,7 +2,8 @@
 // Volume: SEED_USERS accounts (default 60 = the 50-VU target plus headroom), each with a profile, accepted safety
 // notice, an active plan and SEED_HISTORY completed sessions (default 12, two sets each) so the history list and
 // pagination run on realistic data. A separate "race" user owns the sessions the contention scenarios fight over.
-// Needs the raised register / coach limits from load/docker-compose.bench.yml.
+// Accounts sign in by emailed code (CR-1.2): the code is read from the bench stack's Mailpit (MAILPIT_URL, default
+// http://127.0.0.1:18025). Needs the raised sign-in / coach limits from load/docker-compose.bench.yml.
 import { chmodSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -14,6 +15,7 @@ const RACE_SET_SESSIONS = 6;
 const RACE_COMPLETE_SESSIONS = 6;
 const PARALLEL = 6;
 const RUN = Date.now().toString(36);
+const MAILPIT = (process.env.MAILPIT_URL ?? 'http://127.0.0.1:18025').replace(/\/+$/, '');
 
 async function api(method, path, token, body, expect) {
   const res = await fetch(`${BASE}/api${path}`, {
@@ -43,9 +45,28 @@ export function setBody(block, setNumber) {
   };
 }
 
+/** The code of the newest sign-in email to `email` after `since`, from Mailpit (polls up to 15 s). */
+async function mailCode(email, since) {
+  const deadline = Date.now() + 15_000;
+  const q = encodeURIComponent(`to:"${email}"`);
+  for (;;) {
+    const res = await fetch(`${MAILPIT}/api/v1/search?query=${q}&limit=1`);
+    const found = res.ok ? (await res.json()).messages?.[0] : null;
+    if (found && new Date(found.Created) >= since) {
+      const msg = await (await fetch(`${MAILPIT}/api/v1/message/${encodeURIComponent(found.ID)}`)).json();
+      const code = /\b(\d{6})\b/.exec(msg.Text ?? '')?.[1];
+      if (code) return code;
+    }
+    if (Date.now() > deadline) throw new Error(`no sign-in email for ${email} in Mailpit at ${MAILPIT}`);
+    await new Promise((r) => setTimeout(r, 200));
+  }
+}
+
 async function makeUser(label) {
   const email = `bench-${RUN}-${label}@example.test`;
-  const reg = await api('POST', '/auth/register', null, { email, password: 'BenchPass123!' }, 201);
+  const since = new Date(Date.now() - 1000);
+  await api('POST', '/auth/email/start', null, { email }, 202);
+  const reg = await api('POST', '/auth/email/verify', null, { email, code: await mailCode(email, since) }, 200);
   const token = reg.token;
   await api('PUT', '/me/profile', token, { displayName: `Bench ${label}`, experience: 'beginner', goal: 'general_fitness', daysPerWeek: 3, sessionMinutes: 30 }, 200);
   await api('POST', '/me/safety', token, {

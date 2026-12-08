@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeApp } from './helpers/app.js';
-import { authHeader, createUser } from './helpers/auth.js';
+import { authHeader, createUser, emailCode } from './helpers/auth.js';
 import { closeTestPool, resetDb, testPool } from './helpers/db.js';
 
 const DAY = 86_400_000;
@@ -168,7 +168,8 @@ describe('POST /api/coach/plan: boundary profiles', () => {
   it('answers 401 (not 422/500) for a token whose account was deleted', async () => {
     // Chosen: same as every other authenticated route (profile, safety, sessions): a deleted account is 401.
     const u = await user();
-    await app.inject({ method: 'DELETE', url: '/api/me', headers: u.h, payload: { password: u.password } });
+    const delCode = await emailCode(app, u.user.email);
+    await app.inject({ method: 'DELETE', url: '/api/me', headers: u.h, payload: { code: delCode } });
     const res = await gen(u);
     expect(res.statusCode, res.body).toBe(401);
     expect(code(res)).toBe('UNAUTHENTICATED');
@@ -203,13 +204,14 @@ describe('POST /api/coach/plan: boundary profiles', () => {
     ]);
     for (const r of mix) expect([200, 201], r.body).toContain(r.statusCode);
     const doomed = await user();
+    const doomedCode = await emailCode(app, doomed.user.email);
     const res = await Promise.all([
       ...Array.from({ length: 5 }, () => gen(doomed)),
       app.inject({
         method: 'DELETE',
         url: '/api/me',
         headers: doomed.h,
-        payload: { password: doomed.password },
+        payload: { code: doomedCode },
       }),
       ...Array.from({ length: 5 }, () => gen(doomed)),
     ]);

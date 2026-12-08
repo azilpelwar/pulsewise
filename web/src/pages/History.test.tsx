@@ -1,5 +1,6 @@
-// @covers History, sessions
+// @covers History, sessions, auth
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -7,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, api } from '@/api/client';
 import type { SessionList, SessionListItem } from '@/api/types';
 import { ToastProvider } from '@/components/ui';
+import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import History from './History';
 
 vi.mock('@/api/client', async (orig) => ({
@@ -14,6 +16,7 @@ vi.mock('@/api/client', async (orig) => ({
   api: {
     listSessions: vi.fn(),
     deleteSession: vi.fn(),
+    refresh: vi.fn(),
   },
 }));
 
@@ -48,6 +51,11 @@ function renderPage() {
       </ToastProvider>
     </QueryClientProvider>,
   );
+}
+
+/** Like AuthRoot: screens render once the first refresh has answered. */
+function Ready({ children }: { children: ReactNode }) {
+  return useAuth().status === 'loading' ? null : children;
 }
 
 beforeEach(() => {
@@ -238,5 +246,29 @@ describe('History', () => {
     expect(screen.queryByRole('status', { name: /loading/i })).not.toBeInTheDocument();
     release();
     expect(await screen.findByText('21–25 of 25')).toBeInTheDocument();
+  });
+
+  it('offers sign-in to a guest', async () => {
+    vi.mocked(api.refresh).mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'Sign in'));
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <ToastProvider>
+          <MemoryRouter>
+            <AuthProvider>
+              <Ready>
+                <History />
+              </Ready>
+            </AuthProvider>
+          </MemoryRouter>
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('heading', { level: 2, name: 'Sign in with email' })).toBeInTheDocument();
+    const links = screen.getAllByRole('link', { name: 'Sign in with email' });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute('href', '/login');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(api.listSessions).not.toHaveBeenCalled();
   });
 });

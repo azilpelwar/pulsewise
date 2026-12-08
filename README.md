@@ -114,7 +114,7 @@ current Chrome with the `lite` model and the GPU delegate.
 
 ## Known limitations
 
-From the spec audit of 2026-12-07 (`docs/SPEC-AUDIT.md`, commit `f2e06b1`, live stack with the `rules` coach). Every
+From the spec audit of 2026-12-07, with the CR-1 rows re-checked on 2026-12-08 (`docs/SPEC-AUDIT.md`, live stack with the `rules` coach). Every
 spec item that is not `delivered`, one line each; none has been accepted yet. Run `./scripts/spec-audit.sh --gaps` for
 the current list.
 
@@ -167,9 +167,18 @@ Pose model, voice and browser:
 - ML-1 on-device pose model: partial, `full` model missing and accuracy needs the clip set.
 - FR-17 ghost/skeleton toggles: partial, the switches toggle but no test checks the canvas stops drawing.
 - FR-24 spoken cues: partial, cue policy and text tested with mocked speech; never heard in an automated run.
-- FR-26 voice commands: partial, never recognised from a real microphone.
-- MED-2 microphone only on the voice toggle: partial, unit test with mocked browser APIs only.
-- NFR-6 offline vision: partial, unsaved sets are queued and retried; no service worker, so a reload while offline does not load the app.
+- FR-26 voice input: partial, on by default with the vendor note (CR-1.14, seen on the stack); never recognised from a real microphone.
+- MED-2 microphone: partial, requested with the camera on "Start workout" (CR-1.14) and the mic-refused fallback seen on the stack; never used by a real microphone. In Chrome, blocking the combined prompt blocks the camera too.
+- NFR-6 offline vision: deferred (CR-1.17, online only, accepted in chat 2026-12-08); unsaved sets are still queued and retried (EC-8).
+
+Voice-first workout, guest mode and email (CR-1; real microphone, camera and speaker: manual check pending):
+- UI-6 / CR-1.12 post-set dialog (spoken RPE, pain, recommendation, next step): partial, e2e with injected landmarks and scripted speech only.
+- CR-1.10 one-tap start with auto 3-2-1: partial, camera+mic request and spoken checklist seen on the stack; auto start only with injected landmarks.
+- CR-1.11 set auto-end (target, "stop"/"done", 3 s still): partial, synthetic frames and scripted speech only.
+- CR-1.13 English answer grammar: partial, tested on text; never on real speech.
+- CR-1.15 summary read aloud: partial, unit test with mocked speech only.
+- CR-1.7 guest workout in the browser: partial, guest start and storage seen on the stack; guest sets and in-browser recommendation only with injected landmarks.
+- CR-1.6 email transport: partial, SMTP to Mailpit works on the stack; Resend tested against a stub only; no production email account configured.
 
 Hardware and deployment (blocker B-3: the owner's Mac and the real domain):
 - NFR-2 frame rate ≥ 24 FPS: manual-pending, see "Manual FPS and latency check" above.
@@ -178,7 +187,6 @@ Hardware and deployment (blocker B-3: the owner's Mac and the real domain):
 - AC-15 deployment smoke check: manual-pending, run `scripts/smoke.sh https://health.zilpelwar.com` after deploying (docs/DEPLOY.md).
 - FR-42 HTTPS only outside localhost: partial, redirect and HSTS work behind the proxy header locally; the real domain is not deployed.
 - FR-34 three deployment profiles: partial, documented above; the local-model and cloud profiles have never been run (the human deploys).
-- AC-16 fresh-clone boot: partial, the stack boots from repo defaults; `make fresh-clone` not run yet.
 
 ## Documentation
 

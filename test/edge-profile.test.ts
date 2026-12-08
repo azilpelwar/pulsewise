@@ -2,7 +2,7 @@
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeApp } from './helpers/app.js';
-import { authHeader, createUser } from './helpers/auth.js';
+import { authHeader, createUser, emailCode } from './helpers/auth.js';
 import { closeTestPool, resetDb, testPool } from './helpers/db.js';
 
 const valid = {
@@ -286,16 +286,25 @@ describe('GET /api/me/profile: states and contract', () => {
 
   it('is 401 for a token whose account was deleted', async () => {
     const u = await createUser(app);
-    expect((await del(u.token, { password: u.password })).statusCode).toBe(204);
+    expect((await del(u.token, { code: await emailCode(app, u.user.email) })).statusCode).toBe(204);
     expect((await get(u.token)).statusCode).toBe(401);
     expect((await put(u.token, valid)).statusCode).toBe(401);
   });
 });
 
 describe('DELETE /api/me: states and boundaries', () => {
-  it('rejects a missing, empty, non-string and 129 char password with 400 and keeps the account', async () => {
+  it('rejects a missing, malformed or password body with 400 and keeps the account', async () => {
     const u = await createUser(app);
-    for (const body of [{}, { password: '' }, { password: 123 }, { password: 'p'.repeat(129) }, null]) {
+    for (const body of [
+      {},
+      { password: 'Passw0rd!' },
+      { code: '' },
+      { code: 123456 },
+      { code: '12345' },
+      { code: '1234567' },
+      { code: 'abcdef' },
+      null,
+    ]) {
       const res = await app.inject({
         method: 'DELETE',
         url: '/api/me',
@@ -309,21 +318,23 @@ describe('DELETE /api/me: states and boundaries', () => {
     expect((await get(u.token)).statusCode).toBe(200);
   });
 
-  it('is 401 on the second delete and the login stops working', async () => {
+  it('is 401 on the second delete and the old refresh cookie stops working', async () => {
     const u = await createUser(app);
-    const first = await del(u.token, { password: u.password });
+    const code = await emailCode(app, u.user.email);
+    const first = await del(u.token, { code });
     expect(first.statusCode).toBe(204);
     expect(first.body).toBe('');
-    const second = await del(u.token, { password: u.password });
+    const second = await del(u.token, { code });
     expect(second.statusCode).toBe(401);
     expect(second.json().error.code).toBe('UNAUTHENTICATED');
-    const login = await app.inject({
+    const refresh = await app.inject({
       method: 'POST',
-      url: '/api/auth/login',
+      url: '/api/auth/refresh',
       remoteAddress: '198.18.5.5',
-      payload: { email: u.user.email, password: u.password },
+      headers: { cookie: u.cookie, 'content-type': 'application/json' },
+      payload: '',
     });
-    expect(login.statusCode).toBe(401);
+    expect(refresh.statusCode).toBe(401);
   });
 
   it('removes every owned row, including after a profile and safety acceptance', async () => {
@@ -346,7 +357,7 @@ describe('DELETE /api/me: states and boundaries', () => {
         },
       },
     });
-    expect((await del(u.token, { password: u.password })).statusCode).toBe(204);
+    expect((await del(u.token, { code: await emailCode(app, u.user.email) })).statusCode).toBe(204);
     for (const t of ['profiles', 'safety_acceptances']) {
       const { rows } = await testPool().query(`SELECT count(*)::int AS n FROM ${t} WHERE user_id = $1`, [
         u.user.id,
@@ -357,7 +368,8 @@ describe('DELETE /api/me: states and boundaries', () => {
 
   it('never errors with 5xx when 5 deletes race: at least one 204, the rest 204 or 401', async () => {
     const u = await createUser(app);
-    const res = await Promise.all(Array.from({ length: 5 }, () => del(u.token, { password: u.password })));
+    const code = await emailCode(app, u.user.email);
+    const res = await Promise.all(Array.from({ length: 5 }, () => del(u.token, { code })));
     const codes = res.map((r) => r.statusCode);
     expect(
       codes.every((c) => c === 204 || c === 401),

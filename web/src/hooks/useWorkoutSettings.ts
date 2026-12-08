@@ -45,7 +45,8 @@ export function useWorkoutSettings() {
     return {
       voice: { ...readVoiceSettings(s.voice), ...patch.voice },
       mirror: s.camera?.mirror ?? true,
-      voiceInput: patch.voiceInput ?? s.voiceInput?.enabled ?? false,
+      // CR-1.14: voice input is on unless the user turned it off.
+      voiceInput: patch.voiceInput ?? s.voiceInput?.enabled ?? true,
       showOverlay: s.developer?.showOverlay ?? false,
       pushupVariant: s.exercise?.pushupVariant ?? 'full',
     };
