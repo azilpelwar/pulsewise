@@ -1,4 +1,4 @@
-// @covers Login, LoginLink, Register, auth, config, profile, safety, import
+// @covers Login, LoginLink, Register, auth, config, profile, safety, import, Landing
 import { expect, test, type Page } from '@playwright/test';
 import { createUser, requestSignInMail, uniqueEmail, waitForSignInMail } from './helpers/auth';
 import { expectNoSeriousAxeViolations } from './helpers/axe';
@@ -105,9 +105,11 @@ test.describe('auth screens', () => {
     await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).click();
     expect((await logout).status()).toBe(204);
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Pick an exercise' })).toBeVisible();
+    // Signed out at /: the public landing page (CR-2.2).
+    await expect(page.getByRole('heading', { level: 1, name: 'Pulsewise' })).toBeVisible();
+    // The shell's Sign in (the landing page has its own in the page header too).
     await expect(
-      page.getByRole('link', { name: 'Sign in', exact: true }).filter({ visible: true }),
+      page.getByRole('banner').getByRole('link', { name: 'Sign in', exact: true }).filter({ visible: true }),
     ).toBeVisible();
   });
 

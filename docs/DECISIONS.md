@@ -515,3 +515,47 @@ Decision:
   change to `magic-link`.
 
 Trade-off: every limit above is a guess at fair use, set by env var through `src/config.ts`.
+
+## D-48 CR-2: Pulsewise name, landing page, public pages (2026-12-08)
+Context: CR-2 (docs/CHANGE-REQUESTS.md) came from Ankur with "Check which of these change requests are valid to do.
+If those are stale or older ones, you can ignore those." Parts of it were written before CR-1 (login wall,
+invites, a separate demo).
+
+Decision:
+- **CR-2.1 name: valid.** "Pulsewise" in every place a person sees: `APP_NAME` default (config, compose, `.env.example`),
+  shell brand (`web/src/brand.ts`, also the fallback for Login before `/api/config` answers), tab titles, meta
+  description + Open Graph tags, sign-in email, README, docs. Kept: the hostname `health.zilpelwar.com`, the
+  `/api/health` route and "health" as an English word, SPEC.md (third-party spec, left as written; the CR overrides
+  FR-48's default), the dated red-team findings and the verbatim CR quotes. No `og:image`: Open Graph needs an
+  absolute URL, which differs per deployment (`PUBLIC_ORIGIN` is not known at build time).
+- **CR-2.2 landing: valid, adjusted.** No login wall exists since CR-1.7, so "replacing the login wall" reads as
+  "a public landing page for visitors who are not signed in at `/`". "Request an invite" is **dropped**: registration
+  is open to everyone (CR-1.19, Ankur: "open to everyone"); "Sign in" stays. The primary action is "Start a workout"
+  into the existing guest flow, which **moves to `/start`** (rather than putting the landing above the picker: that
+  would give one screen two primary actions). Guest "Today" links (nav, Login's "Continue without signing in",
+  Workout leave, Session summary back) go to `/start`; sign out and account delete land on `/`. A browser with
+  guest workouts gets "Continue" (to `/start`) as the primary action with a count. Signed-in users keep Today at
+  `/`; `/start` sends them there.
+- **Landing image.** No stock photo and no person: it is the app's own Workout screen from the e2e run
+  `workout-flow.spec.ts › runs a full set with injected landmarks` (Chrome's fake camera + the recorded squat
+  landmarks, skeleton and rep count 3), copied to `web/src/assets/rep-counting.png` so Vite serves it under a hashed
+  name from the app's origin (CSP `img-src 'self'` holds). Alt text and caption say how it was made. Re-copy it from
+  `.harness/screenshots/workout-flow-counting.png` when the Workout screen changes.
+- **CR-2.3 public pages: valid.** Credits is its own page (`/credits`), not a section of About, so the footer can
+  link it like the others. Privacy is written from migrations/*.sql, the guest store, `deleteUser`, the coach input
+  schemas (numbers and enums only) and the logger redaction list; it states no retention period the code does not
+  enforce (codes 10 min, refresh 90 days sliding, counters and expired rows removed by opportunistic clean-up, logs
+  depend on hosting). The Disclaimer imports the same `SAFETY_POINTS` constant as Onboarding step 1.
+- **Licences.** The MediaPipe notice uses the copyright line in `@mediapipe/tasks-vision`'s own sources
+  ("Copyright 2022-2023 The MediaPipe Authors"; the package LICENSE is the plain Apache 2.0 text with no filled-in
+  line). Apache 2.0 §4 asks for the licence and NOTICE to travel with the work, and OFL/MIT ask for their texts, so
+  the build generates `public/licenses/third-party.txt` from node_modules (runtime dependencies of `web/` and their
+  dependencies, gitignored, ~1.4 MB because MediaPipe's NOTICE lists its WASM dependencies). Line Awesome's licence
+  text is not in node_modules; the file names it with a link. No new dependency.
+- **Tab titles** come from route `handle.title`, set by one `DocumentTitle` component the router passes to
+  `AuthRoot` (so screens rendered outside the data router, as in unit tests, need nothing).
+- **CR-2.4 audit: not built here** (Ankur's own review). **CR-2.5 demo: deferred, superseded** by guest mode
+  (CR-1.7, CR-1.18), which already gives camera, pose tracking and rep counting with no account.
+
+Trade-off: `/` means two different screens depending on sign-in; links to "Today" for guests must use `/start`
+(`useHomePath()`). The privacy page is hand-written and must be updated when the schema or the coach inputs change.

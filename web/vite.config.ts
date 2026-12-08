@@ -5,17 +5,23 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vitest/config';
 import { ensureMediapipe } from './scripts/copy-mediapipe.mjs';
+import { ensureThirdPartyLicenses } from './scripts/third-party-licenses.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // The API mounts every route under /api (D-4), so the proxy keeps the prefix.
 const apiTarget = `http://localhost:${process.env.API_PORT ?? '3000'}`;
 
-/** Dev server and build: make sure public/mediapipe/ (self-hosted model + WASM, NFR-12) exists. Not run by Vitest. */
+/**
+ * Dev server and build: make sure public/mediapipe/ (self-hosted model + WASM, NFR-12) and the third-party licence
+ * text linked from Credits (public/licenses/, CR-2.3) exist. Not run by Vitest.
+ */
 function mediapipeAssets(): Plugin {
   return {
     name: 'pulsewise-mediapipe-assets',
     async buildStart() {
-      if (!process.env.VITEST) await ensureMediapipe({ quiet: true });
+      if (process.env.VITEST) return;
+      await ensureMediapipe({ quiet: true });
+      await ensureThirdPartyLicenses({ quiet: true });
     },
   };
 }

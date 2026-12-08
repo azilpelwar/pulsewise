@@ -8,6 +8,7 @@ import { Alert, Button, Input, NarrowShell, SkeletonCard } from '@/components/ui
 import { useAuth } from '@/hooks/useAuth';
 import { useConfig } from '@/hooks/useConfig';
 import { describeAuthError, emailSchema, inviteSchema, safeReturnPath } from './authShared';
+import { APP_NAME } from '@/brand';
 
 const codeSchema = z
   .string()
@@ -137,7 +138,7 @@ export default function Login() {
     navigate(await afterSignIn(res, from), { replace: true });
   }
 
-  const appName = config.data?.appName ?? 'Health';
+  const appName = config.data?.appName ?? APP_NAME;
 
   if (step === 'code') {
     return (
@@ -218,7 +219,7 @@ export default function Login() {
       </form>
       <p className="mt-6 text-sm text-ds-muted">
         Just want to exercise?{' '}
-        <Link to="/" className={linkClass}>
+        <Link to="/start" className={linkClass}>
           Continue without signing in
         </Link>
       </p>

@@ -15,6 +15,7 @@ import {
   Select,
   SkeletonCard,
 } from '@/components/ui';
+import { SAFETY_POINTS } from '@/content/safety';
 import { useIsGuest } from '@/hooks/useAuth';
 import { useAcceptSafety, useCoachStatus, useProfile, useSaveProfile } from '@/hooks/useProfile';
 import { safeReturnPath } from './authShared';
@@ -176,12 +177,9 @@ function SafetyNotice({
       }}
     >
       <ul className="list-disc space-y-2 pl-5 text-[15px] text-ds-text">
-        <li>This app is not medical advice.</li>
-        <li>Stop exercising if you feel pain.</li>
-        <li>
-          Talk to a doctor or other health professional first if you have a medical condition or an injury, or
-          if you are pregnant.
-        </li>
+        {SAFETY_POINTS.map((point) => (
+          <li key={point}>{point}</li>
+        ))}
       </ul>
       {status.isError ? (
         <Alert

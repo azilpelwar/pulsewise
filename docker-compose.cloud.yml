@@ -21,7 +21,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL to your managed Postgres (postgres://user:pass@host:5432/db?sslmode=require)}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET to a random value of 32+ characters (openssl rand -base64 48)}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN, e.g. https://health.zilpelwar.com}
-      APP_NAME: ${APP_NAME:-Health}
+      APP_NAME: ${APP_NAME:-Pulsewise}
       # Open to everyone by default (CR-1.19); invite and closed stay available.
       REGISTRATION_MODE: ${REGISTRATION_MODE:-open}
       # Sign-in emails (CR-1.6, docs/DEPLOY.md): no default transport; the app refuses to start until it is smtp or

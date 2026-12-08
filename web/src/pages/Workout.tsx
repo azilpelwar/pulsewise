@@ -14,6 +14,7 @@ import { getExercise, type ExerciseDefinition } from '@shared/exercises';
 import { ApiError } from '@/api/client';
 import type { Pain, Recommendation, SessionDetail } from '@/api/types';
 import { importGuestData } from '@/data/importGuest';
+import { useHomePath } from '@/hooks/useHomePath';
 import type { WorkoutDataPort } from '@/data/port';
 import { Alert, Button, Dialog, SkeletonCard } from '@/components/ui';
 import { createBrightnessSampler } from '@/components/workout/brightness';
@@ -106,11 +107,12 @@ export default function Workout() {
 
 function SmallScreen() {
   const navigate = useNavigate();
+  const home = useHomePath();
   return (
     <div className="flex h-dvh flex-col items-center justify-center gap-4 bg-ds-canvas p-6 text-center">
       <h1 className="sr-only">Workout</h1>
       <p className="max-w-xs text-lg font-medium tracking-tight text-ds-text">{SMALL_SCREEN_MESSAGE}</p>
-      <Button variant="secondary" onClick={() => navigate('/')}>
+      <Button variant="secondary" onClick={() => navigate(home)}>
         Back to Today
       </Button>
     </div>
@@ -122,7 +124,8 @@ function WorkoutScreen() {
   const navigate = useNavigate();
   const port = useWorkoutData();
   const session = useWorkoutSession(port, sessionId);
-  const leave = () => navigate('/');
+  const home = useHomePath();
+  const leave = () => navigate(home);
   // Kept while a cache reset reads it again (useWorkoutSession); never another session's data.
   const data = session.data?.id === sessionId ? session.data : undefined;
 
@@ -197,6 +200,7 @@ const RETRY_MAX_MS = 5 * 60_000;
 
 function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutDataPort }) {
   const navigate = useNavigate();
+  const home = useHomePath();
   // A guest workout that kept running while this browser signed in (the port is pinned): moved to the account at the end.
   const guestNow = useIsGuest();
   const signedInMeanwhile = port.kind === 'guest' && !guestNow;
@@ -297,7 +301,7 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
   const leaveWorkout = () => {
     voiceRef.current?.stop();
     camera.stop();
-    navigate('/');
+    navigate(home);
   };
   useEffect(() => {
     metricsRef.current = camera.extraMetrics;

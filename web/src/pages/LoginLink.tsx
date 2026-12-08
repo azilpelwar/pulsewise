@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useConfig } from '@/hooks/useConfig';
 import { describeAuthError } from './authShared';
 import { CLOSED_MESSAGE, afterSignIn } from './Login';
+import { APP_NAME } from '@/brand';
 
 /** Reads `#token=…` and removes it from the address bar at once, so it is not kept in history or shared. */
 function takeToken(): string | null {
@@ -53,7 +54,7 @@ export default function LoginLink() {
   }, [token, verify, navigate]);
 
   return (
-    <AuthLayout appName={config.data?.appName ?? 'Health'} title="Signing you in">
+    <AuthLayout appName={config.data?.appName ?? APP_NAME} title="Signing you in">
       {error ? (
         <div className="space-y-4">
           <Alert tone="error">{error}</Alert>

@@ -1,4 +1,4 @@
-// @covers Settings, profile, coach, exercises, auth, account
+// @covers Settings, profile, coach, exercises, auth, account, Landing
 import { expect, test } from '@playwright/test';
 import { signIn, waitForSignInMail } from './helpers/auth';
 import { expectNoSeriousAxeViolations } from './helpers/axe';
@@ -50,11 +50,11 @@ test.describe('settings screen', () => {
 
     await dialog.getByLabel('6-digit code').fill(mail.code);
     await dialog.getByRole('button', { name: 'Delete my account' }).click();
-    // Back to guest mode on Today.
+    // Back to guest mode: the public landing page at / (CR-2.2).
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('heading', { name: 'Pick an exercise' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Pulsewise' })).toBeVisible();
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Pick an exercise' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Pulsewise' })).toBeVisible();
 
     // The account is really gone: the old access token is refused.
     const profile = await request.get('/api/me/profile', {

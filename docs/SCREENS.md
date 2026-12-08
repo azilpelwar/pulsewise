@@ -2,8 +2,11 @@
 
 From SPEC.md §7 (UI-1–UI-9). Viewports: 375×812, 768×1024, 1280×720 for standard screens; Workout 1280×720 and
 1440×900 (and 375×812 for its "laptop needed" message). Themes: light and dark following the system, with a toggle.
-Shell: `AppShell` with nav Today · Plan · History · Settings, theme toggle, Sign out (signed in) or Sign in (guest).
-App name from `GET /api/config`.
+Shell: `AppShell` with nav Today · Plan · History · Settings (a guest's Today links to `/start`, CR-2.2), theme
+toggle, Sign out (signed in) or Sign in (guest), and a footer on every shell page linking About · Privacy ·
+Disclaimer · Credits (also under the Login card) [CR-2.3]. Name: **Pulsewise** (`web/src/brand.ts`; the API's
+`GET /api/config` `appName` defaults to the same, CR-2.1). Tab title per route: `<Page> · Pulsewise`, just
+`Pulsewise` on the landing page (route `handle.title`, `DocumentTitle`).
 
 | Id | Screen | Route | Who | API calls | Layout |
 |---|---|---|---|---|---|
@@ -11,6 +14,9 @@ App name from `GET /api/config`.
 | UI-1 | Login link | `/login/link#token=…` | anyone | `POST /api/auth/email/verify`, `POST /api/me/import` | NarrowShell |
 | UI-1 | Register | `/register` | anyone | none: redirects to `/login` (CR-1.3) | — |
 | UI-2 | Onboarding | `/onboarding` | user | `GET /api/me/profile`, `GET /api/coach/status`, `POST /api/me/safety`, `PUT /api/me/profile` | NarrowShell |
+| UI-10 | Landing [CR-2.2] | `/` (guest) | anyone not signed in | none (only the shell's `GET /api/config` and the 401 refresh) | AppShell + PageShell |
+| UI-3 | Today (guest picker) | `/start` | guest (a user is sent to `/`) | none (browser store) | AppShell + PageShell |
+| UI-11 | About · Privacy · Disclaimer · Credits [CR-2.3] | `/about`, `/privacy`, `/disclaimer`, `/credits` | anyone | none | AppShell + PageShell (text column) |
 | UI-3 | Today | `/` | user | `GET /api/me/profile`, `GET /api/plans/active` (with `progress`), `POST /api/coach/plan`, `POST /api/sessions` | AppShell + PageShell |
 | UI-4 | Plan | `/plan` | user | `GET /api/plans/active`, `POST /api/coach/plan` | AppShell + PageShell |
 | UI-5 | Workout | `/workout/:sessionId` | user | `GET /api/sessions/:id`, `GET /api/exercises`, `GET /api/me/profile`, `PUT /api/me/profile` (voice prefs), `POST /api/sessions/:id/sets`, `POST /api/coach/next-set`, `POST /api/sessions/:id/complete`, `POST /api/auth/refresh` | **immersive: yes** |
@@ -33,7 +39,7 @@ read again first, so another tab's writes stay and move next time; a guest worko
 its session). A refusal that retrying cannot fix (a 4xx other than 401/429, e.g. 422 `IMPORT_LIMIT_REACHED`) shows a
 banner `Alert` above every screen except Workout, with "Try again" and "Discard them" (danger, confirm `Dialog`), and
 the same data is not sent again on its own; 429, 5xx and offline are retried quietly on the next load. Then `/onboarding` until `onboardingComplete`, else `/`. Sign out calls `POST /api/auth/logout` and returns to
-the guest Today. A 401 `UNAUTHENTICATED` from any call made with the token ends the session (D-22). Unknown routes →
+the landing page (CR-2.2). A 401 `UNAUTHENTICATED` from any call made with the token ends the session (D-22). Unknown routes →
 not-found view (guests too).
 Token: memory only (never `localStorage`/`sessionStorage`); renewed from the `pw_refresh` cookie at load, every 30 min
 and when a tab comes back, single-flight across tabs (Web Locks; one retry without them).
@@ -41,7 +47,8 @@ and when a tab comes back, single-flight across tabs (Web Locks; one retry witho
 ## UI-1 Login / Login link / Register [CR-1.2, CR-1.3]
 - Lead: the form. Primary: "Email me a code", then "Sign in". No passwords; one flow signs in or creates the account.
 - Step 1: email (≤254, email format); invite code (1–64, optional, "Only needed for a new account") only when
-  `registrationMode` is `invite`. Link "Continue without signing in" → `/`.
+  `registrationMode` is `invite`. Link "Continue without signing in" → `/start`. The brand links to `/`; the public
+  page links sit under the card.
 - Step 2 "Check your email": 6-digit code field (`one-time-code`), "Send a new code", "Use another email". A wrong code:
   "That code is not right. Check the email or ask for a new code." `REGISTRATION_CLOSED`: "New accounts are closed.
   You can still sign in with an existing account." Invite errors: the API's message.
@@ -123,6 +130,34 @@ and when a tab comes back, single-flight across tabs (Web Locks; one retry witho
   browser vendor's servers."); Where the coach runs (FR-47 label); Developer (model variant lite/full, show overlay,
   thresholds read-only table from `/api/exercises`, last coach source, live FPS note); Danger zone (Delete account →
   dialog: "Email me a code" to the account's address, then the 6-digit code; `DELETE /api/me { code }`; a wrong code
-  shows the API's message; success returns to the guest Today). Voice commands toggle defaults to on (CR-1.14).
+  shows the API's message; success returns to the landing page). Voice commands toggle defaults to on (CR-1.14).
   Guest: only the "Sign in with email" `EmptyState` (CR-1.8).
 - States: loading, saving, saved (`Alert` success / toast), validation and API errors.
+
+## UI-10 Landing [CR-2.2]
+- Who: visitors who are not signed in, at `/` (signed-in users get Today there). Tab title "Pulsewise".
+- Lead: `PageShell` h1 "Pulsewise", one muted sentence on what it does. Actions: "Sign in" (secondary, `/login`) and
+  the one primary "Start a workout" (`/start`). A browser holding guest workouts gets "Continue" (`/start`) instead,
+  with a muted `role="status"` line "N workouts are saved in this browser…". No "Request an invite" (open
+  registration, CR-1.19).
+- Content: a card with the rep-counting screenshot (`web/src/assets/rep-counting.png`, hashed by Vite, served from
+  the app; taken from the app's own e2e run with Chrome's test camera and the recorded squat landmarks; alt text and
+  a caption that say so) beside a "How it works" card (4 numbered steps); a card with a lock `IconWell` and the h2
+  "Video never leaves your browser; only numbers reach the server" plus "What is stored" → `/privacy`; a muted line
+  "Not medical advice. Stop if you feel pain." → `/disclaimer`.
+- States: static, no loading, empty or error state (no data call). Two variants: new visitor / returning visitor.
+
+## UI-11 About · Privacy · Disclaimer · Credits [CR-2.3]
+- Public, static, no API call; each `PageShell` (h1 = page name) with a text column of `Card` sections (h2 each).
+- About: what Pulsewise is; "a personal, non-commercial project made by Ankur Zilpelwar"; link https://zilpelwar.com;
+  links to the other three.
+- Privacy: no video/images (the privacy line as h2); what the browser keeps without an account; what the server
+  stores with one (account, sign-in hashes, profile, safety answers, plans, workouts with reps/effort/pain answers and
+  per-rep detail, abuse counters, request logs) as a `<dl>`; what reaches other services (mail provider, hosted coach
+  model with numbers only, browser speech recognition vendor note); how to delete the account (Settings › Delete
+  account, emailed code) and what that removes. Derived from migrations/*.sql and the code; keep in step.
+- Disclaimer: the onboarding safety points from `web/src/content/safety.ts` (the same constant Onboarding step 1
+  renders), plus what the app can and cannot do.
+- Credits: MediaPipe Tasks Vision (version from the manifest) and the Pose Landmarker lite model, Apache 2.0 notice
+  in a `pre`; Inter (SIL OFL 1.1); Line Awesome icons (MIT, via react-icons); libraries; link to
+  `/licenses/third-party.txt` (generated at build by `web/scripts/third-party-licenses.mjs` from node_modules).

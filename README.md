@@ -1,6 +1,6 @@
 # Pulsewise
 
-Pulsewise ("Health") is a browser fitness coach for beginners. It tracks your body through the webcam with a pose
+Pulsewise is a browser fitness coach for beginners. It tracks your body through the webcam with a pose
 model that runs entirely in the browser (MediaPipe, self-hosted model and WASM, no CDN), counts reps, shows a
 target-pose ghost, speaks short form cues, and keeps a 4-week plan. Between sets a coach plans the programme,
 recommends the next set and summarises each session through an OpenAI-compatible provider chain (local model,
@@ -8,11 +8,15 @@ hosted model) with a deterministic `rules` fallback that always answers. No vide
 only numbers (reps, effort, pain answer) reach the API. Stack: Node 22, Fastify 5, Postgres 16, React 19 + Vite,
 nginx. Production target: https://health.zilpelwar.com (one origin, API under `/api`).
 
-| Today | Workout | Session summary |
+| Landing page | Workout | Session summary |
 |---|---|---|
-| ![Today](docs/screenshots/today.png) | ![Workout](docs/screenshots/workout-flow-counting.png) | ![Session summary](docs/screenshots/session-summary.png) |
+| ![Landing page](docs/screenshots/landing.png) | ![Workout](docs/screenshots/workout-flow-counting.png) | ![Session summary](docs/screenshots/session-summary.png) |
 
-More: [Plan](docs/screenshots/plan.png), [History](docs/screenshots/history.png), [Settings](docs/screenshots/settings.png),
+Visitors who are not signed in land on a public page at `/` (CR-2.2) and can start a workout at `/start` without an
+account. About, Privacy, Disclaimer and Credits (`/about`, `/privacy`, `/disclaimer`, `/credits`) open without signing
+in; Credits links the generated third-party licence text (`/licenses/third-party.txt`).
+
+More: [Today](docs/screenshots/today.png), [Privacy](docs/screenshots/privacy.png), [Plan](docs/screenshots/plan.png), [History](docs/screenshots/history.png), [Settings](docs/screenshots/settings.png),
 [Onboarding](docs/screenshots/onboarding.png), [Sign in](docs/screenshots/auth.png).
 
 ## Quick start
@@ -28,26 +32,31 @@ docker compose up --build
   `127.0.0.1:3000` and the web container on `127.0.0.1:8080`; both bind loopback only. Migrations run on start.
 - Health: `curl http://localhost:8080/api/healthz` returns `{"status":"ok"}`.
 
-Register, log in and read your profile (needs `curl` and `jq`; the email is unique per run):
+Sign in by email and read your profile (needs `curl` and `jq`; the email is unique per run). Locally, sign-in emails
+go to Mailpit at http://localhost:8025 instead of a real inbox:
 
 ```bash
 export BASE=http://localhost:8080/api
 EMAIL="demo-$RANDOM@example.com"
 
-# 1. Register: 201 with { token, user: { id, email, createdAt } }
-curl -s -w '\nHTTP %{http_code}\n' -X POST "$BASE/auth/register" -H 'content-type: application/json' \
-  -d '{"email":"'"$EMAIL"'","password":"Passw0rd!Passw0rd"}'
+# 1. Ask for a sign-in code: 202 {"sent":true}
+curl -s -w '\nHTTP %{http_code}\n' -X POST "$BASE/auth/email/start" -H 'content-type: application/json' \
+  -d '{"email":"'"$EMAIL"'"}'
 
-# 2. Log in and keep the token: 200
-TOKEN=$(curl -s -X POST "$BASE/auth/login" -H 'content-type: application/json' \
-  -d '{"email":"'"$EMAIL"'","password":"Passw0rd!Passw0rd"}' | jq -r .token)
+# 2. Read the 6-digit code from Mailpit
+CODE=$(curl -s "http://localhost:8025/api/v1/message/latest" | jq -r .Text | grep -oE '\b[0-9]{6}\b' | head -1)
+echo "$CODE"           # six digits
+
+# 3. Verify it and keep the access token: 200 { token, user, created: true }
+TOKEN=$(curl -s -X POST "$BASE/auth/email/verify" -H 'content-type: application/json' \
+  -d '{"email":"'"$EMAIL"'","code":"'"$CODE"'"}' | jq -r .token)
 echo "$TOKEN"          # a long JWT, not "null"
 
-# 3. Read the profile: 200, every profile field null until onboarding is done
+# 4. Read the profile: 200, every profile field null until onboarding is done
 curl -s -w '\nHTTP %{http_code}\n' "$BASE/me/profile" -H "authorization: Bearer $TOKEN"
 ```
 
-Expected from step 3: `{"displayName":null,"experience":null,"goal":null,"daysPerWeek":null,"sessionMinutes":null,"heightCm":null,"weightKg":null,"settings":{},"safetyAcceptedAt":null,"onboardingComplete":false}`
+Expected from step 4: `{"displayName":null,"experience":null,"goal":null,"daysPerWeek":null,"sessionMinutes":null,"heightCm":null,"weightKg":null,"settings":{},"safetyAcceptedAt":null,"onboardingComplete":false}`
 and `HTTP 200`. In the UI, camera access works on `localhost` (a secure context); anywhere else it needs HTTPS.
 
 Without a model the coach runs on the built-in `rules` provider (`COACH_PROVIDERS=rules`, the default).
@@ -179,6 +188,10 @@ Voice-first workout, guest mode and email (CR-1; real microphone, camera and spe
 - CR-1.15 summary read aloud: partial, unit test with mocked speech only.
 - CR-1.7 guest workout in the browser: partial, guest start and storage seen on the stack; guest sets and in-browser recommendation only with injected landmarks.
 - CR-1.6 email transport: partial, SMTP to Mailpit works on the stack; Resend tested against a stub only; no production email account configured.
+
+Pulsewise name and public pages (CR-2):
+- CR-2.4 spec-audit re-run and Live proposal: deferred, Ankur's own review step.
+- CR-2.5 no-account demo: deferred, superseded by guest mode (CR-1.7, CR-1.18).
 
 Hardware and deployment (blocker B-3: the owner's Mac and the real domain):
 - NFR-2 frame rate ≥ 24 FPS: manual-pending, see "Manual FPS and latency check" above.

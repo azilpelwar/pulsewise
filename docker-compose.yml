@@ -26,7 +26,7 @@ services:
       DATABASE_URL: postgres://app:app@db:5432/app
       # Local only. The image runs with NODE_ENV=production, which needs 32+ characters; override for any real use.
       JWT_SECRET: ${JWT_SECRET:-local-compose-secret-0123456789abcdef-not-for-real-use}
-      APP_NAME: Health
+      APP_NAME: Pulsewise
       # Local defaults, overridable. A public profile (demo tunnel) must set a real JWT_SECRET and PUBLIC_ORIGIN; the
       # app refuses this file's default secret for a public https origin. Registration is open by default (CR-1.19).
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
@@ -35,7 +35,7 @@ services:
       # Read the code at http://localhost:8025.
       MAIL_TRANSPORT: ${MAIL_TRANSPORT:-smtp}
       MAIL_SMTP_URL: ${MAIL_SMTP_URL:-smtp://mailpit:1025}
-      MAIL_FROM: ${MAIL_FROM:-Health <no-reply@localhost>}
+      MAIL_FROM: ${MAIL_FROM:-Pulsewise <no-reply@localhost>}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
       LOG_LEVEL: info
       BUILD_ID: dev
