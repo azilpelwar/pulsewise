@@ -1,5 +1,5 @@
 // @covers auth
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { checkRateLimit, ipKey, sweepRateLimits } from '../src/lib/rate-limit.js';
 import { closeTestPool, testPool } from './helpers/db.js';
 
@@ -18,6 +18,8 @@ describe('rate-limit helpers', () => {
   });
 
   it('sweeps windows older than a day for every key', async () => {
+    // checkRateLimit also sweeps on 1% of calls; pin that off so the explicit sweep below is the one that deletes.
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.5);
     const db = testPool();
     const key = `sweep:test:${Math.random()}`;
     const old = new Date('2026-12-01T00:00:00.000Z');
@@ -30,5 +32,6 @@ describe('rate-limit helpers', () => {
       [key, fresh],
     ]);
     expect(rows.map((r) => r.key)).toEqual([fresh]);
+    random.mockRestore();
   });
 });
