@@ -1,4 +1,4 @@
-// @covers Today, Onboarding, Workout, SessionSummary, Plan, History, Settings, Login, import, auth, sessions, safety, config
+// @covers Today, Onboarding, Workout, SessionSummary, Plan, History, Settings, Login, import, auth, sessions, safety, config, Landing
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { uniqueEmail, waitForSignInMail } from './helpers/auth';
@@ -75,7 +75,7 @@ test.describe('guest mode', () => {
   });
 
   test('starts a chosen exercise from home without signing in', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/start');
     await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Pick an exercise' })).toBeVisible();
     // Defaults shown, then edited: the plank takes a hold time instead of reps.
@@ -100,7 +100,7 @@ test.describe('guest mode', () => {
     ]);
 
     // A second start skips the notice (accepted once, kept in the browser).
-    await page.goto('/');
+    await page.goto('/start');
     await page.getByRole('radio', { name: 'Bodyweight squat' }).check();
     await page.getByRole('button', { name: 'Start workout' }).click();
     await expect(page).toHaveURL(/\/workout\/[0-9a-f-]{36}$/);
@@ -110,7 +110,7 @@ test.describe('guest mode', () => {
   test('does a starter workout as a guest without any API call but config', async ({ page }) => {
     const calls = recordApiCalls(page);
     await guestWithoutVoice(page);
-    await page.goto('/');
+    await page.goto('/start');
     await page.getByRole('button', { name: 'Start workout' }).click();
     await acceptSafety(page);
     await expect(page).toHaveURL(/\/workout\/[0-9a-f-]{36}$/);
@@ -248,8 +248,8 @@ test.describe('guest mode', () => {
       await page.emulateMedia({ colorScheme: theme });
       for (const vp of VIEWPORTS) {
         await page.setViewportSize(vp);
-        // Guest Today, then each sign-in prompt, then Login.
-        await page.goto('/');
+        // Guest Today (/start, CR-2.2), then each sign-in prompt, then Login.
+        await page.goto('/start');
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         await expect(page.getByRole('heading', { name: 'Pick an exercise' })).toBeVisible();
         await expectNoOverflow(page);

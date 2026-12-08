@@ -271,3 +271,39 @@ full suite once (both touched e2e helpers).
 - [ ] CR-1.18 pick an exercise and start, no plan/profile/login — slice guest-mode-and-login-ui — test web/e2e/guest.spec.ts:starts a chosen exercise from home without signing in
 - [ ] CR-1.19 registration open by default in every profile — slice auth-passwordless — test test/deployment.test.ts:defaults registration to open in every profile
 - [ ] CR-1.17 online only, no service worker; EC-8 queue kept — no slice (nothing to build) — test web/src/vision/pendingSets.test.ts:keeps offline sets and retries
+
+### CR-2 Pulsewise name, public landing page, About / Privacy / Disclaimer / Credits
+
+Source: docs/CHANGE-REQUESTS.md CR-2 (Ankur, 2026-12-08; he asked for the valid items to be built and the stale ones
+dropped: "If those are stale or older ones, you can ignore those"). Every screen it touches is ✅ built (last commit
+`3bc2789`); the items land as one new screen card, ST-27, built straight away. Decisions: D-48.
+
+#### Item map
+| Item | Rule (short) | Touches (state) | Slice |
+|---|---|---|---|
+| CR-2.1 | Name Pulsewise: APP_NAME default, shell, Login, titles, meta/OG tags, sign-in email, README, docs | ST-01/ST-22 config + mail ✅, ST-11 compose ✅, ST-12/ST-25 Login ✅, shell ✅ | ST-27 |
+| CR-2.2 | Public landing at `/` for guests (adjusted: no login wall exists since CR-1.7; "Request an invite" dropped, CR-1.19); guest picker moves to `/start`; Continue for returning guests | ST-14/ST-25 Today ✅ | ST-27 |
+| CR-2.3 | Public About, Privacy, Disclaimer, Credits; footer links; licence text file | new | ST-27 |
+| CR-2.4 | Spec-audit re-run and Live proposal | — | **deferred**: Ankur's own review step |
+| CR-2.5 | No-account demo | ST-25/ST-26 guest mode ✅ | **deferred (superseded)**: guest mode (CR-1.7, CR-1.18) already is it |
+
+#### Conflicts with SPEC.md
+- **FR-48:** the `APP_NAME` default changes from "Health" to "Pulsewise" (CR-2.1). SPEC.md itself is left as written.
+- **UI-3:** a guest's Today moves from `/` to `/start`; `/` is the landing page for guests (CR-2.2). Signed-in users
+  keep Today at `/`.
+
+#### Retrofit now (done in this change)
+1. Name: `src/config.ts`, compose files, `.env.example`, `web/src/brand.ts`, `web/index.html`; tests asserting the
+   old name updated (test/auth.test.ts config default, router/Login tests, mailer/health test inputs).
+2. Routes `/`, `/start`, `/about`, `/privacy`, `/disclaimer`, `/credits` with tab titles from route handles; guest
+   "Today" links go to `/start` (nav, Login "Continue without signing in", Workout leave, Session summary back).
+3. Shared safety text `web/src/content/safety.ts` (Onboarding + Disclaimer); footer in the shell and on sign-in.
+4. Generated `public/licenses/third-party.txt`; landing image `web/src/assets/rep-counting.png` (from the e2e run).
+5. e2e: new `public.spec.ts`; `guest.spec.ts`, `auth.spec.ts`, `settings.spec.ts` follow the landing page.
+
+#### Checklist
+- [x] CR-2.1 Pulsewise name everywhere — slice public-pages-and-name — test test/auth.test.ts:names the app Pulsewise by default in the sign-in email
+- [x] CR-2.2 public landing page, Start a workout / Continue / Sign in — slice public-pages-and-name — test web/e2e/public.spec.ts:shows a new visitor what the app does, the privacy line and the way in, with no account call
+- [x] CR-2.3 About, Privacy, Disclaimer, Credits without sign-in — slice public-pages-and-name — test web/e2e/public.spec.ts:opens without signing in and makes no call that needs an account
+- [ ] CR-2.4 spec-audit re-run — deferred to Ankur (his review step)
+- [ ] CR-2.5 no-account demo — deferred, superseded by guest mode — test web/e2e/guest.spec.ts:does a starter workout as a guest without any API call but config

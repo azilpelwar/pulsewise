@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Alert, Button, Dialog, NarrowShell, SkeletonCard } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
@@ -99,7 +99,7 @@ function ImportProblemBanner() {
 }
 
 /** Waits for the first answer about the session (cookie refresh), so no screen fetches as the wrong kind of user. */
-function Ready() {
+function Ready({ title }: { title?: ReactNode }) {
   const { status } = useAuth();
   if (status === 'loading') {
     return (
@@ -112,17 +112,21 @@ function Ready() {
   if (status === 'retrying') return <Retrying />;
   return (
     <>
+      {title}
       <ImportProblemBanner />
       <Outlet />
     </>
   );
 }
 
-/** Root route: puts the session (memory token, refresh timer, guest or signed in) above every screen. */
-export default function AuthRoot() {
+/**
+ * Root route: puts the session (memory token, refresh timer, guest or signed in) above every screen. `title` is the
+ * router's tab-title setter (DocumentTitle, CR-2.1), rendered once the session is known.
+ */
+export default function AuthRoot({ title }: { title?: ReactNode }) {
   return (
     <AuthProvider>
-      <Ready />
+      <Ready title={title} />
     </AuthProvider>
   );
 }

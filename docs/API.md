@@ -51,7 +51,7 @@ Reads today's coach budgets from Postgres, so it is under the global per-IP rate
 without a cap (local, rules). `fake` (tests only) is capped like a hosted provider (EC-12, D-18). Never URLs, tokens or keys (AC-20).
 
 ### GET /api/config (D-11)
-200 `{ "appName": "Health", "registrationMode": "open" | "invite" | "closed" }`.
+200 `{ "appName": "Pulsewise", "registrationMode": "open" | "invite" | "closed" }`. `appName` defaults to "Pulsewise" (`APP_NAME`) [CR-2.1].
 
 ### POST /api/auth/register (API-1) and POST /api/auth/login (API-2) — removed [CR-1.3]
 404 `NOT_FOUND` (`{ "error": { "code": "NOT_FOUND", "message": "Not found", "details": [] } }`) in every registration

@@ -63,7 +63,7 @@ describe('config defaults', () => {
     const c = loadConfig({});
     expect(c).toMatchObject({
       PORT: 3000,
-      APP_NAME: 'Health',
+      APP_NAME: 'Pulsewise',
       PUBLIC_ORIGIN: 'http://localhost:8080',
       REGISTRATION_MODE: 'open',
       RATE_LIMIT_MAX: 300,

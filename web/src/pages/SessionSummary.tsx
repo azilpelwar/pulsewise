@@ -19,6 +19,7 @@ import {
   useToast,
   type Column,
 } from '@/components/ui';
+import { useHomePath } from '@/hooks/useHomePath';
 import { useDeleteSession, useSession, useSummariseSession } from '@/hooks/useSession';
 import { DEFAULT_VOICE_SETTINGS, Speaker, type VoiceSettings } from '@/vision/voice';
 
@@ -111,6 +112,7 @@ function totals(session: SessionDetail) {
 /** Session summary (UI-7): totals, the sets, and the coach's summary (generated once when none is stored). */
 export default function SessionSummary() {
   const { sessionId } = useParams<{ sessionId: string }>();
+  const home = useHomePath();
   const session = useSession(sessionId);
   const summarise = useSummariseSession(sessionId ?? '');
   const remove = useDeleteSession();
@@ -150,7 +152,7 @@ export default function SessionSummary() {
 
   const header = { title: 'Session summary' };
   const back = (
-    <Link to="/" className={buttonClasses({ variant: 'primary' })}>
+    <Link to={home} className={buttonClasses({ variant: 'primary' })}>
       Back to Today
     </Link>
   );

@@ -47,10 +47,10 @@ Create `.env` next to `docker-compose.cloud.yml` (`cp .env.example .env`; never 
 | `JWT_SECRET` | `openssl rand -base64 48`. The app refuses to start in production with the dev value, a placeholder, or fewer than 32 characters |
 | `REGISTRATION_MODE` | `open` (default in every profile, CR-1.19), `invite` or `closed` |
 | `MAIL_TRANSPORT` | `smtp` or `resend` (required: the app refuses to start in production without one, and refuses `console`). See "Sign-in email" below |
-| `MAIL_FROM` | sender, e.g. `Health <no-reply@health.zilpelwar.com>` (a domain your mail provider verified) |
+| `MAIL_FROM` | sender, e.g. `Pulsewise <no-reply@health.zilpelwar.com>` (a domain your mail provider verified) |
 | `PUBLIC_BASE_URL` | base of the emailed sign-in link; default `PUBLIC_ORIGIN` (never taken from the request's Host header) |
 | `COOKIE_SECURE` | `auto` (default: `Secure` on HTTPS requests from the trusted proxy), `true` or `false` |
-| `APP_NAME` | display name, default `Health` |
+| `APP_NAME` | display name, default `Pulsewise` (CR-2.1) |
 | `COACH_PROVIDERS` | `rules` (built-in, no model). For a hosted model add its name, e.g. `hosted,rules`, plus `COACH_HOSTED_*` (see `.env.example`); keep the token in the secret store |
 
 Managed Postgres: the migrations run `CREATE EXTENSION` for `pgcrypto` and `citext`, so the database user must be

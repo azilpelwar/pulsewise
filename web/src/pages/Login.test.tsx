@@ -1,6 +1,6 @@
 // @covers Login, auth
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -32,7 +32,7 @@ function Where() {
 }
 
 function renderLogin(mode: RegistrationMode = 'open', entry = '/login') {
-  vi.mocked(api.config).mockResolvedValue({ appName: 'Health', registrationMode: mode });
+  vi.mocked(api.config).mockResolvedValue({ appName: 'Pulsewise', registrationMode: mode });
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
@@ -177,11 +177,18 @@ describe('Login', () => {
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
   });
 
-  it('offers to continue without signing in', async () => {
+  it('offers to continue without signing in, straight to the exercise picker (CR-2.2)', async () => {
     renderLogin();
     expect(await screen.findByRole('link', { name: 'Continue without signing in' })).toHaveAttribute(
       'href',
-      '/',
+      '/start',
     );
+  });
+
+  it('links the public pages under the form (CR-2.3)', async () => {
+    renderLogin();
+    const nav = await screen.findByRole('navigation', { name: 'About this site' });
+    expect(within(nav).getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
+    expect(within(nav).getByRole('link', { name: 'Disclaimer' })).toHaveAttribute('href', '/disclaimer');
   });
 });

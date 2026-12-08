@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/copy-mediapipe.mjs && tsc -b && vite build",
+    "build": "node scripts/copy-mediapipe.mjs && node scripts/third-party-licenses.mjs && tsc -b && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

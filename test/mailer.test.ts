@@ -136,7 +136,7 @@ describe('resend and smtp transports', () => {
     const msg = {
       to: 'someone@example.com',
       ...loginEmail({
-        appName: 'Health',
+        appName: 'Pulsewise',
         code: '123456',
         link: 'http://x/login/link#token=abc',
         ttlMinutes: 10,
@@ -147,7 +147,7 @@ describe('resend and smtp transports', () => {
       MAIL_TRANSPORT: 'resend',
       MAIL_RESEND_API_KEY: 're_test_key',
       MAIL_RESEND_URL: `http://127.0.0.1:${(http.address() as AddressInfo).port}/emails`,
-      MAIL_FROM: 'Health <no-reply@example.com>',
+      MAIL_FROM: 'Pulsewise <no-reply@example.com>',
     });
     await createMailer(resendCfg, silent).send(msg);
     expect(posts).toHaveLength(1);
@@ -155,7 +155,7 @@ describe('resend and smtp transports', () => {
     expect(posts[0]!.auth).toBe('Bearer re_test_key');
     expect(posts[0]!.type).toMatch(/application\/json/);
     expect(JSON.parse(posts[0]!.body)).toEqual({
-      from: 'Health <no-reply@example.com>',
+      from: 'Pulsewise <no-reply@example.com>',
       to: ['someone@example.com'],
       subject: msg.subject,
       text: msg.text,

@@ -5,6 +5,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed (CR-2: Pulsewise name, public landing page, About / Privacy / Disclaimer / Credits)
+- The product is called Pulsewise everywhere: `APP_NAME` defaults to `Pulsewise` (was `Health`) in `src/config.ts`,
+  both compose files and `.env.example`, so `GET /api/config` returns `"appName": "Pulsewise"` and the sign-in email
+  says "Your Pulsewise sign-in code". Deployments that set `APP_NAME` keep their value. Web: shell brand, tab titles
+  (`<Page> · Pulsewise`), meta description and Open Graph tags.
+- New public landing page at `/` for visitors who are not signed in (signed-in users still get Today there). The
+  guest exercise picker moved from `/` to `/start`; "Continue without signing in", the guest nav's Today, leaving a
+  guest workout and signing out lead there or to the landing page. Old bookmarks of `/` still work.
+- New public pages `/about`, `/privacy`, `/disclaimer`, `/credits`, linked from a footer on every app page and under
+  the sign-in card. The safety notice text now has one source (`web/src/content/safety.ts`) for Onboarding and the
+  Disclaimer.
+- The web build writes `/licenses/third-party.txt` (licence and NOTICE text of every shipped package, generated from
+  node_modules by `web/scripts/third-party-licenses.mjs`).
+- No endpoint, migration or API contract change beyond the `appName` default.
+
 ### Changed (CR-1: voice-first workout, guest mode, passwordless sign-in)
 - Sign-in is passwordless: `POST /api/auth/email/start` sends a 6-digit code and a link; `POST /api/auth/email/verify`
   signs in or creates the account. Sessions last 90 days (sliding) through an HttpOnly `pw_refresh` cookie with

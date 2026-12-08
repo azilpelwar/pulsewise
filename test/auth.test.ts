@@ -2,7 +2,7 @@
 import { createHmac } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { makeApp } from './helpers/app.js';
+import { makeApp, outboxOf } from './helpers/app.js';
 import { authHeader, createUser, decodeJwt, randomIp, uniqueEmail } from './helpers/auth.js';
 import { closeTestPool, resetDb } from './helpers/db.js';
 
@@ -42,8 +42,25 @@ describe('GET /api/config', () => {
     ] as const) {
       const res = await app.inject({ method: 'GET', url: '/api/config' });
       expect(res.statusCode).toBe(200);
-      expect(res.json()).toEqual({ appName: 'Health', registrationMode: mode });
+      expect(res.json()).toEqual({ appName: 'Pulsewise', registrationMode: mode });
     }
+  });
+});
+
+describe('product name (CR-2.1)', () => {
+  it('names the app Pulsewise by default in the sign-in email', async () => {
+    const email = uniqueEmail('name');
+    const res = await openApp.inject({
+      method: 'POST',
+      url: '/api/auth/email/start',
+      remoteAddress: randomIp(),
+      payload: { email },
+    });
+    expect(res.statusCode).toBe(202);
+    const [mail] = outboxOf(openApp)!.to(email);
+    expect(mail?.subject).toBe('Your Pulsewise sign-in code');
+    expect(mail?.text).toContain('Your Pulsewise sign-in code is');
+    expect(`${mail?.subject} ${mail?.text} ${mail?.html}`).not.toMatch(/Health|FormCoach/);
   });
 });
 

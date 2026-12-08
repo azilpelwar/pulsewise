@@ -103,3 +103,48 @@ Product intent added (chat, 2026-12-08, verbatim):
 - **CR-1.19** Open to everyone: `REGISTRATION_MODE` defaults to `open` in every profile, including cloud (changes
   FR-43's cloud default `invite`). `invite` and `closed` stay available. Abuse is bounded by the existing per-IP
   sign-in limits (CR-1.1), per-user coach limits (FR-36) and the global coach budget (FR-44).
+
+## CR-2 Pulsewise name, public landing page, About / Privacy / Disclaimer / Credits (2026-12-08, Ankur)
+
+Requirement as given (chat, 2026-12-08, verbatim):
+
+> Handle this as a change request.
+> 1. Name: the product is Pulsewise. Use it in the UI, page titles, meta tags, README and docs. Replace any "Health" or "FormCoach".
+> 2. Public landing page for signed-out visitors, replacing the login wall at /: what it does, screenshots or a short clip of rep counting, "Video never leaves your browser; only numbers reach the server", and Sign in / Request an invite buttons.
+> 3. Add About, Privacy and Disclaimer pages reachable without signing in:
+>    - About: what it is, a personal non-commercial project, made by Ankur Zilpelwar (link zilpelwar.com).
+>    - Privacy: exactly what data is stored (account, profile, reps, effort, pain answers), that no video or images are sent, and how to delete an account.
+>    - Disclaimer: the onboarding safety text (not medical advice, check with a professional, stop on pain).
+>    - Credits: MediaPipe pose model with its Apache 2.0 licence notice.
+> 4. Re-run the spec audit against the current code. List every partial or missing item by ID and propose which must close before this is tagged Live. Stop for my review.
+> 5. Optional, after 1 to 4: a no-account demo for one exercise (camera, pose tracking, rep counting, nothing saved).
+>
+> Check which of these change requests are valid to do. If those are stale or older ones, you can ignore those. But otherwise, um, include or implement the ones which you feel are right to implement.
+
+The last paragraph lets stale parts be dropped ("If those are stale or older ones, you can ignore those"). Readings:
+docs/DECISIONS.md D-48.
+
+### Items
+
+- **CR-2.1** The product name is **Pulsewise** everywhere a person sees it: the `APP_NAME` default (API config,
+  `GET /api/config`, `.env.example`, compose files), the app shell brand, Login and Login link, every page's
+  `<title>` (`<Page> · Pulsewise`), the meta description and Open Graph tags in `web/index.html`, the sign-in email
+  ("Your Pulsewise sign-in code"), README and docs. "Health" and "FormCoach" stop being product names. The domain
+  `health.zilpelwar.com` stays (a hostname, not the name); quotes in this file stay verbatim.
+- **CR-2.2** Signed-out visitors at `/` see a public landing page: what the app does, one image of rep counting made
+  from the app itself, the line "Video never leaves your browser; only numbers reach the server", the primary
+  action "Start a workout" (the guest flow, now at `/start`) and "Sign in". A visitor who already has workouts in
+  this browser gets "Continue" instead. Signed-in users at `/` still get Today. *Adjusted:* the login wall it
+  replaces no longer exists (CR-1.7), and "Request an invite" is **dropped** because registration is open to
+  everyone (CR-1.19).
+- **CR-2.3** About, Privacy, Disclaimer and Credits open without signing in (`/about`, `/privacy`, `/disclaimer`,
+  `/credits`) and are linked from the landing page and the footer of every app page. About: what it is, a personal
+  non-commercial project made by Ankur Zilpelwar, link to zilpelwar.com. Privacy: exactly what is stored (from the
+  schema and code), that no video or images are sent, how to delete the account. Disclaimer: the onboarding safety
+  text, from the same source as onboarding. Credits: MediaPipe Pose Landmarker with its Apache License 2.0 notice,
+  plus the other bundled assets that need attribution (Inter, Line Awesome via react-icons), and a licence text file.
+- **CR-2.4** *Not built here:* re-running the spec audit and proposing what must close before Live is the human's
+  own review step (kept with Ankur).
+- **CR-2.5** *Deferred (stale):* a no-account demo for one exercise is already delivered by guest mode (CR-1.7,
+  CR-1.18: camera, pose tracking, rep counting with no account; the browser keeps the workout so it can move to an
+  account later). Not built.
