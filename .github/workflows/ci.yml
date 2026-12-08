@@ -19,6 +19,8 @@ jobs:
       - run: npm ci
       - run: '[ ! -f web/package.json ] || npm ci --prefix web'
       - run: '[ ! -f web/package.json ] || npx --prefix web playwright install --with-deps chromium'
+      # e2e sign-in reads the emailed code from Mailpit (D-46); make check starts only Postgres.
+      - run: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait mailpit
       # make check starts Postgres itself (make db: docker compose, 127.0.0.1:DB_DEV_PORT from harness.env).
       - run: FORCE=1 CHECK_SCOPE=full make check
       - uses: actions/upload-artifact@v4
