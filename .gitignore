@@ -12,3 +12,4 @@ test-results/
 
 # Load-bench scratch (fixture may hold short-lived tokens); load/results/ is kept
 load/.bench/
+docker-compose.override.yml

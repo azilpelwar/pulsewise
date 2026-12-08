@@ -1,0 +1,15 @@
+# Copy to docker-compose.override.yml (gitignored) to run the local stack on other ports, for example when 8080 or
+# 3000 are taken by another project. `docker compose up -d --build` then picks it up by itself.
+# `!override` replaces the port lists instead of adding to them (Docker Compose 2.24 or newer).
+services:
+  app:
+    ports: !override
+      - '127.0.0.1:3002:3000'
+    environment:
+      PUBLIC_ORIGIN: http://localhost:8090 # redirects point here
+      PUBLIC_BASE_URL: http://localhost:8090 # emailed sign-in links point here
+  web:
+    ports: !override
+      - '127.0.0.1:8090:80'
+    environment:
+      PUBLIC_ORIGIN: http://localhost:8090

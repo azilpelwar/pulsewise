@@ -31,6 +31,8 @@ docker compose up --build
 - API: http://localhost:8080/api (through nginx, same origin). The app container is also published directly on
   `127.0.0.1:3000` and the web container on `127.0.0.1:8080`; both bind loopback only. Migrations run on start.
 - Health: `curl http://localhost:8080/api/healthz` returns `{"status":"ok"}`.
+- Ports taken by another project? `cp docker-compose.override.example.yml docker-compose.override.yml` (gitignored)
+  and edit the ports in it: the example serves the UI on http://localhost:8090. `docker compose up -d --build` picks it up.
 
 Sign in by email and read your profile (needs `curl` and `jq`; the email is unique per run). Locally, sign-in emails
 go to Mailpit at http://localhost:8025 instead of a real inbox:
