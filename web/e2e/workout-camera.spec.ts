@@ -102,8 +102,12 @@ function launchChrome(
   extraArgs: string[] = [],
   { autoAccept = true, fakeDevice = true } = {},
 ): Promise<Browser> {
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined;
   return chromium.launch({
-    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    executablePath,
+    // Full Chromium, not the headless shell: the shell has no permission prompt and answers getUserMedia with
+    // NotSupportedError, while real Chrome answers a dismissed prompt with NotAllowedError (what users see).
+    channel: executablePath ? undefined : 'chromium',
     args: [
       ...(fakeDevice ? ['--use-fake-device-for-media-stream'] : []),
       ...(autoAccept ? ['--use-fake-ui-for-media-stream'] : []),
@@ -172,7 +176,7 @@ test.describe('workout camera', () => {
   test('blocks the camera in an insecure context', async ({ request }) => {
     const { email, sessionId } = await seedSession(request);
     // `insecure.test` is not localhost, and plain http: Chrome does not treat it as a secure context.
-    const browser = await launchChrome([`--host-resolver-rules=MAP insecure.test 127.0.0.1`]);
+    const browser = await launchChrome([`--host-resolver-rules=MAP insecure.test localhost`]);
     try {
       const url = `http://insecure.test:${WEB_PORT}/workout/${sessionId}`;
       const { page } = await newPage(browser, { baseURL: `http://insecure.test:${WEB_PORT}` });
