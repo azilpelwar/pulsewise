@@ -186,6 +186,10 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
         ? async () => ({
             delegate: 'CPU' as const,
             detect: (_video: HTMLVideoElement, t: number) => fixtureRef.current?.poseAt(t) ?? null,
+            detectAll: (_video: HTMLVideoElement, t: number) => {
+              const p = fixtureRef.current?.poseAt(t);
+              return p ? [p] : [];
+            },
             close: noop,
           })
         : undefined,
@@ -210,7 +214,7 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
       const engine = engineRef.current;
       if (!engine) return;
       const brightness = fixtureRef.current ? null : sampler(f.video, f.timeMs);
-      const r = engine.frame({ tMs: f.timeMs, pose: f.pose, brightness });
+      const r = engine.frame({ tMs: f.timeMs, pose: f.pose, poses: f.poses, brightness });
       if (metricsRef.current)
         metricsRef.current.current = {
           angle: engine.angle,
@@ -224,6 +228,12 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
     [sampler],
   );
   const camera = useWorkoutCamera({ onFrame, showSkeleton, mirror: settings.mirror, createDetector });
+  // Release the camera before navigating: the route change can render the next screen before this one unmounts,
+  // and the camera must not stay live in between (MED-1, media.md track cleanup).
+  const leaveWorkout = () => {
+    camera.stop();
+    navigate('/');
+  };
   useEffect(() => {
     metricsRef.current = camera.extraMetrics;
   }, [camera.extraMetrics]);
@@ -503,7 +513,7 @@ function WorkoutFlow({ session }: { session: SessionDetail }) {
 
   return (
     <Frame>
-      <WorkoutTopBar onLeave={() => navigate('/')} exerciseName={exerciseName} setLabel={setLabel} />
+      <WorkoutTopBar onLeave={leaveWorkout} exerciseName={exerciseName} setLabel={setLabel} />
       {(pendingCount > 0 || notice) && (
         <div className="shrink-0 space-y-2 border-b border-ds-border bg-ds-card px-4 py-2">
           {pendingCount > 0 && (

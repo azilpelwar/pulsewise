@@ -29,3 +29,20 @@ rendered DOM (no browser for the attacker; React renders text only and no `dange
 
 **Load:** `make load` ran on an isolated stack but `load/smoke.js` is still the harness template (it calls `/health`
 without the `/api` prefix), so its numbers are meaningless. Adapting it is the `/load-test` step (S27).
+
+## Run 2 (final, 2026-12-07)
+
+- Fresh build of commit f2e06b1, `docker compose -p pwrt up -d`: health in 11 s, no warnings or errors in the app log.
+  Same target env and attacker setup as run 1 (fresh-context Opus subagent on the prepared sandbox).
+- The attacker added `features.mjs` (prompt injection through every free-text field on next-set and summary; no
+  media or upload routes) and `time.mjs` (client timestamps rejected; TTL boundaries SKIP: default timers).
+- **Result: 0 FAIL, 3 RISK, 14 SKIP.** The 3 RISK rows are carried from run 1 without a re-test (its register window
+  was used up): two are fixed and covered by tests (`test/plans.test.ts` empty JSON body → 201,
+  `test/coach-next-set.test.ts` rules answer inside the step → `clamped:false`), the third (`limit>100 → 400`) is
+  accepted (D-43). Most SKIPs are the AB-3/AB-4 limits doing their job: the attacker's own IP hit 429 on register
+  (`retryAfterSeconds` ≈ 1700) and could not create fresh users for the rest of the window.
+- Log scan: 0 of the sent secrets and 0 JWTs in the app log. Invariants (`load/verify.sql`, 9 checks): 0 rows.
+- Prompt injection: free-text fields were ignored, outputs stayed in the rules shape and bounds, nothing echoed.
+
+**Still not testable from outside:** hosted-provider chain and global budget, invite flow, camera/pose/voice, token
+expiry boundaries.

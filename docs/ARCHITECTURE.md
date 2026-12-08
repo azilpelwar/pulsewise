@@ -39,28 +39,28 @@ erDiagram
   plans {
     uuid id PK
     uuid user_id FK "CASCADE"
-    text source
+    text source "1-40 chars"
     text goal
-    jsonb weeks
+    jsonb weeks "array of 4"
     boolean active "partial UNIQUE (user_id) WHERE active"
     timestamptz created_at
   }
   sessions {
     uuid id PK
     uuid user_id FK "CASCADE"
-    uuid plan_id FK "CASCADE"
+    uuid plan_id FK "CASCADE, indexed"
     int week "1-4"
     int session_index ">=0"
     text status "in_progress|completed"
     jsonb blocks
     jsonb summary "null"
-    timestamptz started_at "index (user_id, started_at desc)"
+    timestamptz started_at "index (user_id, started_at desc, id desc)"
     timestamptz completed_at
   }
   set_logs {
     uuid id PK
     uuid session_id FK "CASCADE"
-    uuid user_id FK "CASCADE"
+    uuid user_id FK "CASCADE, indexed"
     text exercise_id
     int set_number "1-5, UNIQUE(session_id, exercise_id, set_number)"
     int target_reps "3-20 null"
@@ -103,23 +103,79 @@ erDiagram
 ```mermaid
 flowchart LR
   subgraph Browser
-    UI[React pages] --> Core[vision core<br/>web/src/vision/core]
-    Cam[camera + MediaPipe<br/>self-hosted WASM/model] --> Core
-    Core --> Canvas[overlay canvas]
-    Core --> Voice[speechSynthesis]
-    UI --> Client[api/client.ts]
+    UI["React pages"] --> Core["Vision core<br/>web/src/vision/core<br/>(framework-free)"]
+    Cam["Camera + MediaPipe Pose Landmarker<br/>self-hosted WASM and model"] --> Core
+    Core --> Canvas["Overlay canvas"]
+    Core --> Voice["speechSynthesis"]
+    UI --> Client["api/client.ts"]
   end
-  Client -->|/api same origin| Nginx[nginx :8080]
-  Nginx --> API[Fastify :3000 /api]
-  API --> PG[(Postgres)]
-  API --> Chain[coach chain<br/>hosted → local → rules]
-  Chain -.->|numbers only| LLM[OpenAI-compatible model]
-  Shared[shared/exercises] --- API
+  Client -->|"/api, same origin"| Nginx["nginx :8080"]
+  Nginx --> Routes["Fastify routes + zod schemas"]
+  subgraph API["API (Fastify :3000, /api)"]
+    Routes --> Service["service: rules, transactions"]
+    Service --> Repo["repo: parameterized SQL"]
+    Service --> Chain["Coach provider chain"]
+  end
+  Repo --> PG[("Postgres 16")]
+  Chain --> P1["openai_compatible providers<br/>(COACH_PROVIDERS order)"]
+  Chain --> Rules["rules provider (always last)"]
+  P1 -.->|"numbers only"| LLM["OpenAI-compatible model"]
+  Shared["shared/exercises"] --- Routes
   Shared --- Core
 ```
 
-Only numeric set summaries leave the browser (NFR-1). Only the API talks to a model. Every frame is handled by
-deterministic browser code; the model runs between sets only.
+Only numeric set summaries leave the browser (NFR-1); no video or image is ever sent. Only the API talks to a
+model. Every frame is handled by deterministic browser code; the model runs between sets only. Layering is
+`routes` (HTTP + schemas) -> `service` (business rules, transactions) -> `repo` (SQL only).
+
+## Request lifecycle
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant N as nginx
+  participant F as Fastify
+  participant S as Service
+  participant D as Postgres
+  B->>N: HTTPS request (via host proxy)
+  N->>F: /api/... with X-Forwarded-For and -Proto
+  F->>F: request id, helmet, HTTPS redirect, CORS
+  F->>F: global rate limit (300/min per IP)
+  F->>F: JSON parse, NUL and depth guard
+  F->>F: authenticate (JWT HS256, sub is a UUID)
+  F->>F: zod validation of params, query, body
+  F->>S: handler
+  S->>D: parameterized SQL, withTransaction for multi-row writes
+  S-->>F: result or AppError
+  F-->>B: zod-serialised response, or the one error shape
+```
+
+Order inside a request: rate limit -> body parsing and guard -> authentication -> validation -> handler (route-level
+limits such as session start run at the top of the handler) -> error handler. Every error leaves as
+`{ "error": { "code", "message", "details" } }`; 500s carry a generic message and the detail only in the logs.
+
+## Coach provider chain
+
+`COACH_PROVIDERS` is an ordered list of provider names (for example `hosted,rules` or `local,rules`); `rules` is
+always appended last. A call goes to the first provider; a timeout (20 s), error, invalid output after one retry,
+full concurrency slot or exhausted daily budget moves it to the next. The answering provider is returned as `source`.
+The `rules` provider is deterministic code and templates, so the coach always answers.
+
+## Concurrency
+
+| Concern | Mechanism |
+|---|---|
+| Duplicate set writes (retries, double submits) | `UNIQUE (session_id, exercise_id, set_number)` on `set_logs`; the loser gets 409 `SET_EXISTS` and the first write stands. Load test: 30 parallel identical POSTs, exactly one 201. |
+| One active plan per user | Partial unique index `plans_one_active_per_user ON plans (user_id) WHERE active`. |
+| Plan regeneration | The service takes `SELECT ... FROM users WHERE id = $1 FOR NO KEY UPDATE` inside the transaction, so concurrent regenerations for one user queue up and exactly one plan stays active. `NO KEY UPDATE` does not block the foreign-key checks (`KEY SHARE`) of concurrent inserts such as session starts. |
+| Session start vs plan regeneration | If Postgres aborts one side with a deadlock (`40P01`), starting a session retries up to 3 times (`src/modules/sessions/service.ts`). |
+| Coach budgets | `coach_usage` rows (provider, UTC day) are reserved with one atomic `INSERT ... ON CONFLICT DO UPDATE` conditional on the cap, so parallel calls cannot overshoot the daily request cap; tokens are charged after the call. A call that gave up before it was granted does not reserve. |
+| Rate limits | `rate_limit_counters`: one atomic `INSERT ... ON CONFLICT DO UPDATE SET count = count + 1 RETURNING count` per request in a UTC-aligned fixed window. State lives in Postgres, so limits hold across restarts and instances; no in-memory counters anywhere. |
+| Invite codes | Redeemed with an atomic `UPDATE ... SET uses = uses + 1 WHERE uses < max_uses` in the same transaction as the user insert; `CHECK (uses <= max_uses)` backs it up. |
+| Session completion | Idempotent: parallel completes all return the same completed session (load test: 30 parallel). |
+
+Every multi-row write runs in `withTransaction` with the transaction's client; the pool is one `pg.Pool`
+(`DB_POOL_MAX`, default 20) with a statement timeout, closed after Fastify on `SIGTERM`.
 
 ## Security
 

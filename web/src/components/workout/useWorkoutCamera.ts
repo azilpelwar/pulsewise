@@ -29,6 +29,8 @@ export type ModelStatus = 'off' | 'loading' | 'ready' | 'failed';
 export interface WorkoutFrame {
   /** Raw, unmirrored landmarks, or null when nobody is in view. */
   pose: Pose | null;
+  /** Every pose in view, primary first (EC-1: a second person pauses counting). Empty when nobody is in view. */
+  poses: Pose[];
   timeMs: number;
   video: HTMLVideoElement;
   ctx: CanvasRenderingContext2D;
@@ -123,14 +125,15 @@ export function useWorkoutCamera({
       canvas.width = w;
       canvas.height = h;
     }
-    const pose = detector.detect(el, timeMs);
+    const poses = detector.detectAll(el, timeMs);
+    const pose = poses[0] ?? null;
     clearCanvas(ctx);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const rect = containRect(el.videoWidth, el.videoHeight, canvas.clientWidth, canvas.clientHeight);
     const palette = getPalette(theme());
     const m = mirrorRef.current;
     if (pose && showSkeletonRef.current) drawPose(ctx, pose, { rect, mirror: m, palette });
-    onFrameRef.current?.({ pose, timeMs, video: el, ctx, rect, mirror: m, palette });
+    onFrameRef.current?.({ pose, poses, timeMs, video: el, ctx, rect, mirror: m, palette });
     frameErrors.current = 0;
   }, []);
 

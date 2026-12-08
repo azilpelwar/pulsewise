@@ -106,6 +106,10 @@ export class FixtureSource {
     return {
       delegate: 'CPU',
       detect: (_video, timeMs) => this.poseAt(timeMs),
+      detectAll: (_video, timeMs) => {
+        const p = this.poseAt(timeMs);
+        return p ? [p] : [];
+      },
       close: () => undefined,
     };
   }

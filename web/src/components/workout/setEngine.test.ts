@@ -62,6 +62,26 @@ describe('SetEngine', () => {
     expect(engine.snapshot.setup?.items[0]?.cue).toBe('Step into view of the camera');
   });
 
+  it('fails setup item 1 with a cue when a second person is in frame, and pauses counting mid-set', () => {
+    const { engine } = make();
+    engine.begin();
+    const me = squatPose({ knee: 175 });
+    const other = squatPose({ knee: 175 });
+    for (const t of frameTimes(0, 1000)) engine.frame({ tMs: t, pose: me, poses: [me, other] });
+    expect(engine.snapshot.phase).toBe('setup');
+    const one = engine.snapshot.setup?.items.find((i) => i.id === 'one-person');
+    expect(one).toMatchObject({ ok: false, cue: 'Ask others to step out of frame' });
+
+    // A clean start, counting, then a second person walks in.
+    const clean = make().engine;
+    clean.begin();
+    run(clean, still(0, 4800));
+    expect(clean.snapshot.phase).toBe('counting');
+    for (const t of frameTimes(4840, 1500)) clean.frame({ tMs: t, pose: me, poses: [me, other] });
+    expect(clean.snapshot.status).toBe('paused');
+    expect(clean.snapshot.pauseReason).toBe('multiple-people');
+  });
+
   it('counts reps, speaks the numbers and draws a ghost that follows the user', () => {
     const { engine, spoken } = make();
     engine.begin();

@@ -359,3 +359,9 @@ the app port exposed must keep 0. IPv6 clients are keyed by their /64 (`ipKey`),
   session can be started twice; `GET /exercises` ignores paging; `displayName` length counts UTF-16 units (zod).
 - Accepted risks: tokens are not revocable before their 1 h expiry (refresh up to 12 h after login); anyone can
   lock an email out of login for 15 minutes with 10 bad passwords (AB-4 as written).
+
+## D-45 Spec-audit fixes (2026-12-07)
+- EC-1: the Pose Landmarker runs with `numPoses: 2` and the detector exposes every pose (`detectAll`), so a second
+  person fails setup item 1 and pauses counting. The extra pose costs some inference time on slow machines.
+- Leaving the Workout screen stops the camera before navigating: the router can render the next screen before the
+  workout screen unmounts, and the camera must not stay live in between (found as a flaky e2e).

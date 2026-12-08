@@ -10,6 +10,12 @@ Conventions (harness defaults, SPEC.md §6):
 - Unknown body fields are stripped. Body limit 100 KB globally; `POST /api/sessions/:id/sets` 50 KB (AB-7).
 - Ids are UUIDs; timestamps ISO 8601 UTC strings; lists `?limit` (default 20, 1–100) and `?offset` (≥ 0), ordered
   newest first, response `{ items, total, limit, offset }`.
+- Request bodies: an empty body with `content-type: application/json` counts as no body (so no-body POSTs such as
+  `/api/coach/plan` work with clients that always send the header). A JSON body containing a NUL character (`\u0000`)
+  in any string or key, or nested deeper than 32 levels, is 400 `VALIDATION_ERROR`.
+- Query integers (`limit`, `offset`) must be plain decimal digits: `0x10`, `1e2`, ` 2`, `+5`, `2.0` are 400, not coerced.
+- Tokens: the JWT `sub` must be a UUID; a validly signed token with any other subject is 401 `UNAUTHENTICATED`.
+- Global limit: 300 requests per minute per IP (`RATE_LIMIT_MAX`) on every route except `GET /api/healthz`.
 - 429 `RATE_LIMITED` body adds `"retryAfterSeconds": <int>` inside `error.details[0]` and sets `Retry-After`.
 
 Enums:
@@ -24,9 +30,10 @@ Enums:
 ## Public
 
 ### GET /api/healthz (API-17)
-Liveness. No DB or provider call. 200 exactly `{"status":"ok"}`.
+Liveness. No DB or provider call, exempt from the global rate limit (container healthchecks). 200 exactly `{"status":"ok"}`.
 
 ### GET /api/health (API-16, FR-46)
+Reads today's coach budgets from Postgres, so it is under the global per-IP rate limit (unlike `/api/healthz`).
 200
 ```json
 { "status": "ok", "version": "dev",
@@ -135,8 +142,8 @@ the built-in template (every model failed or returned invalid output twice, or o
 ### POST /api/coach/plan (API-8, FR-28, LLM-1)
 No body. Uses the stored profile. 201 Plan (as above), now the active plan; the previous active plan becomes
 inactive (kept). The coach answer is validated and week-over-week targets are repaired into ±20% (D-33); an
-unusable answer becomes the template plan. Concurrent calls leave exactly one active plan (EC-10). Errors: 422 `PROFILE_REQUIRED` (no saved
-profile), 429 `RATE_LIMITED` (FR-36), 401. Counts toward the per-user coach limit.
+unusable answer becomes the template plan. The user row is locked (`FOR NO KEY UPDATE`) while the plan is replaced; a token whose account was deleted gets 401 `UNAUTHENTICATED`, not `PROFILE_REQUIRED`. Concurrent calls leave exactly one active plan (EC-10). Errors: 422 `PROFILE_REQUIRED` (no saved
+profile), 429 `RATE_LIMITED` (FR-36), 401 (also for a deleted account). Counts toward the per-user coach limit.
 
 ---
 
@@ -147,12 +154,12 @@ Request `{ "planId": uuid, "week": int 1–4, "sessionIndex": int ≥ 0 }`.
 201 `{ "id", "planId", "week", "sessionIndex", "status": "in_progress", "blocks": [...copied from the plan...],
 "startedAt", "completedAt": null }`.
 Errors: 400 · 404 (plan not the user's, or week/sessionIndex not in it) · 422 `SAFETY_NOT_ACCEPTED` ·
-422 `PLAN_NOT_ACTIVE` (EC-14) · 401.
+422 `PLAN_NOT_ACTIVE` (EC-14) · 401 · 429 `RATE_LIMITED` (20 starts per hour per user, `SESSION_START_HOURLY_LIMIT`, fixed UTC clock hour).
 
 ### GET /api/sessions (API-10)
-`?limit&offset`. 200 `{ "items": [SessionListItem], "total", "limit", "offset" }`, newest `startedAt` first.
+`?limit&offset`. Limited to 120 requests per minute per user and, separately, 120 per minute per IP (`LIST_USER_MINUTE_LIMIT`, `LIST_IP_MINUTE_LIMIT`); over either limit: 429 `RATE_LIMITED` with `retryAfterSeconds`. 200 `{ "items": [SessionListItem], "total", "limit", "offset" }`, newest `startedAt` first.
 SessionListItem: `{ "id", "week", "sessionIndex", "status", "startedAt", "completedAt", "exerciseIds": [], "setCount", "totalReps", "totalHoldSeconds" }`.
-`exerciseIds` are the session's planned exercises (from its copied blocks, in order, no repeats); `setCount`, `totalReps` (sum of `repsDone`) and `totalHoldSeconds` (sum of `holdSeconds`) count the logged sets. `limit` 1–100 and `offset` ≥ 0, else 400.
+`exerciseIds` are the session's planned exercises (from its copied blocks, in order, no repeats); `setCount`, `totalReps` (sum of `repsDone`) and `totalHoldSeconds` (sum of `holdSeconds`) count the logged sets. `limit` 1–100 and `offset` ≥ 0, plain digits only, else 400.
 
 ### GET /api/sessions/:id (API-11)
 200 Session + `"sets": [SetLog]` (ordered by `createdAt`) + `"summary": { "bullets": [], "source" } | null`.

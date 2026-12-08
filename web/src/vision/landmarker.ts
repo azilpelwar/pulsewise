@@ -8,8 +8,10 @@ export type Delegate = 'GPU' | 'CPU';
 export interface PoseDetector {
   /** The delegate in use now (it can change from GPU to CPU if the first GPU frames fail). */
   readonly delegate: Delegate;
-  /** One 33-landmark pose, or null when nobody is in view (or while the CPU fallback is being created). */
+  /** The primary (first) 33-landmark pose, or null when nobody is in view (or while the CPU fallback is being created). */
   detect(video: HTMLVideoElement, timeMs: number): Pose | null;
+  /** Every pose in view (up to two), primary first, so a second person can be noticed (EC-1). One inference. */
+  detectAll(video: HTMLVideoElement, timeMs: number): Pose[];
   /** Releases the model (D-24, NFR-7). Safe to call twice. */
   close(): void;
 }
@@ -47,7 +49,7 @@ const realFactory: LandmarkerFactory = async (assets, delegate) => {
     {
       baseOptions: { modelAssetPath: assets.modelAssetPath, delegate },
       runningMode: 'VIDEO',
-      numPoses: 1,
+      numPoses: 2,
     },
   );
 };
@@ -109,27 +111,32 @@ export async function createPoseDetector(options: CreateDetectorOptions = {}): P
       });
   };
 
+  const detectAll = (video: HTMLVideoElement, timeMs: number): Pose[] => {
+    if (closed || switching) return [];
+    // MediaPipe wants strictly increasing timestamps.
+    const t = timeMs > lastTime ? timeMs : lastTime + 1;
+    lastTime = t;
+    try {
+      const result = landmarker.detectForVideo(video, t);
+      gpuErrors = 0;
+      return result.landmarks.map((p) =>
+        p.map((l) => ({ x: l.x, y: l.y, z: l.z, visibility: l.visibility ?? 0 })),
+      );
+    } catch (err) {
+      if (delegate === 'GPU' && ++gpuErrors >= gpuErrorLimit) switchToCpu();
+      else if (delegate === 'CPU') throw err;
+      return [];
+    }
+  };
+
   return {
     get delegate() {
       return delegate;
     },
     detect(video, timeMs) {
-      if (closed || switching) return null;
-      // MediaPipe wants strictly increasing timestamps.
-      const t = timeMs > lastTime ? timeMs : lastTime + 1;
-      lastTime = t;
-      try {
-        const result = landmarker.detectForVideo(video, t);
-        gpuErrors = 0;
-        const first = result.landmarks[0];
-        if (!first) return null;
-        return first.map((l) => ({ x: l.x, y: l.y, z: l.z, visibility: l.visibility ?? 0 }));
-      } catch (err) {
-        if (delegate === 'GPU' && ++gpuErrors >= gpuErrorLimit) switchToCpu();
-        else if (delegate === 'CPU') throw err;
-        return null;
-      }
+      return detectAll(video, timeMs)[0] ?? null;
     },
+    detectAll,
     close() {
       if (closed) return;
       closed = true;

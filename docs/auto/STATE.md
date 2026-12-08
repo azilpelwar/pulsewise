@@ -29,7 +29,7 @@
 | S25 | edge cases | edge-cases | | harden-1 | done | |
 | S26 | security audit | security-audit | | harden-1 | done | |
 | S27 | load test | load-test | | | done | |
-| S28 | red team | redteam | | | todo | |
-| S29 | spec audit | spec-audit | | | todo | real data; gaps go in REPORT.md |
-| S30 | docs | docs | | | todo | |
+| S28 | red team | redteam | | | done | |
+| S29 | spec audit | spec-audit | | | done | real data; gaps go in REPORT.md |
+| S30 | docs | docs | | | done | |
 | S31 | release check | release | | | todo | local only, never push |

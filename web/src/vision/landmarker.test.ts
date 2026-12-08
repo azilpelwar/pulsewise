@@ -27,6 +27,32 @@ describe('pose detector', () => {
     expect(d.detect(video, 10)).toHaveLength(33);
   });
 
+  it('exposes every pose in view, primary first, and detect() stays the first one', async () => {
+    const second = { ...point, x: 0.2 };
+    const lm = fake({
+      detectForVideo: vi.fn(() => ({
+        landmarks: [Array.from({ length: 33 }, () => point), Array.from({ length: 33 }, () => second)],
+      })),
+    });
+    const d = await createPoseDetector({ factory: async () => lm });
+    const all = d.detectAll(video, 1);
+    expect(all).toHaveLength(2);
+    expect(all[0]![0]!.x).toBe(0.5);
+    expect(all[1]![0]!.x).toBe(0.2);
+    expect(d.detect(video, 2)![0]!.x).toBe(0.5);
+    expect(d.detectAll(video, 3)).toHaveLength(2);
+  });
+
+  it('asks the model for two poses', async () => {
+    vi.resetModules();
+    const create = vi.fn(async (..._args: unknown[]) => fake());
+    vi.doMock('@mediapipe/tasks-vision', () => ({ PoseLandmarker: { createFromOptions: create } }));
+    const mod = await import('./landmarker');
+    await mod.createPoseDetector();
+    expect(create.mock.calls[0]![1]).toMatchObject({ numPoses: 2 });
+    vi.doUnmock('@mediapipe/tasks-vision');
+  });
+
   it('falls back to the CPU delegate when the GPU cannot start', async () => {
     const factory = vi
       .fn<LandmarkerFactory>()

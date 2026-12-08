@@ -91,6 +91,10 @@ afterEach(() => vi.restoreAllMocks());
 const detector = (detect: PoseDetector['detect']): PoseDetector => ({
   delegate: 'CPU',
   detect,
+  detectAll: (video, t) => {
+    const p = detect(video, t);
+    return p ? [p] : [];
+  },
   close: vi.fn(),
 });
 

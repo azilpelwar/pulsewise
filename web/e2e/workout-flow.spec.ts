@@ -142,6 +142,24 @@ test.describe('workout set flow', () => {
     await expect(page.getByRole('heading', { name: /Get ready/ })).toHaveCount(0);
   });
 
+  test('Set feedback dialog passes axe and fits the screen in the dark theme (AC-18)', async ({
+    page,
+    request,
+  }) => {
+    const { token, sessionId, firstName } = await seedSession(request);
+    await signInWith(page, token);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(`/workout/${sessionId}${FIXTURE(3)}`);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await countReps(page, 3, firstName);
+    await page.getByRole('button', { name: 'End set' }).click();
+    const dialog = await answerFeedback(page, 6, 'None');
+    await expect(dialog).toContainText('Partial reps');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expectNoSeriousAxeViolations(page);
+    await expectNoOverflow(page);
+  });
+
   test('sends no media and no large bodies', async ({ page, request }) => {
     const { token, sessionId, firstName } = await seedSession(request);
     await signInWith(page, token);

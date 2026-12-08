@@ -73,6 +73,8 @@ export interface FrameInput {
   tMs: number;
   /** Raw, unmirrored landmarks; null when nobody is in view. */
   pose: Pose | null;
+  /** Every pose in view, primary first (EC-1). Defaults to just `pose`. */
+  poses?: Pose[];
   /** Average frame brightness 0..1, when measured. */
   brightness?: number | null;
 }
@@ -279,7 +281,7 @@ export class SetEngine {
 
     const status = this.checker.update({
       tMs: f.tMs,
-      poses: pose ? [pose] : [],
+      poses: pose ? [pose, ...(f.poses?.slice(1) ?? [])] : (f.poses ?? []),
       brightness: f.brightness,
     });
 
