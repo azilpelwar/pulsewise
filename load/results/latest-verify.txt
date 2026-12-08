@@ -1,0 +1,11 @@
+# load/verify.sql after the benchmark run of 2026-12-07T23:04:39Z
+# violating rows: 0
+== duplicate set logs per (session, exercise, set number)
+== more than one active plan per user
+== negative counters in coach_usage
+== negative counters in rate_limit_counters
+== invite uses above max_uses or negative
+== set logs on a session owned by another user
+== sessions on a plan owned by another user
+== set logs created after the session was completed
+== status and completed_at disagree

@@ -1,0 +1,76 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/db-init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U app -d app']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  app:
+    build: .
+    ports:
+      # Loopback only: the public entry is nginx on 8080, which is why the app trusts one proxy hop (D-26).
+      - '127.0.0.1:3000:3000'
+    environment:
+      PORT: '3000'
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+      DATABASE_URL: postgres://app:app@db:5432/app
+      # Local only. The image runs with NODE_ENV=production, which needs 32+ characters; override for any real use.
+      JWT_SECRET: ${JWT_SECRET:-local-compose-secret-0123456789abcdef-not-for-real-use}
+      APP_NAME: Health
+      # Local defaults, overridable. A public profile (demo tunnel) must set a real JWT_SECRET and PUBLIC_ORIGIN; the
+      # app refuses this file's default secret for a public https origin. Registration is open by default (CR-1.19).
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+      REGISTRATION_MODE: ${REGISTRATION_MODE:-open}
+      # Sign-in emails (CR-1.6): the image runs with NODE_ENV=production, so they go to Mailpit, never the console.
+      # Read the code at http://localhost:8025.
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-smtp}
+      MAIL_SMTP_URL: ${MAIL_SMTP_URL:-smtp://mailpit:1025}
+      MAIL_FROM: ${MAIL_FROM:-Health <no-reply@localhost>}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      LOG_LEVEL: info
+      BUILD_ID: dev
+      COACH_PROVIDERS: ${COACH_PROVIDERS:-rules}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/api/healthz | grep -q ok']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # Local mail catcher for sign-in emails (D-46). Its web UI is on loopback only; nothing leaves the machine.
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - '127.0.0.1:8025:8025'
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    ports:
+      # Loopback by default (the app's default secret is public); to share on a LAN, set a real JWT_SECRET first.
+      - '127.0.0.1:8080:80'
+    environment:
+      # Target of nginx's http->https redirect (only used behind an HTTPS proxy).
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:

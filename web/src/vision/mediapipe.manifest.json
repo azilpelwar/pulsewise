@@ -1,0 +1,9 @@
+{
+  "tasksVisionVersion": "1.3.0",
+  "baseUrl": "/mediapipe/",
+  "files": {
+    "wasmLoader": "vision_wasm_internal.63ccda6267.js",
+    "wasmBinary": "vision_wasm_internal.c17c385bfc.wasm",
+    "poseLandmarkerLite": "pose_landmarker_lite.59929e1d1e.task"
+  }
+}

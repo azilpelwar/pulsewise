@@ -1,0 +1,3 @@
+{
+  "content": "{\"action\": \"continue\", \"targetReps\": 11, \"restSeconds\": 60, \"message\": \"<script>alert(1)</script>Great set\"}"
+}

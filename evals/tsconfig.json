@@ -1,0 +1,10 @@
+{
+  "extends": "../web/tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "lib": ["ES2023"],
+    "jsx": "preserve",
+    "paths": { "@shared/*": ["../shared/*"] }
+  },
+  "include": ["./*.ts", "./lib", "./tools", "../shared"]
+}

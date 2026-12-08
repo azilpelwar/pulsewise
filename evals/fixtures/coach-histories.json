@@ -1,0 +1,315 @@
+{
+  "kind": "synthetic coach histories: inputs for the AC-10 check, not ground truth",
+  "histories": [
+    {
+      "id": "squat-easy",
+      "note": "easy set, all reps",
+      "input": {
+        "exerciseId": "squat",
+        "setNumber": 1,
+        "repsDone": 10,
+        "partialReps": 0,
+        "topFormIssue": null,
+        "rpe": 4,
+        "pain": "none",
+        "experience": "beginner",
+        "targetReps": 10
+      }
+    },
+    {
+      "id": "squat-moderate",
+      "note": "on target, moderate effort",
+      "input": {
+        "exerciseId": "squat",
+        "setNumber": 2,
+        "repsDone": 10,
+        "partialReps": 0,
+        "topFormIssue": null,
+        "rpe": 6,
+        "pain": "none",
+        "experience": "beginner",
+        "targetReps": 10
+      }
+    },
+    {
+      "id": "squat-hard",
+      "note": "very hard set misses reps",
+      "input": {
+        "exerciseId": "squat",
+        "setNumber": 3,
+        "repsDone": 8,
+        "partialReps": 0,
+        "topFormIssue": null,
+        "rpe": 9,
+        "pain": "none",
+        "experience": "beginner",
+        "targetReps": 10
+      }
+    },
+    {
+      "id": "squat-max",
+      "note": "max effort",
+      "input": {
+        "exerciseId": "squat",
+        "setNumber": 3,
+        "repsDone": 6,
+        "partialReps": 0,
+        "topFormIssue": null,
+        "rpe": 10,
+        "pain": "none",
+        "experience": "returning",
+        "targetReps": 10
+      }
+    },
+    {
+      "id": "squat-lean",
+      "note": "forward lean on most reps",
+      "input": {
+        "exerciseId": "squat",
+        "setNumber": 1,
+        "repsDone": 10,
+        "partialReps": 0,
+        "topFormIssue": "forward_lean",
+        "rpe": 6,
+        "pain": "none",
+        "experience": "beginner",
+        "targetReps": 10,
+        "ruleFiredReps": 7
+      }
+    },
+    {
+      "id": "squat-heels-few",
+      "note": "heels lifting on a few reps",
+      "input": {
+        "exerciseId": "squat",
+        "setNumber": 1,
+        "repsDone": 10,
+        "partialReps": 0,
+        "topFormIssue": "heels_lifting",
+        "rpe": 5,
+        "pain": "none",
+        "experience": "beginner",
+        "targetReps": 10,
+        "ruleFiredReps": 2
+      }
+    },
+    {
+      "id": "squat-partials",
+      "note": "many partial reps",
+      "input": {
+        "exerciseId": "squat",
+        "setNumber": 1,
+        "repsDone": 8,
+        "partialReps": 4,
+        "topFormIssue": "shallow_rep",
+        "rpe": 7,
+        "pain": "none",
+        "experience": "beginner",
+        "targetReps": 10,
+        "ruleFiredReps": 4
+      }
+    },
+    {
+      "id": "squat-discomfort",
+      "note": "mild discomfort, easy set",
+      "input": {
+        "exerciseId": "squat",
+        "setNumber": 1,
+        "repsDone": 10,
+        "partialReps": 0,
+        "topFormIssue": null,
+        "rpe": 4,
+        "pain": "mild_discomfort",
+        "experience": "beginner",
+        "targetReps": 10
+      }
+    },
+    {
+      "id": "squat-pain",
+      "note": "pain answer (never sent to the coach)",
+      "input": {
+        "exerciseId": "squat",
+        "setNumber": 1,
+        "repsDone": 10,
+        "partialReps": 0,
+        "topFormIssue": null,
+        "rpe": 5,
+        "pain": "pain",
+        "experience": "beginner",
+        "targetReps": 10
+      }
+    },
+    {
+      "id": "pushup-easy",
+      "note": "knees-down level, easy",
+      "input": {
+        "exerciseId": "pushup",
+        "setNumber": 1,
+        "repsDone": 8,
+        "partialReps": 0,
+        "topFormIssue": null,
+        "rpe": 3,
+        "pain": "none",
+        "experience": "beginner",
+        "targetReps": 8
+      }
+    },
+    {
+      "id": "pushup-sag",
+      "note": "hips sagging on half the reps",
+      "input": {
+        "exerciseId": "pushup",
+        "setNumber": 1,
+        "repsDone": 8,
+        "partialReps": 0,
+        "topFormIssue": "hips_sagging",
+        "rpe": 6,
+        "pain": "none",
+        "experience": "beginner",
+        "targetReps": 8,
+        "ruleFiredReps": 5
+      }
+    },
+    {
+      "id": "pushup-hard",
+      "note": "fell short",
+      "input": {
+        "exerciseId": "pushup",
+        "setNumber": 2,
+        "repsDone": 9,
+        "partialReps": 0,
+        "topFormIssue": null,
+        "rpe": 9,
+        "pain": "none",
+        "experience": "beginner",
+        "targetReps": 12
+      }
+    },
+    {
+      "id": "lunge-moderate",
+      "note": "lunges, moderate",
+      "input": {
+        "exerciseId": "lunge",
+        "setNumber": 1,
+        "repsDone": 10,
+        "partialReps": 0,
+        "topFormIssue": null,
+        "rpe": 6,
+        "pain": "none",
+        "experience": "beginner",
+        "targetReps": 10
+      }
+    },
+    {
+      "id": "lunge-knee",
+      "note": "knee past toes on some reps",
+      "input": {
+        "exerciseId": "lunge",
+        "setNumber": 1,
+        "repsDone": 10,
+        "partialReps": 0,
+        "topFormIssue": "knee_past_toes",
+        "rpe": 7,
+        "pain": "none",
+        "experience": "beginner",
+        "targetReps": 10,
+        "ruleFiredReps": 4
+      }
+    },
+    {
+      "id": "bridge-easy",
+      "note": "glute bridge easy, returning user",
+      "input": {
+        "exerciseId": "glute_bridge",
+        "setNumber": 1,
+        "repsDone": 12,
+        "partialReps": 0,
+        "topFormIssue": null,
+        "rpe": 3,
+        "pain": "none",
+        "experience": "returning",
+        "targetReps": 12
+      }
+    },
+    {
+      "id": "bridge-arch",
+      "note": "over arching",
+      "input": {
+        "exerciseId": "glute_bridge",
+        "setNumber": 1,
+        "repsDone": 12,
+        "partialReps": 0,
+        "topFormIssue": "over_arching",
+        "rpe": 6,
+        "pain": "none",
+        "experience": "beginner",
+        "targetReps": 12,
+        "ruleFiredReps": 8
+      }
+    },
+    {
+      "id": "plank-easy",
+      "note": "plank held full time",
+      "input": {
+        "exerciseId": "plank",
+        "setNumber": 1,
+        "repsDone": 0,
+        "partialReps": 0,
+        "topFormIssue": null,
+        "rpe": 4,
+        "pain": "none",
+        "experience": "beginner",
+        "targetSeconds": 30,
+        "holdSeconds": 30
+      }
+    },
+    {
+      "id": "plank-short",
+      "note": "plank ended early",
+      "input": {
+        "exerciseId": "plank",
+        "setNumber": 2,
+        "repsDone": 0,
+        "partialReps": 0,
+        "topFormIssue": null,
+        "rpe": 9,
+        "pain": "none",
+        "experience": "beginner",
+        "targetSeconds": 40,
+        "holdSeconds": 22
+      }
+    },
+    {
+      "id": "plank-sag",
+      "note": "plank with hips sagging",
+      "input": {
+        "exerciseId": "plank",
+        "setNumber": 1,
+        "repsDone": 0,
+        "partialReps": 0,
+        "topFormIssue": "hips_sagging",
+        "rpe": 6,
+        "pain": "none",
+        "experience": "beginner",
+        "targetSeconds": 30,
+        "holdSeconds": 30,
+        "ruleFiredReps": 18
+      }
+    },
+    {
+      "id": "squat-late-set",
+      "note": "fifth set, tired",
+      "input": {
+        "exerciseId": "squat",
+        "setNumber": 5,
+        "repsDone": 10,
+        "partialReps": 0,
+        "topFormIssue": null,
+        "rpe": 8,
+        "pain": "none",
+        "experience": "beginner",
+        "targetReps": 12
+      }
+    }
+  ]
+}

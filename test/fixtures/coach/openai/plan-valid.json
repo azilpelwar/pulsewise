@@ -1,0 +1,16 @@
+{
+  "id": "chatcmpl-fixture-1",
+  "object": "chat.completion",
+  "model": "fixture-model",
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "{\"weeks\":[{\"week\":1,\"sessions\":[{\"blocks\":[{\"exerciseId\":\"squat\",\"sets\":2,\"targetReps\":8,\"restSeconds\":60},{\"exerciseId\":\"plank\",\"sets\":2,\"targetSeconds\":20,\"restSeconds\":60}]},{\"blocks\":[{\"exerciseId\":\"pushup\",\"sets\":2,\"targetReps\":6,\"restSeconds\":60}]}]},{\"week\":2,\"sessions\":[{\"blocks\":[{\"exerciseId\":\"squat\",\"sets\":2,\"targetReps\":9,\"restSeconds\":60}]},{\"blocks\":[{\"exerciseId\":\"pushup\",\"sets\":2,\"targetReps\":7,\"restSeconds\":60}]}]},{\"week\":3,\"sessions\":[{\"blocks\":[{\"exerciseId\":\"squat\",\"sets\":3,\"targetReps\":9,\"restSeconds\":60}]},{\"blocks\":[{\"exerciseId\":\"lunge\",\"sets\":2,\"targetReps\":6,\"restSeconds\":60}]}]},{\"week\":4,\"sessions\":[{\"blocks\":[{\"exerciseId\":\"squat\",\"sets\":3,\"targetReps\":10,\"restSeconds\":60}]},{\"blocks\":[{\"exerciseId\":\"glute_bridge\",\"sets\":2,\"targetReps\":10,\"restSeconds\":45}]}]}]}"
+      }
+    }
+  ],
+  "usage": { "prompt_tokens": 210, "completion_tokens": 160, "total_tokens": 370 }
+}

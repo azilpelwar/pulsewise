@@ -1,0 +1,4 @@
+CREATE DATABASE app_test;
+CREATE DATABASE app_verify;
+CREATE DATABASE app_e2e;
+CREATE DATABASE app_verify_e2e;

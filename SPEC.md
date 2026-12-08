@@ -352,7 +352,7 @@ for the ghost overlay, anchor joint, the landmarks it needs, 2–3 key form poin
 
 ### 5.13 Data control
 - **FR-49** A user can delete one of their sessions (with its set logs) and can delete their account with all their
-  data; both need an explicit confirmation in the UI. (assumed; v1 open question 3 default)
+  data; both need an explicit confirmation in the UI. (assumed; v1 open question 3 default, §17 question 4 here)
 
 ## 6. API
 
@@ -561,7 +561,8 @@ Not applicable.
   provider, model, latency, token counts and `source`, never prompts, tokens or keys.
 - **NFR-14** (API latency): p95 ≤ 200 ms for non-coach endpoints at 50 concurrent users on the local stack
   (assumed). Coach endpoints are bounded by FR-35/FR-45.
-- **NFR-15** (tokens): Auth tokens expire after 7 days (assumed); passwords hashed with scrypt.
+- **NFR-15** (tokens): Auth tokens expire after 1 hour; the web app renews its token through `POST /api/auth/refresh`
+  while it is open, so a workout is never interrupted by expiry (assumed). Passwords hashed with scrypt.
 
 ## 14. Edge cases
 

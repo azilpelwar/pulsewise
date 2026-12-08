@@ -1,0 +1,29 @@
+# Copied by /scaffold. Weekly dependency audit and container image scan (high and critical only).
+name: Weekly scan
+on:
+  schedule:
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm audit --omit=dev --audit-level=high
+      - run: '[ ! -f web/package.json ] || npm audit --omit=dev --audit-level=high --prefix web'
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t app:scan .
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: app:scan
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          ignore-unfixed: true

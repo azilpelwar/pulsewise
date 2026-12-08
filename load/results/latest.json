@@ -1,0 +1,13 @@
+{
+  "finished_at": "2026-12-07T23:04:38.847Z",
+  "requests": 7606,
+  "p95_ms": 35.06673125,
+  "p95_api_ms": 35.97523219999989,
+  "error_rate": 0,
+  "checks": {
+    "passes": 13807,
+    "fails": 0
+  },
+  "failed_thresholds": [],
+  "pass": true
+}

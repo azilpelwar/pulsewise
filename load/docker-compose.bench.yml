@@ -9,3 +9,18 @@ services:
       - '127.0.0.1:${BENCH_PORT:-18080}:${APP_PORT:-3000}'
     environment:
       LOG_LEVEL: warn
+      # Bench-only: every k6 VU shares one IP and a few seeded users, so the abuse limits would turn load into 429s.
+      # They are raised here and only here; the production defaults (300/min, 20 sign-in starts/h per IP, 30 coach calls/h) stay.
+      RATE_LIMIT_MAX: '1000000'
+      EMAIL_START_IP_LIMIT_PER_HOUR: '100000'
+      EMAIL_VERIFY_IP_LIMIT_PER_15MIN: '100000'
+      AUTH_REFRESH_IP_LIMIT_PER_HOUR: '100000'
+      AUTH_REFRESH_FAMILY_LIMIT_PER_HOUR: '100000'
+      COACH_USER_MINUTE_LIMIT: '100000'
+      COACH_USER_HOURLY_LIMIT: '100000'
+      COACH_DAILY_REQUEST_CAP: '10000000'
+      COACH_DAILY_TOKEN_CAP: '1000000000'
+  mailpit:
+    # The seed script reads sign-in codes from here (CR-1.2); its own port so a running dev stack's Mailpit is untouched.
+    ports: !override
+      - '127.0.0.1:18025:8025'
