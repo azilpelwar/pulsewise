@@ -1,0 +1,14 @@
+# Reviewed false positives (gitleaks fingerprints), approved by the repo owner on 2026-12-08. None is a real credential:
+# - redteam/findings/sent-secrets.txt: test tokens the red-team probes sent to a throwaway local stack (dev JWT secret,
+#   stack destroyed); the harness requires this file so the log scan can look for them.
+# - redteam/probes/security.mjs, test/security.test.ts: fake passwords and a fake key built at runtime for attack tests.
+# - Makefile.local: placeholder JWT_SECRET used only to validate the cloud compose file.
+686a248527456465b2e608339ca404383a8146dd:Makefile.local:generic-api-key:24
+b628a10de2f048b67b590acdd3fcef134bf9b4a5:redteam/findings/sent-secrets.txt:jwt:10
+b628a10de2f048b67b590acdd3fcef134bf9b4a5:redteam/findings/sent-secrets.txt:jwt:11
+b628a10de2f048b67b590acdd3fcef134bf9b4a5:redteam/findings/sent-secrets.txt:jwt:12
+b628a10de2f048b67b590acdd3fcef134bf9b4a5:redteam/findings/sent-secrets.txt:jwt:13
+b628a10de2f048b67b590acdd3fcef134bf9b4a5:redteam/findings/sent-secrets.txt:jwt:14
+b628a10de2f048b67b590acdd3fcef134bf9b4a5:redteam/probes/security.mjs:generic-api-key:84
+b628a10de2f048b67b590acdd3fcef134bf9b4a5:redteam/probes/security.mjs:generic-api-key:89
+f2e06b1f92035f2832828bf0f4d6eab28f026ddb:test/security.test.ts:generic-api-key:1318
