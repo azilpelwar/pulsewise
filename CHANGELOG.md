@@ -5,6 +5,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed (build and docs housekeeping)
+- `npm --prefix web run build` prepares the self-hosted MediaPipe files and the Credits licence file once, not twice:
+  the Vite plugin in `web/vite.config.ts` is the only caller of `copy-mediapipe.mjs` and `third-party-licenses.mjs`
+  for every Vite run (dev server, `vite build`, Docker image, CSP e2e build). The model sha256 check, the committed
+  manifest and `npm run copy-mediapipe [-- --check]` are unchanged.
+- Removed five unreferenced screenshots from `docs/screenshots/` taken before CR-1 and CR-2 (`auth-error.png`
+  password sign-in, `home.png`, `onboarding-step2.png`, `workout.png`, `workout-flow.png`). The e2e specs still write
+  fresh copies to `.harness/screenshots/` on every run.
+
 ### Changed (CR-2: Pulsewise name, public landing page, About / Privacy / Disclaimer / Credits)
 - The product is called Pulsewise everywhere: `APP_NAME` defaults to `Pulsewise` (was `Health`) in `src/config.ts`,
   both compose files and `.env.example`, so `GET /api/config` returns `"appName": "Pulsewise"` and the sign-in email

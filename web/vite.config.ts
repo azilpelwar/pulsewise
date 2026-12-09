@@ -12,16 +12,23 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const apiTarget = `http://localhost:${process.env.API_PORT ?? '3000'}`;
 
 /**
- * Dev server and build: make sure public/mediapipe/ (self-hosted model + WASM, NFR-12) and the third-party licence
- * text linked from Credits (public/licenses/, CR-2.3) exist. Not run by Vitest.
+ * The one owner of generated web assets: public/mediapipe/ (self-hosted model + WASM, NFR-12; the model is
+ * sha256-checked on every run) and the third-party licence text linked from Credits (public/licenses/, CR-2.3).
+ * Every Vite invocation runs it exactly once: `vite` (dev server, also what Playwright starts), `vite build`
+ * (`npm run build`, the Docker image, the CSP e2e build). `npm run build` does not call the scripts itself.
+ * Not run by Vitest. `npm run copy-mediapipe [-- --check]` still runs the model step by hand.
  */
-function mediapipeAssets(): Plugin {
+function generatedAssets(): Plugin {
+  let done: Promise<void> | undefined;
   return {
-    name: 'pulsewise-mediapipe-assets',
-    async buildStart() {
+    name: 'pulsewise-generated-assets',
+    buildStart() {
       if (process.env.VITEST) return;
-      await ensureMediapipe({ quiet: true });
-      await ensureThirdPartyLicenses({ quiet: true });
+      done ??= (async () => {
+        await ensureMediapipe({ quiet: true });
+        await ensureThirdPartyLicenses({ quiet: true });
+      })();
+      return done;
     },
   };
 }
@@ -48,7 +55,7 @@ function e2eCsp(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), mediapipeAssets(), ...(process.env.E2E_CSP === '1' ? [e2eCsp()] : [])],
+  plugins: [react(), tailwindcss(), generatedAssets(), ...(process.env.E2E_CSP === '1' ? [e2eCsp()] : [])],
   resolve: {
     alias: {
       '@': path.resolve(here, 'src'),

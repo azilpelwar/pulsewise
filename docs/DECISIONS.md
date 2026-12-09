@@ -559,3 +559,13 @@ Decision:
 
 Trade-off: `/` means two different screens depending on sign-in; links to "Today" for guests must use `/start`
 (`useHomePath()`). The privacy page is hand-written and must be updated when the schema or the coach inputs change.
+
+## D-49 One owner for generated web assets (2026-12-08)
+- Context: `npm run build` ran `copy-mediapipe.mjs` and `third-party-licenses.mjs` itself, then `vite build` ran both
+  again from the Vite plugin, so every build hashed the model and WASM and walked node_modules twice.
+- Decision: the Vite plugin (`generatedAssets` in `web/vite.config.ts`) is the only caller during a build or dev
+  server, memoised so it runs once per Vite invocation. `npm run build` is `tsc -b && vite build`. This covers every
+  path that needs the files: `vite` (dev, Playwright), `npm run build` (Docker), and the CSP e2e's bare `vite build`.
+  `tsc -b` needs only the committed manifest, not the generated files.
+- Trade-off: running `tsc -b` alone no longer refreshes `public/`; nothing relies on that.
+
