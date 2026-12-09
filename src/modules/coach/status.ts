@@ -82,12 +82,22 @@ declare module 'fastify' {
     coachStatus: StatusSource;
     /** The parsed COACH_* configuration (no secrets leave it through status or health). */
     coachConfig: CoachConfig;
+    /** CR-3: true when voice understanding is on and its chain has a model provider. */
+    coachUnderstands: () => boolean;
   }
 }
 
 /** GET /coach/status (user). Does not count toward the per-user coach limit. */
 export const coachStatusRoutes: FastifyPluginAsync = async (app) => {
-  app.get('/coach/status', { onRequest: [app.authenticate] }, async () =>
-    coachRunsOn(app.coachStatus, app.coachConfig, app.db, app.now()),
-  );
+  app.get('/coach/status', { onRequest: [app.authenticate] }, async () => {
+    const runsOn = await coachRunsOn(app.coachStatus, app.coachConfig, app.db, app.now());
+    // CR-3: the browser asks the model only when this is true; otherwise it uses its phrase rules without a call.
+    const understandsSpeech = app.coachUnderstands();
+    return {
+      ...runsOn,
+      understandsSpeech,
+      sendsTranscriptToProvider:
+        understandsSpeech && app.coachConfig.understand.providers.some((p) => p.scope === 'hosted'),
+    };
+  });
 };

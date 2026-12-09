@@ -9,4 +9,5 @@ export const apiStore: WorkoutDataPort = {
   nextSet: (body) => api.nextSet(body),
   complete: (sessionId) => api.completeSession(sessionId),
   summarise: (sessionId) => api.summariseSession(sessionId),
+  understand: (body, signal) => api.understand(body, signal),
 };

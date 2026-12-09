@@ -43,6 +43,9 @@ services:
       COACH_HOSTED_MODEL: ${COACH_HOSTED_MODEL:-}
       COACH_HOSTED_AUTH_TOKEN: ${COACH_HOSTED_AUTH_TOKEN:-}
       COACH_HOSTED_LABEL: ${COACH_HOSTED_LABEL:-}
+      # CR-3 voice understanding: kill switch and optional own provider order (default COACH_PROVIDERS).
+      COACH_UNDERSTAND_ENABLED: ${COACH_UNDERSTAND_ENABLED:-yes}
+      COACH_UNDERSTAND_PROVIDERS: ${COACH_UNDERSTAND_PROVIDERS:-}
     healthcheck:
       test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/api/healthz | grep -q ok']
       interval: 5s

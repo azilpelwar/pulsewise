@@ -9,6 +9,8 @@ import type {
   SessionDetail,
   SetLog,
   SetLogRequest,
+  UnderstandRequest,
+  UnderstandResponse,
 } from '@/api/types';
 
 export interface WorkoutDataPort {
@@ -21,4 +23,6 @@ export interface WorkoutDataPort {
   nextSet(body: NextSetRequest): Promise<Recommendation>;
   complete(sessionId: string): Promise<Session>;
   summarise(sessionId: string): Promise<CoachSummary>;
+  /** CR-3: the coach model's reading of a spoken answer. Signed-in users only; a guest has none (phrase rules). */
+  understand?(body: UnderstandRequest, signal?: AbortSignal): Promise<UnderstandResponse>;
 }

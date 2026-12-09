@@ -569,3 +569,31 @@ Trade-off: `/` means two different screens depending on sign-in; links to "Today
   `tsc -b` needs only the committed manifest, not the generated files.
 - Trade-off: running `tsc -b` alone no longer refreshes `public/`; nothing relies on that.
 
+
+## D-50 CR-3: free spoken answers read by a hosted model, phrase rules stay in charge (2026-12-09)
+- Context: Ankur asked whether an in-browser or free model would do, or whether a hosted LLM is needed, and wanted the
+  open app protected from abuse and the model swappable.
+- In-browser assessed and not chosen (sources checked 2026-12-09): Chrome's built-in Prompt API is still "being
+  developed" for web pages, desktop only (no Android or iOS), and needs > 4 GB VRAM, 16 GB RAM and 22 GB free disk
+  (developer.chrome.com/docs/ai/prompt-api). WebLLM / Transformers.js need WebGPU, which reached Safari only with iOS
+  26, is not in Firefox for Android, and covers only some Android GPUs (web.dev, Nov 2025). The smallest usable model
+  (Qwen2.5-0.5B q4f16 MLC) is a ~290 MB download before the first workout; 1.5B is ~1 GB. It would share the GPU
+  with the pose model in the real-time loop. Small models are weak at the nuanced pain phrasing this feature exists
+  for (unmeasured; the eval set in evals/candidates/understand.json would measure it).
+- Decision: a small hosted (or local Ollama in development) OpenAI-compatible model, called server-side with the
+  transcript text only, through the existing provider chain with its own order `COACH_UNDERSTAND_PROVIDERS`
+  (default `COACH_PROVIDERS`) so the model is swapped by config. Signed-in users only; guests keep the phrase rules
+  (no endpoint they can reach). Output is enums only (`.strict()`), so the endpoint cannot be used as a chatbot
+  (AB-2 still holds for output; the input now carries ≤ 200 characters of free text, CR-3 replaces that part of AB-2).
+- Safety readings: the rules read first; the more cautious pain reading wins and the model can never lower one; a
+  model pain reading counts from confidence 0.3 (cautious), every other field from 0.6; the browser waits 2.5 s at
+  most. FR-31 is unchanged: any pain stops the exercise in code.
+- Abuse: separate per-user hour (120) and day (400) windows and a per-IP minute window (30) in Postgres, not counted
+  toward FR-36 (three questions per set would exhaust 30/hour in ~10 sets); the provider's FR-44 daily request and
+  token caps are shared with the coach and bound the spend (daily cap × 30 ≈ monthly ceiling); kill switch
+  `COACH_UNDERSTAND_ENABLED=no`. No separate monthly cap was added: the daily caps already bound it and live in
+  `coach_usage`.
+- Not stored: the pain location is shown and carried in the conversation result but not saved on the set log (needs
+  a migration and the guest store; follow-up). The transcript is never stored or logged.
+- Trade-off: a signed-in user's free answers wait up to 2.5 s for the model (short answers the rules understand never
+  wait); the landing privacy line now mentions the text of spoken answers.

@@ -10,6 +10,8 @@ import {
   type PlanInput,
   type PlanOutput,
   type SummaryInput,
+  type UnderstandInput,
+  NOTHING_UNDERSTOOD,
 } from '../schemas.js';
 import { rulesMessageFor, rulesNextSet, rulesSummary } from '../../../../shared/coach/rules.js';
 import { PLAN_TEMPLATES, WEEK_FACTORS } from '../templates/plans.js';
@@ -58,5 +60,7 @@ export function createRulesProvider(name = 'rules'): CoachProvider {
     generatePlan: (input: PlanInput, _o: CallOptions) => reply(templatePlan(input)),
     nextSet: (input: NextSetInput, _o: CallOptions) => reply(rulesNextSet(input)),
     summarise: (input: SummaryInput, _o: CallOptions) => reply(rulesSummary(input)),
+    // CR-3: the phrase rules run in the browser (web/src/voice/grammar.ts); here nothing is understood.
+    understand: (_input: UnderstandInput, _o: CallOptions) => reply({ ...NOTHING_UNDERSTOOD }),
   };
 }

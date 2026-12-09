@@ -1,6 +1,7 @@
 // @covers Workout
 import { PAIN_STOP_MESSAGE } from '@shared/coach';
 import { describe, expect, it, vi } from 'vitest';
+import type { ModelReading } from '@/voice';
 import { PostSetConversation, type CaptionState, type ConversationHooks } from './conversation';
 
 function make(over: Partial<ConversationHooks> = {}) {
@@ -88,5 +89,125 @@ describe('PostSetConversation', () => {
     conv.tick(8000);
     await quiet();
     expect(last().waitingForTap).toBe(true);
+  });
+});
+
+describe('PostSetConversation with the coach model (CR-3)', () => {
+  it('asks the model for a free answer and uses its reading', async () => {
+    const understand = vi.fn(async () => ({
+      effort: 6,
+      pain: null,
+      painLocation: null,
+      side: null,
+      next: null,
+      command: null,
+      confidence: 0.9,
+    }));
+    const { conv, last, quiet } = make({ understand });
+    conv.start({ reps: 8 });
+    await quiet();
+    conv.hear('could have done a couple more');
+    await quiet();
+    expect(understand).toHaveBeenCalledWith('rpe', 'could have done a couple more');
+    expect(last().prompt).toBe('Any pain?');
+  });
+
+  it('does not ask the model for a short answer the rules understood', async () => {
+    const understand = vi.fn(async () => null);
+    const { conv, last, quiet } = make({ understand });
+    conv.start({ reps: 8 });
+    await quiet();
+    conv.hear('seven');
+    expect(understand).not.toHaveBeenCalled();
+    expect(last().prompt).toBe('Any pain?');
+  });
+
+  it('falls back to the phrase rules when the model has no reading', async () => {
+    const { conv, hooks, quiet, last } = make({ understand: async () => null });
+    conv.start({ reps: 8 });
+    await quiet();
+    conv.hear('seven');
+    await quiet();
+    conv.hear('no pain at all today thanks');
+    await quiet();
+    expect(hooks.recommend).toHaveBeenCalledWith(7, 'none');
+    expect(last().note).toBe('Try 9 reps next set.');
+  });
+
+  it('shows where it hurts with the pain stop', async () => {
+    const understand = vi.fn(async () => ({
+      effort: null,
+      pain: 'pain' as const,
+      painLocation: 'knee',
+      side: 'left' as const,
+      next: null,
+      command: null,
+      confidence: 0.8,
+    }));
+    const { conv, hooks, quiet, last } = make({ understand });
+    conv.start({ reps: 8 });
+    await quiet();
+    conv.hear('seven');
+    await quiet();
+    conv.hear('my left knee felt a bit off on the last few');
+    await quiet();
+    expect(hooks.onPainStop).toHaveBeenCalledWith(7);
+    expect(last().note).toBe(`${PAIN_STOP_MESSAGE} Noted: left knee.`);
+  });
+
+  it('drops a late model reading once the user tapped an answer', async () => {
+    let answer: (v: null) => void = () => undefined;
+    const understand = vi.fn(() => new Promise<null>((r) => (answer = r)));
+    const { conv, last, quiet } = make({ understand });
+    conv.start({ reps: 8 });
+    await quiet();
+    conv.hear('could have done a couple more');
+    conv.tap('5');
+    await quiet();
+    expect(last().prompt).toBe('Any pain?');
+    answer(null);
+    await quiet();
+    expect(last().prompt).toBe('Any pain?'); // no re-prompt from the stale "not understood"
+  });
+
+  it('does not count silence while waiting for the model', async () => {
+    const understand = vi.fn(() => new Promise<null>(() => undefined));
+    const { conv, said, quiet } = make({ understand });
+    conv.start({ reps: 8 });
+    await quiet();
+    conv.hear('could have done a couple more');
+    const before = said.length;
+    conv.tick(60_000);
+    await quiet();
+    expect(said.length).toBe(before);
+  });
+});
+
+describe('PostSetConversation answers heard while the model reads (CR-3)', () => {
+  it('keeps a later answer and handles it after the model is back, so a pain reading is never lost', async () => {
+    let answer: (v: ModelReading | null) => void = () => undefined;
+    const understand = vi.fn((_k: string, t: string) =>
+      t === 'next set' ? Promise.resolve(null) : new Promise<ModelReading | null>((r) => (answer = r)),
+    );
+    const { conv, hooks, quiet, last } = make({ understand });
+    conv.start({ reps: 8 });
+    await quiet();
+    conv.hear('seven');
+    await quiet();
+    conv.hear('my left knee felt a bit off on the last few');
+    conv.hear('next set');
+    answer({
+      effort: null,
+      pain: 'pain',
+      painLocation: 'knee',
+      side: 'left',
+      next: null,
+      command: null,
+      confidence: 0.9,
+    });
+    await quiet();
+    expect(hooks.onPainStop).toHaveBeenCalledWith(7);
+    expect(last().note).toBe(`${PAIN_STOP_MESSAGE} Noted: left knee.`);
+    expect(hooks.recommend).not.toHaveBeenCalled();
   });
 });

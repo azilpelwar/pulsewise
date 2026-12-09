@@ -18,7 +18,8 @@ function Item({ term, children }: { term: string; children: React.ReactNode }) {
 /**
  * Privacy (CR-2.3). Every statement here follows from the code: the tables in migrations/*.sql, the guest store
  * (web/src/data/guestStore.ts), the account delete (src/modules/profile/repo.ts deleteUser) and the coach inputs
- * (src/modules/coach/schemas.ts, numbers and enums only). Keep it in step when any of those change.
+ * (src/modules/coach/schemas.ts: numbers and enums, plus the CR-3 answer transcript). Keep it in step when any of
+ * those change.
  */
 export default function Privacy() {
   return (
@@ -109,6 +110,15 @@ export default function Privacy() {
               answer and form issue) to plan your workouts and suggest the next set. Never your name, email or
               anything you typed. The safety notice tells you when this applies. A pain answer after a set is
               handled by the app&apos;s own rules and is not sent for the next-set suggestion.
+            </li>
+            <li>
+              <span className="font-medium">Spoken answers, signed in only.</span> When you are signed in and
+              a hosted model is set up, the text of a spoken answer after a set (for example &ldquo;my left
+              knee felt off&rdquo;, at most 200 characters, never audio or video) is sent to it so the app can
+              understand free answers. It answers with fixed choices only (effort, pain, where it hurts, what
+              next). The text is not stored by {APP_NAME}; the server log records only that a request was
+              made. The app&apos;s own rules still decide: any pain stops the exercise, and the model can only
+              make a pain answer more cautious. Without an account, answers are matched in your browser only.
             </li>
             <li>
               <span className="font-medium">Voice input.</span> {VENDOR_NOTE} The app itself records and

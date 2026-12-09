@@ -1,7 +1,8 @@
 // Post-set conversation state machine (CR-1.12). Pure and synchronous: the caller feeds it events (the set result,
 // transcripts, taps, elapsed listening time, the coach's recommendation) and gets events back to speak, show, listen
 // for and store. It owns no timers, no clock and no speech APIs; ST-26 wires those. Framework-free.
-import { parseAnswer, parseEffort, type AnswerKind, type NextAnswer, type PainAnswer } from './grammar';
+import { parseEffort, type AnswerKind, type NextAnswer, type PainAnswer } from './grammar';
+import { resolveAnswer, type ModelReading, type PainSpot } from './understand';
 import { render, type MessageChoice, type MessageId, type MessageParams } from './messages.en';
 
 /** What the user did in the set that just ended: reps for rep exercises, seconds for holds. */
@@ -26,13 +27,15 @@ export type DialogEvent =
       prompt: string;
       choices: readonly MessageChoice[];
       rpe?: number | null;
+      /** CR-3: where it hurts, on the pain stop, when the model heard a body part. */
+      painLocation?: PainSpot;
     }
   | { type: 'listen'; kind: AnswerKind }
   /** Prompting stopped (two silences or misses): the screen waits for a tap. A late voice answer still counts. */
   | { type: 'waitForTap' }
   /** RPE and pain are known: the caller computes the recommendation and calls `recommend`. */
-  | { type: 'needRecommendation'; rpe: number | null; pain: PainAnswer | null }
-  | { type: 'result'; rpe: number | null; pain: PainAnswer | null; next: NextStep };
+  | { type: 'needRecommendation'; rpe: number | null; pain: PainAnswer | null; painLocation?: PainSpot }
+  | { type: 'result'; rpe: number | null; pain: PainAnswer | null; next: NextStep; painLocation?: PainSpot };
 
 export interface SetDialogOptions {
   /** Silence that counts as no answer. Default 8000 ms. */
@@ -42,8 +45,11 @@ export interface SetDialogOptions {
 export interface SetDialog {
   /** The set ended: asks for RPE. */
   start(set: SetResult): DialogEvent[];
-  /** A transcript from the recogniser (final results only). */
-  hear(transcript: string): DialogEvent[];
+  /**
+   * A transcript from the recogniser (final results only). `model` is the coach model's reading of it (CR-3), when
+   * one was asked for and arrived in time; the phrase rules decide alone without it.
+   */
+  hear(transcript: string, model?: ModelReading | null): DialogEvent[];
   /** A button tap: `choice` is the choice id ("7", "mild_discomfort", "nextSet", ...). */
   tap(choice: string): DialogEvent[];
   /** Listening time that passed with no speech. Call only while the microphone is listening and the coach is silent. */
@@ -66,6 +72,7 @@ export function createSetDialog(opts: SetDialogOptions = {}): SetDialog {
   let phase: Phase = 'idle';
   let rpe: number | null = null;
   let pain: PainAnswer | null = null;
+  let spot: PainSpot | null = null;
   let noMoreSets = false;
   let question: { key: MessageId; params: MessageParams } | null = null;
   let failures = 0;
@@ -89,7 +96,7 @@ export function createSetDialog(opts: SetDialogOptions = {}): SetDialog {
       params,
       prompt: m.caption,
       choices: m.choices,
-      ...(key === 'painStop' ? { rpe } : {}),
+      ...(key === 'painStop' ? { rpe, ...(spot ? { painLocation: spot } : {}) } : {}),
     });
   };
 
@@ -110,7 +117,7 @@ export function createSetDialog(opts: SetDialogOptions = {}): SetDialog {
   const finish = (next: NextStep) => {
     phase = 'done';
     question = null;
-    push({ type: 'result', rpe, pain, next });
+    push({ type: 'result', rpe, pain, next, ...(spot ? { painLocation: spot } : {}) });
   };
 
   const askNext = () => ask('next', noMoreSets ? 'nextAfterStopQuestion' : 'nextQuestion');
@@ -126,7 +133,7 @@ export function createSetDialog(opts: SetDialogOptions = {}): SetDialog {
     }
     phase = 'recommendation';
     question = null;
-    push({ type: 'needRecommendation', rpe, pain });
+    push({ type: 'needRecommendation', rpe, pain, ...(spot ? { painLocation: spot } : {}) });
   };
 
   const answerRpe = (value: number | null) => {
@@ -189,6 +196,7 @@ export function createSetDialog(opts: SetDialogOptions = {}): SetDialog {
       return take(() => {
         rpe = null;
         pain = null;
+        spot = null;
         noMoreSets = false;
         const hold = set.holdSeconds !== undefined;
         const n = hold ? set.holdSeconds : set.reps;
@@ -197,15 +205,17 @@ export function createSetDialog(opts: SetDialogOptions = {}): SetDialog {
       });
     },
 
-    hear(transcript) {
+    hear(transcript, model = null) {
       return take(() => {
         const kind = kindOf(phase);
         if (!kind) return;
-        const a = parseAnswer(kind, transcript);
+        const u = resolveAnswer(kind, transcript, model);
+        const a = u.answer;
         if (!a) return fail();
+        if (u.spot) spot = u.spot;
         // Pain at the effort or next question jumps to the pain answer (FR-31); "seven, it hurts" keeps the 7.
         if (a.type === 'pain' && (phase === 'rpe' || phase === 'next')) {
-          if (phase === 'rpe') rpe = parseEffort(transcript);
+          if (phase === 'rpe') rpe = parseEffort(transcript) ?? u.effort;
           return answerPain(a.value);
         }
         if (a.type === 'command') {

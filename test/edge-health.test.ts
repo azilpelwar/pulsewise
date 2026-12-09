@@ -81,12 +81,18 @@ describe('GET /api/healthz and /api/health', () => {
 });
 
 describe('GET /api/coach/status', () => {
-  it('requires a token, returns exactly runsOn, label and sendsDataToProvider', async () => {
+  it('requires a token, returns exactly runsOn, label, sendsDataToProvider and the CR-3 fields', async () => {
     expect((await app.inject({ method: 'GET', url: '/api/coach/status' })).statusCode).toBe(401);
     const u = await createUser(app);
     const res = await app.inject({ method: 'GET', url: '/api/coach/status', headers: authHeader(u.token) });
     expect(res.statusCode).toBe(200);
-    expect(Object.keys(res.json()).sort()).toEqual(['label', 'runsOn', 'sendsDataToProvider']);
+    expect(Object.keys(res.json()).sort()).toEqual([
+      'label',
+      'runsOn',
+      'sendsDataToProvider',
+      'sendsTranscriptToProvider',
+      'understandsSpeech',
+    ]);
     expect(['local', 'hosted', 'rules']).toContain(res.json().runsOn);
     expect(typeof res.json().sendsDataToProvider).toBe('boolean');
   });

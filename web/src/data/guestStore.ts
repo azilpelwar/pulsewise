@@ -255,7 +255,13 @@ export class GuestStore implements WorkoutDataPort {
 
   /** Guests never call the coach API (CR-1.7): the rules run in this browser. */
   coachStatus(): CoachStatus {
-    return { runsOn: 'rules', label: 'Built-in rules', sendsDataToProvider: false };
+    return {
+      runsOn: 'rules',
+      label: 'Built-in rules',
+      sendsDataToProvider: false,
+      understandsSpeech: false,
+      sendsTranscriptToProvider: false,
+    };
   }
 
   // ---------- Sessions ----------

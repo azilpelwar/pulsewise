@@ -148,3 +148,58 @@ docs/DECISIONS.md D-48.
 - **CR-2.5** *Deferred (stale):* a no-account demo for one exercise is already delivered by guest mode (CR-1.7,
   CR-1.18: camera, pose tracking, rep counting with no account; the browser keeps the workout so it can move to an
   account later). Not built.
+
+## CR-3 Understand free spoken answers with the coach model (2026-12-09, Ankur)
+
+Requirement as given (chat, 2026-12-09, verbatim; the proposal it answers is summarised below the quotes):
+
+> Yes let’s go with your recommendation. Can we use any in browser modal or free modal for this? Or we need a llm for this? What is recommended?
+
+> The app will be open it might be prone to abuse how to handle it?
+
+> Makes sense. Keep the feature as modal agonestic so that in future the modal can be replaced easily if the chosen modal is not performing right
+
+The recommendation accepted: today the post-set voice answers (effort, pain, next step) are matched against fixed
+English phrases (CR-1.13). Add a language model that turns free speech ("my left knee felt a bit off on the last
+few") into structured effort, pain (and where) and next step. The code pain rules still decide (any pain stops the
+exercise, FR-31); phrase matching stays the fallback when the model is off, slow or unsure; a small hosted model is
+called server-side with the transcript text only (never audio or video); guests stay on the phrase rules. Readings
+and the in-browser assessment: docs/DECISIONS.md D-50.
+
+This CR replaces, for the transcript only, the AB-2 / §8 statement "no user free text reaches any prompt".
+
+### Items
+
+- **CR-3.1** `POST /api/coach/understand` (signed-in only, 401 otherwise): body `{ question: rpe|pain|painDetail|next,
+  transcript: 1–200 chars after control and invisible characters are removed, exerciseId? }` → 200 `{ effort: 1–10 |
+  null, pain: none|mild_discomfort|pain|null, painLocation: one of 21 body parts | null, side: left|right|both|null,
+  next: nextSet|nextExercise|finish|null, command: repeat|stop|skip|null, confidence: 0–1, source }`. 400 on invalid
+  input.
+- **CR-3.2** Model-agnostic: the call goes through the provider chain over any OpenAI-compatible provider; its own
+  order `COACH_UNDERSTAND_PROVIDERS` (default `COACH_PROVIDERS`), so understanding can run on a different model than
+  the coach and be swapped by config. `rules` is always last and understands nothing.
+- **CR-3.3** Model output is untrusted: a strict schema (enums, one integer, a confidence, no free text, no extra
+  key); invalid output is retried once, then the answer is "nothing understood" (`source: rules`). Timeout
+  `COACH_UNDERSTAND_TIMEOUT_MS` (default 2000) per attempt.
+- **CR-3.4** Prompt injection: the transcript is passed as a JSON string inside `<transcript>` tags with `<`, `>`
+  and `&` escaped, and the system prompt says it is untrusted data. Nothing the model says is shown or spoken.
+- **CR-3.5** Abuse: own per-user limits (`COACH_UNDERSTAND_USER_HOURLY_LIMIT` 120, `_DAILY_LIMIT` 400) and per-IP
+  limit (`COACH_UNDERSTAND_IP_MINUTE_LIMIT` 30), in Postgres, 429 with `Retry-After`; never counted toward the FR-36
+  coach limit. Provider daily request and token caps (FR-44) and slots (FR-45) are shared with the coach. Kill switch
+  `COACH_UNDERSTAND_ENABLED=no`: every answer is "nothing understood" with no call and no count.
+- **CR-3.6** `GET /api/coach/status` adds `understandsSpeech` and `sendsTranscriptToProvider`.
+- **CR-3.7** Browser: the phrase rules read every answer first. The model is asked only when they did not understand,
+  or the answer is longer than three words, and never for a pain word they caught or a command. The conversation
+  waits at most 2.5 s, does not count silence while waiting, and drops a late reading after a tap or a newer answer.
+- **CR-3.8** Safety: the more cautious pain reading wins (the model can raise none → mild → pain, never lower one);
+  a model pain reading counts from confidence 0.3, every other field from 0.6; any pain still stops the exercise in
+  code (FR-31). The rules' effort, next step and commands win when they understood.
+- **CR-3.9** Where it hurts: when the model names a body part, the pain stop caption says "Noted: left knee." and the
+  conversation result carries it. Not stored yet (follow-up).
+- **CR-3.10** Disclosure: Onboarding, Settings and Privacy say the text of spoken answers (never audio or video) goes to
+  the hosted model when it applies; the landing privacy line becomes "Video never leaves your browser; only numbers and
+  the text of spoken answers reach the server".
+- **CR-3.11** Logs: one line per call with user id, question, transcript length, source and latency; never the
+  transcript.
+- **CR-3.12** Evals: a candidate set of utterances for human review; the model choice is `needs-human-data` until it
+  passes on Ankur's ground truth.

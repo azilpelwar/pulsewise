@@ -17,6 +17,8 @@ import type {
   Session,
   SessionDetail,
   SessionList,
+  UnderstandRequest,
+  UnderstandResponse,
   SetLog,
   SetLogRequest,
   StartSessionRequest,
@@ -134,5 +136,8 @@ export const api = {
     request<Session>(`/sessions/${encodeURIComponent(sessionId)}/complete`, { method: 'POST' }),
   nextSet: (body: NextSetRequest) =>
     request<Recommendation>('/coach/next-set', { method: 'POST', body: JSON.stringify(body) }),
+  /** CR-3: the coach model's reading of one spoken answer. `signal` lets the caller give up quickly. */
+  understand: (body: UnderstandRequest, signal?: AbortSignal) =>
+    request<UnderstandResponse>('/coach/understand', { method: 'POST', body: JSON.stringify(body), signal }),
   listSessions: (limit = 20, offset = 0) => request<SessionList>(`/sessions?limit=${limit}&offset=${offset}`),
 };

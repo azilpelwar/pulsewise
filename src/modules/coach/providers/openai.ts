@@ -9,6 +9,7 @@ import {
   renderNextSetPrompt,
   renderPlanPrompt,
   renderSummaryPrompt,
+  renderUnderstandPrompt,
   type RenderedPrompt,
 } from '../prompts/render.js';
 import { ProviderError } from './errors.js';
@@ -144,5 +145,6 @@ export function createOpenAiCompatibleProvider(opts: OpenAiCompatibleOptions): C
     generatePlan: (input, o) => run(renderPlanPrompt(input), o, outputParsers.generatePlan, input),
     nextSet: (input, o) => run(renderNextSetPrompt(input), o, outputParsers.nextSet, input),
     summarise: (input, o) => run(renderSummaryPrompt(input), o, outputParsers.summarise, input),
+    understand: (input, o) => run(renderUnderstandPrompt(input), o, outputParsers.understand, input),
   };
 }

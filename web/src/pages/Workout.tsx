@@ -44,7 +44,7 @@ import {
 import { WorkoutTopBar } from '@/components/workout/WorkoutTopBar';
 import { setLastCoachSource } from '@/hooks/lastCoachSource';
 import { useIsGuest } from '@/hooks/useAuth';
-import { useExercises } from '@/hooks/useProfile';
+import { useCoachStatus, useExercises } from '@/hooks/useProfile';
 import { useWorkoutSettings } from '@/hooks/useWorkoutSettings';
 import type { ReadAloudState } from '@/pages/SessionSummary';
 import { toSetLogBody, type SetSummary } from '@/vision/core';
@@ -59,7 +59,7 @@ import {
   parseSetCommand,
   type VoiceCommand,
 } from '@/vision/voice';
-import type { NextStep } from '@/voice';
+import type { AnswerKind, ModelReading, NextStep } from '@/voice';
 
 /** Narrower windows get only the laptop message (FR-38). */
 const MIN_WIDTH = 768;
@@ -175,6 +175,28 @@ interface Flow {
   rest?: { seconds: number; newExercise: boolean };
 }
 
+/** CR-3: the longest the conversation waits for the coach model before the phrase rules answer alone. */
+const UNDERSTAND_WAIT_MS = 2500;
+
+/** The model's reading, or null when it is off, slow, refused (429) or answered from rules. Never rejects. */
+async function understandAnswer(
+  port: WorkoutDataPort,
+  body: { question: AnswerKind; transcript: string; exerciseId: string },
+): Promise<ModelReading | null> {
+  if (!port.understand) return null;
+  try {
+    const r = await port.understand(
+      { ...body, transcript: body.transcript.slice(0, 200) },
+      AbortSignal.timeout(UNDERSTAND_WAIT_MS),
+    );
+    if (r.source === 'rules') return null;
+    const { source: _source, ...reading } = r;
+    return reading;
+  } catch {
+    return null;
+  }
+}
+
 function initialFlow(session: SessionDetail): Flow {
   const pos = locateProgress(
     session.blocks,
@@ -206,6 +228,7 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
   const signedInMeanwhile = port.kind === 'guest' && !guestNow;
   const { search } = useLocation();
   const exercises = useExercises();
+  const coachStatus = useCoachStatus();
   const { settings, update, ready: settingsReady } = useWorkoutSettings();
   const [flow, setFlow] = useState<Flow>(() => initialFlow(session));
   const [snap, setSnap] = useState<EngineSnapshot | null>(null);
@@ -633,8 +656,15 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
       });
       return saved;
     };
+    // CR-3: signed in and a model configured → free answers are read by the coach model; otherwise phrase rules.
+    const understand =
+      port.kind === 'api' && port.understand && coachStatus.data?.understandsSpeech
+        ? (kind: AnswerKind, transcript: string) =>
+            understandAnswer(port, { question: kind, transcript, exerciseId: exercise.id })
+        : undefined;
     const conv = new PostSetConversation({
       say: (text) => speaker.say({ text }),
+      ...(understand ? { understand } : {}),
       onCaption: setCaption,
       recommend: async (rpe, pain) => {
         if (rpe === null || pain === null) return { message: REC_FAILED };

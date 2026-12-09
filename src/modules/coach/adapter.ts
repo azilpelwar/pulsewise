@@ -16,13 +16,15 @@ import type {
   PlanOutput,
   SummaryInput,
   SummaryOutput,
+  UnderstandInput,
+  UnderstandOutput,
 } from './schemas.js';
 
 import type { CoachKind, CoachScope } from '../../config.js';
 
 export type { CoachKind, CoachScope };
 
-export type CoachUse = 'generatePlan' | 'nextSet' | 'summarise';
+export type CoachUse = 'generatePlan' | 'nextSet' | 'summarise' | 'understand';
 
 export type { CoachUsage };
 
@@ -48,6 +50,8 @@ export interface CoachAdapter {
   generatePlan(input: PlanInput, opts?: CoachCallOptions): Promise<CoachAnswer<PlanOutput>>;
   nextSet(input: NextSetInput, opts?: CoachCallOptions): Promise<CoachAnswer<NextSetOutput>>;
   summarise(input: SummaryInput, opts?: CoachCallOptions): Promise<CoachAnswer<SummaryOutput>>;
+  /** CR-3: one spoken answer → enums. Runs on the separate understanding chain (COACH_UNDERSTAND_PROVIDERS). */
+  understand(input: UnderstandInput, opts?: CoachCallOptions): Promise<CoachAnswer<UnderstandOutput>>;
 }
 
 export interface ProviderInfo {
@@ -72,6 +76,7 @@ export interface CoachProvider extends ProviderInfo {
   generatePlan(input: PlanInput, opts: CallOptions): Promise<ProviderReply<PlanOutput>>;
   nextSet(input: NextSetInput, opts: CallOptions): Promise<ProviderReply<NextSetOutput>>;
   summarise(input: SummaryInput, opts: CallOptions): Promise<ProviderReply<SummaryOutput>>;
+  understand(input: UnderstandInput, opts: CallOptions): Promise<ProviderReply<UnderstandOutput>>;
 }
 
 /** Last known state of a provider in this process (D-9): feeds GET /api/health and /api/coach/status. */

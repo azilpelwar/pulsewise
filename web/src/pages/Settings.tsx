@@ -1,3 +1,4 @@
+import { TRANSCRIPT_NOTICE } from '@/content/privacy';
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
@@ -523,6 +524,9 @@ function CoachSection() {
                   Your numeric set data (reps, effort, pain answer) is sent to {providerName(status.data)} to
                   plan your next set.
                 </p>
+              )}
+              {status.data.sendsTranscriptToProvider && (
+                <p className="text-sm text-ds-muted">{TRANSCRIPT_NOTICE}</p>
               )}
             </>
           )}
