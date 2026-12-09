@@ -43,7 +43,7 @@ export function createFakeProvider(name = 'fake', script?: FakeScript): FakeProv
   let calls = 0;
 
   async function step<I, O>(
-    use: 'generatePlan' | 'nextSet' | 'summarise',
+    use: 'generatePlan' | 'nextSet' | 'summarise' | 'understand',
     input: I,
     opts: CallOptions,
     parse: (raw: unknown, input: I) => O,
@@ -81,5 +81,6 @@ export function createFakeProvider(name = 'fake', script?: FakeScript): FakeProv
     generatePlan: (i, o) => step('generatePlan', i, o, outputParsers.generatePlan),
     nextSet: (i, o) => step('nextSet', i, o, outputParsers.nextSet),
     summarise: (i, o) => step('summarise', i, o, outputParsers.summarise),
+    understand: (i, o) => step('understand', i, o, outputParsers.understand),
   };
 }

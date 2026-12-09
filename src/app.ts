@@ -48,7 +48,10 @@ export interface AppDeps {
   /** Clock for token expiry, invite expiry, refresh cap and rate-limit windows. Default: real time. */
   now?: () => Date;
   /** Test hooks for the coach chain: scripts for `fake` providers and a stubbed fetch (no live model in tests). */
-  coach?: Pick<BuildChainDeps, 'fakeScripts' | 'fetch'> & { exposeChain?: ChainSink };
+  coach?: Pick<BuildChainDeps, 'fakeScripts' | 'fetch'> & {
+    exposeChain?: ChainSink;
+    exposeUnderstandChain?: ChainSink;
+  };
   /** Send app logs here instead of stdout (tests capture pino output to check for secrets). */
   logStream?: { write(msg: string): void };
   /** Send email through this instead of MAIL_TRANSPORT (tests inject an in-process outbox, D-46). */
@@ -98,6 +101,7 @@ export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {
     fakeScripts: deps.coach?.fakeScripts,
     fetch: deps.coach?.fetch,
     exposeChain: deps.coach?.exposeChain,
+    exposeUnderstandChain: deps.coach?.exposeUnderstandChain,
   });
 
   // An empty body sent with a JSON content type means "no body" (D-43): no-body POSTs such as /coach/plan must not

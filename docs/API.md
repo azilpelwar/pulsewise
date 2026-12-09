@@ -282,11 +282,32 @@ While the session is in progress a repeat call regenerates and replaces the stor
 once it is `completed` the stored summary is final and is returned without a coach call (it does not count toward the
 limit). A session with a stored summary also returns it in `GET /api/sessions/:id`. Errors: 422 `NO_SETS`, 404, 429, 401.
 
+### POST /api/coach/understand [CR-3.1–CR-3.5]
+User (401 without a token; guests never call it). Reads one spoken answer to a post-set question. Request
+`{ "question": "rpe" | "pain" | "painDetail" | "next", "transcript": string, "exerciseId"?: FR-5 id }`; control and
+invisible characters are replaced by spaces and trimmed, then 1–200 characters are required (400 otherwise).
+200
+```json
+{ "effort": null, "pain": "pain", "painLocation": "knee", "side": "left", "next": null, "command": null,
+  "confidence": 0.85, "source": "hosted" }
+```
+`effort` int 1–10 · `pain` `none|mild_discomfort|pain` · `painLocation` one of `neck, shoulder, upper_back,
+lower_back, chest, arm, elbow, wrist, hand, hip, groin, thigh, hamstring, knee, calf, shin, ankle, foot, abdomen,
+head, other` · `side` `left|right|both` · `next` `nextSet|nextExercise|finish` · `command` `repeat|stop|skip` · each
+or `null`. When the feature is off (`COACH_UNDERSTAND_ENABLED=no` or rules only), the model fails, times out or
+answers outside the schema, the answer is all `null` with `confidence: 0` and `source: "rules"`: the browser's
+phrase rules decide. Limits (not the coach limit above): `COACH_UNDERSTAND_IP_MINUTE_LIMIT` (30 per IP per minute),
+`COACH_UNDERSTAND_USER_HOURLY_LIMIT` (120), `COACH_UNDERSTAND_USER_DAILY_LIMIT` (400 per UTC day); over → 429
+`RATE_LIMITED` with `Retry-After`. A refused-by-kill-switch call counts toward nothing. Errors: 400 · 401 · 429.
+
 ### GET /api/coach/status (D-11, FR-47)
 User (401 without a token). Never counts toward the coach limits. 200 `{ "runsOn": "local" | "hosted" | "rules", "label": "Built-in rules" | "Local model" | "Hosted model (<label>)",
 "sendsDataToProvider": boolean }`. `runsOn`: first provider in the chain whose last call did not fail (`reachable`
 `null` = unknown counts as reachable) and still has budget today. `sendsDataToProvider`: true whenever any hosted provider is configured in
 `COACH_PROVIDERS`, reachable or not (FR-2 disclosure). Both are extensions to the spec (D-11).
+[CR-3.6] Also `"understandsSpeech": boolean` (understanding is on and its chain has a model provider; the browser
+calls `/coach/understand` only then) and `"sendsTranscriptToProvider": boolean` (true when one of those providers
+is hosted: the disclosure for spoken-answer text).
 
 ---
 

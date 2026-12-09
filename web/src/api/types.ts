@@ -84,6 +84,28 @@ export interface CoachStatus {
   runsOn: 'local' | 'hosted' | 'rules';
   label: string;
   sendsDataToProvider: boolean;
+  /** CR-3: spoken answers are read by the coach model (signed-in users only). */
+  understandsSpeech?: boolean;
+  /** CR-3: the text of spoken answers (never audio or video) goes to a hosted provider. */
+  sendsTranscriptToProvider?: boolean;
+}
+
+/** POST /api/coach/understand (CR-3). */
+export interface UnderstandRequest {
+  question: 'rpe' | 'pain' | 'painDetail' | 'next';
+  /** At most 200 characters. */
+  transcript: string;
+  exerciseId?: string;
+}
+export interface UnderstandResponse {
+  effort: number | null;
+  pain: 'none' | 'mild_discomfort' | 'pain' | null;
+  painLocation: string | null;
+  side: 'left' | 'right' | 'both' | null;
+  next: 'nextSet' | 'nextExercise' | 'finish' | null;
+  command: 'repeat' | 'stop' | 'skip' | null;
+  confidence: number;
+  source: string;
 }
 
 /** POST /api/me/safety (API-5, FR-2, FR-3). Keys are the seven readiness questions (D-29). */

@@ -39,7 +39,9 @@ describe('Landing (CR-2.2)', () => {
     const img = screen.getByRole('img', { name: /workout screen counting squats/i });
     expect(img.getAttribute('src')).toMatch(/rep-counting/);
     expect(screen.getByRole('heading', { level: 2, name: PRIVACY_LINE })).toBeInTheDocument();
-    expect(PRIVACY_LINE).toBe('Video never leaves your browser; only numbers reach the server');
+    expect(PRIVACY_LINE).toBe(
+      'Video never leaves your browser; only numbers and the text of spoken answers reach the server',
+    );
     expect(screen.getByRole('heading', { level: 2, name: 'How it works' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Start a workout' })).toHaveAttribute('href', '/start');
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');

@@ -75,6 +75,18 @@ const coachSchema = z.object({
    * explicit value must be below COACH_TIMEOUT_MS.
    */
   COACH_SLOT_WAIT_MS: z.coerce.number().int().min(0).max(60000).optional(),
+  /**
+   * CR-3 voice understanding. Kill switch (`no` = every answer goes to the phrase rules in the browser), its own
+   * provider list (default: COACH_PROVIDERS; any provider defined by COACH_<NAME>_*), its own per-user limits (it
+   * never uses up the FR-36 coach limit) and a per-IP limit. Provider daily caps (FR-44) are shared with the coach.
+   */
+  COACH_UNDERSTAND_ENABLED: z.enum(['yes', 'no']).default('yes'),
+  COACH_UNDERSTAND_PROVIDERS: z.string().optional(),
+  /** Keep below the browser's 2.5 s wait (web/src/pages/Workout.tsx UNDERSTAND_WAIT_MS): later answers are wasted. */
+  COACH_UNDERSTAND_TIMEOUT_MS: z.coerce.number().int().min(100).max(20000).default(2000),
+  COACH_UNDERSTAND_USER_HOURLY_LIMIT: z.coerce.number().int().min(1).default(120),
+  COACH_UNDERSTAND_USER_DAILY_LIMIT: z.coerce.number().int().min(1).default(400),
+  COACH_UNDERSTAND_IP_MINUTE_LIMIT: z.coerce.number().int().min(1).default(30),
 });
 
 export type CoachKind = 'openai_compatible' | 'rules' | 'fake';
@@ -105,6 +117,18 @@ export interface CoachConfig {
   userHourlyLimit: number;
   userMinuteLimit: number;
   slotWaitMs: number;
+  /** CR-3: voice understanding (its own chain over the same provider definitions). */
+  understand: CoachUnderstandConfig;
+}
+
+export interface CoachUnderstandConfig {
+  enabled: boolean;
+  /** Ordered chain; `rules` (which understands nothing, so the browser's phrase rules decide) is always last. */
+  providers: CoachProviderConfig[];
+  timeoutMs: number;
+  userHourlyLimit: number;
+  userDailyLimit: number;
+  ipMinuteLimit: number;
 }
 
 /** Names tied to a built-in kind. `template` would collide with the plan source "template" (D-7), so it is not usable. */
@@ -116,72 +140,77 @@ const BUILTIN_KIND: Record<string, CoachKind | undefined> = {
 
 const LOCAL_HOST = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|host\.docker\.internal)$/i;
 
-function parseCoach(env: NodeJS.ProcessEnv): CoachConfig {
-  const g = coachSchema.parse(env);
-  if (g.COACH_SLOT_WAIT_MS !== undefined && g.COACH_SLOT_WAIT_MS >= g.COACH_TIMEOUT_MS)
-    throw new Error('COACH_SLOT_WAIT_MS must be less than COACH_TIMEOUT_MS');
-  const slotWaitMs = g.COACH_SLOT_WAIT_MS ?? Math.min(5000, g.COACH_TIMEOUT_MS - 1);
-  const names = g.COACH_PROVIDERS.split(',')
+function listNames(raw: string, setting: string): string[] {
+  const names = raw
+    .split(',')
     .map((n) => n.trim().toLowerCase())
     .filter(Boolean);
   if (names.length === 0) names.push('rules');
   const seen = new Set<string>();
-  const providers: CoachProviderConfig[] = [];
   for (const name of names) {
-    if (!/^[a-z][a-z0-9_]{0,31}$/.test(name))
-      throw new Error(`COACH_PROVIDERS: invalid provider name "${name}"`);
-    if (seen.has(name)) throw new Error(`COACH_PROVIDERS: duplicate provider "${name}"`);
+    if (!/^[a-z][a-z0-9_]{0,31}$/.test(name)) throw new Error(`${setting}: invalid provider name "${name}"`);
+    if (seen.has(name)) throw new Error(`${setting}: duplicate provider "${name}"`);
     seen.add(name);
-    const key = (suffix: string) => env[`COACH_${name.toUpperCase()}_${suffix}`]?.trim() || undefined;
-    const prefix = `COACH_${name.toUpperCase()}`;
-    if (name in BUILTIN_KIND && !BUILTIN_KIND[name])
-      throw new Error(`COACH_PROVIDERS: "${name}" is a reserved provider name`);
-    const kind = key('KIND') ?? BUILTIN_KIND[name] ?? undefined;
-    if (name in BUILTIN_KIND && kind !== BUILTIN_KIND[name])
-      throw new Error(
-        `${prefix}_KIND: "${name}" is reserved for the built-in ${BUILTIN_KIND[name]} provider`,
-      );
-    if (kind === 'fake' && env.NODE_ENV === 'production')
-      throw new Error(`${prefix}: the fake provider is not allowed in production`);
-    const label = key('LABEL') ?? name;
-    const maxOverride = key('MAX_CONCURRENCY');
-    const maxConcurrency =
-      maxOverride === undefined ? undefined : z.coerce.number().int().min(1).max(1000).parse(maxOverride);
-    if (kind === 'rules' || kind === 'fake') {
-      providers.push({ name, kind, label, scope: 'builtin', maxConcurrency: maxConcurrency ?? 10 });
-    } else if (kind === 'openai_compatible') {
-      const baseUrl = key('BASE_URL');
-      const model = key('MODEL');
-      if (!baseUrl || !model) throw new Error(`COACH_${name.toUpperCase()}: BASE_URL and MODEL are required`);
-      let url: URL;
-      try {
-        url = new URL(baseUrl);
-      } catch {
-        // never echo the input: it may hold a secret
-        throw new Error(`${prefix}_BASE_URL is not a valid URL`);
-      }
-      if (url.protocol !== 'http:' && url.protocol !== 'https:')
-        throw new Error(`${prefix}_BASE_URL must be http(s)`);
-      if (url.username || url.password)
-        throw new Error(`${prefix}_BASE_URL must not contain credentials (use ${prefix}_AUTH_TOKEN)`);
-      const scope: CoachScope = LOCAL_HOST.test(url.hostname) ? 'local' : 'hosted';
-      providers.push({
-        name,
-        kind,
-        label,
-        scope,
-        maxConcurrency: maxConcurrency ?? (scope === 'local' ? 2 : 10), // FR-45
-        baseUrl: baseUrl.replace(/\/+$/, ''),
-        model,
-        authToken: key('AUTH_TOKEN') ?? null,
-      });
-    } else {
-      throw new Error(`COACH_${name.toUpperCase()}_KIND must be openai_compatible, rules or fake`);
-    }
   }
-  // FR-33: `rules` is always the last provider, even if not listed.
+  return names;
+}
+
+/** One provider from its COACH_<NAME>_* keys. */
+function parseProvider(
+  env: NodeJS.ProcessEnv,
+  name: string,
+  setting = 'COACH_PROVIDERS',
+): CoachProviderConfig {
+  const key = (suffix: string) => env[`COACH_${name.toUpperCase()}_${suffix}`]?.trim() || undefined;
+  const prefix = `COACH_${name.toUpperCase()}`;
+  if (name in BUILTIN_KIND && !BUILTIN_KIND[name])
+    throw new Error(`${setting}: "${name}" is a reserved provider name`);
+  const kind = key('KIND') ?? BUILTIN_KIND[name] ?? undefined;
+  if (name in BUILTIN_KIND && kind !== BUILTIN_KIND[name])
+    throw new Error(`${prefix}_KIND: "${name}" is reserved for the built-in ${BUILTIN_KIND[name]} provider`);
+  if (kind === 'fake' && env.NODE_ENV === 'production')
+    throw new Error(`${prefix}: the fake provider is not allowed in production`);
+  const label = key('LABEL') ?? name;
+  const maxOverride = key('MAX_CONCURRENCY');
+  const maxConcurrency =
+    maxOverride === undefined ? undefined : z.coerce.number().int().min(1).max(1000).parse(maxOverride);
+  if (kind === 'rules' || kind === 'fake') {
+    return { name, kind, label, scope: 'builtin', maxConcurrency: maxConcurrency ?? 10 };
+  } else if (kind === 'openai_compatible') {
+    const baseUrl = key('BASE_URL');
+    const model = key('MODEL');
+    if (!baseUrl || !model) throw new Error(`COACH_${name.toUpperCase()}: BASE_URL and MODEL are required`);
+    let url: URL;
+    try {
+      url = new URL(baseUrl);
+    } catch {
+      // never echo the input: it may hold a secret
+      throw new Error(`${prefix}_BASE_URL is not a valid URL`);
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:')
+      throw new Error(`${prefix}_BASE_URL must be http(s)`);
+    if (url.username || url.password)
+      throw new Error(`${prefix}_BASE_URL must not contain credentials (use ${prefix}_AUTH_TOKEN)`);
+    const scope: CoachScope = LOCAL_HOST.test(url.hostname) ? 'local' : 'hosted';
+    return {
+      name,
+      kind,
+      label,
+      scope,
+      maxConcurrency: maxConcurrency ?? (scope === 'local' ? 2 : 10), // FR-45
+      baseUrl: baseUrl.replace(/\/+$/, ''),
+      model,
+      authToken: key('AUTH_TOKEN') ?? null,
+    };
+  } else {
+    throw new Error(`COACH_${name.toUpperCase()}_KIND must be openai_compatible, rules or fake`);
+  }
+}
+
+/** FR-33: `rules` is always the last provider, even if not listed. */
+function rulesLast(providers: CoachProviderConfig[]): CoachProviderConfig[] {
   const rules = providers.filter((p) => p.kind === 'rules');
-  const ordered = [
+  return [
     ...providers.filter((p) => p.kind !== 'rules'),
     ...(rules.length > 0
       ? rules
@@ -195,14 +224,42 @@ function parseCoach(env: NodeJS.ProcessEnv): CoachConfig {
           },
         ]),
   ];
+}
+
+function parseCoach(env: NodeJS.ProcessEnv): CoachConfig {
+  const g = coachSchema.parse(env);
+  if (g.COACH_SLOT_WAIT_MS !== undefined && g.COACH_SLOT_WAIT_MS >= g.COACH_TIMEOUT_MS)
+    throw new Error('COACH_SLOT_WAIT_MS must be less than COACH_TIMEOUT_MS');
+  const slotWaitMs = g.COACH_SLOT_WAIT_MS ?? Math.min(5000, g.COACH_TIMEOUT_MS - 1);
+  const names = listNames(g.COACH_PROVIDERS, 'COACH_PROVIDERS');
+  const byName = new Map<string, CoachProviderConfig>();
+  const resolve = (name: string, setting?: string) => {
+    const known = byName.get(name) ?? parseProvider(env, name, setting);
+    byName.set(name, known);
+    return known;
+  };
+  const providers = names.map((n) => resolve(n));
+  const understandNames =
+    // Unset or empty (compose passes "" through): the coach's order.
+    !g.COACH_UNDERSTAND_PROVIDERS?.trim()
+      ? names
+      : listNames(g.COACH_UNDERSTAND_PROVIDERS, 'COACH_UNDERSTAND_PROVIDERS');
   return {
-    providers: ordered,
+    providers: rulesLast(providers),
     timeoutMs: g.COACH_TIMEOUT_MS,
     dailyRequestCap: g.COACH_DAILY_REQUEST_CAP,
     dailyTokenCap: g.COACH_DAILY_TOKEN_CAP,
     userHourlyLimit: g.COACH_USER_HOURLY_LIMIT,
     userMinuteLimit: g.COACH_USER_MINUTE_LIMIT,
     slotWaitMs,
+    understand: {
+      enabled: g.COACH_UNDERSTAND_ENABLED === 'yes',
+      providers: rulesLast(understandNames.map((n) => resolve(n, 'COACH_UNDERSTAND_PROVIDERS'))),
+      timeoutMs: g.COACH_UNDERSTAND_TIMEOUT_MS,
+      userHourlyLimit: g.COACH_UNDERSTAND_USER_HOURLY_LIMIT,
+      userDailyLimit: g.COACH_UNDERSTAND_USER_DAILY_LIMIT,
+      ipMinuteLimit: g.COACH_UNDERSTAND_IP_MINUTE_LIMIT,
+    },
   };
 }
 

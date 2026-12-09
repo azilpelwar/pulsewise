@@ -153,7 +153,13 @@ describe('coach health and status', () => {
       headers: { authorization: `Bearer ${token}` },
     });
     expect(res.statusCode).toBe(200);
-    return res.json() as { runsOn: string; label: string; sendsDataToProvider: boolean };
+    return res.json() as {
+      runsOn: string;
+      label: string;
+      sendsDataToProvider: boolean;
+      understandsSpeech: boolean;
+      sendsTranscriptToProvider: boolean;
+    };
   };
 
   it('answers liveness exactly', async () => {
@@ -225,23 +231,31 @@ describe('coach health and status', () => {
       runsOn: 'local',
       label: 'Local model',
       sendsDataToProvider: false,
+      understandsSpeech: true, // CR-3.6: the local model also reads spoken answers (default order)
+      sendsTranscriptToProvider: false,
     });
     const hosted = await open(hostedEnv, failingFetch);
     expect(await status(hosted)).toEqual({
       runsOn: 'hosted',
       label: 'Hosted model (Acme Cloud)',
       sendsDataToProvider: true,
+      understandsSpeech: true,
+      sendsTranscriptToProvider: true,
     });
     await chainOf(hosted).nextSet(nextInput); // the hosted call fails
     expect(await status(hosted)).toEqual({
       runsOn: 'rules',
       label: 'Built-in rules',
       sendsDataToProvider: true, // still configured: the disclosure does not depend on reachability
+      understandsSpeech: true,
+      sendsTranscriptToProvider: true,
     });
     expect(await status(await open({ COACH_PROVIDERS: 'rules' }))).toEqual({
       runsOn: 'rules',
       label: 'Built-in rules',
       sendsDataToProvider: false,
+      understandsSpeech: false,
+      sendsTranscriptToProvider: false,
     });
     // hosted failed, a local model comes next in the chain
     const mixed = await open(

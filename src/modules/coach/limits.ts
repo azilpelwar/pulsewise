@@ -20,7 +20,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { CoachConfig, CoachProviderConfig } from '../../config.js';
 import type { Queryable } from '../../db/pool.js';
-import { checkRateLimit } from '../../lib/rate-limit.js';
+import { checkRateLimit, ipKey } from '../../lib/rate-limit.js';
 import type { CoachAdapter, CoachLogger, CoachProvider, CoachUse, ProviderReply } from './adapter.js';
 import { buildChain, type BuildChainDeps, type ProviderChain } from './chain.js';
 import { MAX_OUTPUT_TOKENS } from './providers/openai.js';
@@ -179,6 +179,9 @@ export function limitProvider(
     summarise: {
       value: (i: never, o: { signal: AbortSignal }) => guard(o.signal, i, () => provider.summarise(i, o)),
     },
+    understand: {
+      value: (i: never, o: { signal: AbortSignal }) => guard(o.signal, i, () => provider.understand(i, o)),
+    },
   }) as CoachProvider;
 }
 
@@ -187,11 +190,13 @@ export interface LimitedChainDeps extends Omit<BuildChainDeps, 'wrap' | 'onInval
   now: () => Date;
   slotWaitMs?: number;
   logger?: CoachLogger;
+  /** Slots by provider name, shared between the coach chain and the voice-understanding chain (FR-45). */
+  slots?: Map<string, Semaphore>;
 }
 
 /** Builds the one chain of the process, with budgets and slots applied to every model provider. */
 export function buildLimitedChain(config: CoachConfig, deps: LimitedChainDeps): ProviderChain {
-  const slots = new Map<string, Semaphore>();
+  const slots = deps.slots ?? new Map<string, Semaphore>();
   const limits: LimitDeps = {
     db: deps.db,
     now: deps.now,
@@ -221,6 +226,8 @@ export type CoachCall = <T>(
   userId: string,
   use: CoachUse,
   fn: (coach: CoachAdapter) => Promise<T>,
+  /** Request context: `ip` feeds the per-IP limit of `understand`. */
+  ctx?: { ip: string },
 ) => Promise<T>;
 
 /** Test hook: receives the app's raw chain (tests only; routes must never hold it). */
@@ -241,6 +248,25 @@ export async function checkCoachUserLimits(
   await checkRateLimit(db, `coach:user:${userId}:hour`, limits.userHourlyLimit, HOUR, now);
 }
 
+const DAY = 86400;
+
+/**
+ * CR-3: voice understanding has its own per-user hour and day windows, so it never uses up the FR-36 coach limit
+ * (a workout asks three questions per set), plus a per-IP minute window (several accounts behind one address).
+ */
+export async function checkUnderstandLimits(
+  db: Queryable,
+  now: Date,
+  limits: Pick<CoachConfig['understand'], 'userHourlyLimit' | 'userDailyLimit' | 'ipMinuteLimit'>,
+  userId: string,
+  ip: string,
+): Promise<void> {
+  // User windows first: one account over its own limit must not use up the address's budget for others behind it.
+  await checkRateLimit(db, `understand:user:${userId}:hour`, limits.userHourlyLimit, HOUR, now);
+  await checkRateLimit(db, `understand:user:${userId}:day`, limits.userDailyLimit, DAY, now);
+  await checkRateLimit(db, `understand:ip:${ipKey(ip)}:minute`, limits.ipMinuteLimit, MINUTE, now);
+}
+
 /**
  * Builds the app's one chain, keeps it private in a closure, and decorates the app with the only ways to reach it:
  * `coachCall` (per-user limits, then the chain's three methods), `coachStatus` (read-only provider state for
@@ -249,28 +275,50 @@ export async function checkCoachUserLimits(
 export function installCoach(
   app: FastifyInstance,
   config: CoachConfig,
-  deps: Pick<BuildChainDeps, 'fakeScripts' | 'fetch'> & { exposeChain?: ChainSink },
+  deps: Pick<BuildChainDeps, 'fakeScripts' | 'fetch'> & {
+    exposeChain?: ChainSink;
+    exposeUnderstandChain?: ChainSink;
+  },
 ): void {
-  const chain = buildLimitedChain(config, {
+  const slots = new Map<string, Semaphore>();
+  const chainDeps: LimitedChainDeps = {
     db: app.db,
     now: app.now,
     logger: app.log,
     fakeScripts: deps.fakeScripts,
     fetch: deps.fetch,
-  });
+    slots,
+  };
+  const chain = buildLimitedChain(config, chainDeps);
+  // CR-3: same provider definitions, budgets and slots; its own order (COACH_UNDERSTAND_PROVIDERS) and timeout.
+  const understandChain = buildLimitedChain(
+    { ...config, providers: config.understand.providers, timeoutMs: config.understand.timeoutMs },
+    // A slot wait must fit inside the shorter understanding timeout.
+    { ...chainDeps, slotWaitMs: Math.min(config.slotWaitMs, config.understand.timeoutMs - 1) },
+  );
   deps.exposeChain?.(chain);
+  deps.exposeUnderstandChain?.(understandChain);
   const adapter: CoachAdapter = {
     generatePlan: (i, o) => chain.generatePlan(i, o),
     nextSet: (i, o) => chain.nextSet(i, o),
     summarise: (i, o) => chain.summarise(i, o),
+    understand: (i, o) => understandChain.understand(i, o),
   };
-  const coachCall: CoachCall = async (userId, _use, fn) => {
-    await checkCoachUserLimits(app.db, app.now(), config, userId);
+  const coachCall: CoachCall = async (userId, use, fn, ctx) => {
+    if (use === 'understand') {
+      await checkUnderstandLimits(app.db, app.now(), config.understand, userId, ctx?.ip ?? 'unknown');
+    } else {
+      await checkCoachUserLimits(app.db, app.now(), config, userId);
+    }
     return await fn(adapter);
   };
   app.decorate('coachConfig', config);
   app.decorate('coachCall', coachCall);
   app.decorate('coachStatus', () => chain.getStatus());
+  app.decorate(
+    'coachUnderstands',
+    () => config.understand.enabled && config.understand.providers.some((p) => p.kind !== 'rules'),
+  );
 }
 
 /**

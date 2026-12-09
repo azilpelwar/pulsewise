@@ -73,6 +73,54 @@ export const SummarySet = z.object({
 export const SummaryInput = z.object({ sets: z.array(SummarySet).min(1).max(40) });
 export type SummaryInput = z.infer<typeof SummaryInput>;
 
+/**
+ * CR-3 voice understanding. The one input that carries free text: the transcript of ONE spoken answer to a fixed
+ * question. Capped at 200 characters, control and invisible characters removed, never interpolated as instructions
+ * (see prompts/understand.ts). The output carries no free text at all, so the model cannot be used as a chatbot.
+ */
+export const UNDERSTAND_QUESTIONS = ['rpe', 'pain', 'painDetail', 'next'] as const;
+export const UnderstandQuestion = z.enum(UNDERSTAND_QUESTIONS);
+export const MAX_TRANSCRIPT_CHARS = 200;
+export const Transcript = z
+  .string()
+  .max(MAX_TRANSCRIPT_CHARS * 2)
+  // eslint-disable-next-line no-control-regex
+  .transform((s) => s.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').trim())
+  .pipe(z.string().min(1).max(MAX_TRANSCRIPT_CHARS));
+export const UnderstandInput = z.object({
+  question: UnderstandQuestion,
+  transcript: Transcript,
+  exerciseId: ExerciseId.optional(),
+});
+export type UnderstandInput = z.infer<typeof UnderstandInput>;
+
+/** Body parts a pain answer can name. `other` when a place is named that is not in the list; null when none is. */
+export const PAIN_LOCATIONS = [
+  'neck',
+  'shoulder',
+  'upper_back',
+  'lower_back',
+  'chest',
+  'arm',
+  'elbow',
+  'wrist',
+  'hand',
+  'hip',
+  'groin',
+  'thigh',
+  'hamstring',
+  'knee',
+  'calf',
+  'shin',
+  'ankle',
+  'foot',
+  'abdomen',
+  'head',
+  'other',
+] as const;
+export const PainLocation = z.enum(PAIN_LOCATIONS);
+export type PainLocation = z.infer<typeof PainLocation>;
+
 // ---- Outputs (untrusted until parsed) ----
 
 /** Plain text only: no markup, no control characters, and nothing that reads like an instruction to the reader. */
@@ -155,6 +203,31 @@ export type NextSetOutput = z.output<typeof NextSetOutput>;
 export const SummaryOutput = z.object({ bullets: z.array(plainText(160)).min(3).max(5) });
 export type SummaryOutput = z.infer<typeof SummaryOutput>;
 
+/** CR-3: enums, one integer and a confidence. `.strict()`: an extra key (a smuggled message) is invalid output. */
+export const UnderstandOutput = z
+  .object({
+    effort: z.number().int().min(1).max(10).nullable(),
+    pain: Pain.nullable(),
+    painLocation: PainLocation.nullable(),
+    side: z.enum(['left', 'right', 'both']).nullable(),
+    next: z.enum(['nextSet', 'nextExercise', 'finish']).nullable(),
+    command: z.enum(['repeat', 'stop', 'skip']).nullable(),
+    confidence: z.number().min(0).max(1),
+  })
+  .strict();
+export type UnderstandOutput = z.infer<typeof UnderstandOutput>;
+
+/** What the rules provider answers: nothing understood, so the browser's phrase rules decide. */
+export const NOTHING_UNDERSTOOD: UnderstandOutput = {
+  effort: null,
+  pain: null,
+  painLocation: null,
+  side: null,
+  next: null,
+  command: null,
+  confidence: 0,
+};
+
 // ---- Cross-checks against the request (what a schema alone cannot know) ----
 
 export class InvalidOutputError extends Error {
@@ -202,6 +275,7 @@ export const outputParsers = {
   nextSet: (raw: unknown, input: NextSetInput): NextSetOutput =>
     checkNextSet(parse(NextSetOutput, raw), input),
   summarise: (raw: unknown, _input: SummaryInput): SummaryOutput => parse(SummaryOutput, raw),
+  understand: (raw: unknown, _input: UnderstandInput): UnderstandOutput => parse(UnderstandOutput, raw),
 };
 
 function parse<S extends z.ZodType>(schema: S, raw: unknown): z.output<S> {

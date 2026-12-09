@@ -5,7 +5,8 @@ model that runs entirely in the browser (MediaPipe, self-hosted model and WASM, 
 target-pose ghost, speaks short form cues, and keeps a 4-week plan. Between sets a coach plans the programme,
 recommends the next set and summarises each session through an OpenAI-compatible provider chain (local model,
 hosted model) with a deterministic `rules` fallback that always answers. No video or image ever leaves the browser:
-only numbers (reps, effort, pain answer) reach the API. Stack: Node 22, Fastify 5, Postgres 16, React 19 + Vite,
+only numbers (reps, effort, pain answer) reach the API, plus, for signed-in users with a hosted model set up, the text
+of spoken answers after a set (CR-3). Stack: Node 22, Fastify 5, Postgres 16, React 19 + Vite,
 nginx. Production target: https://health.zilpelwar.com (one origin, API under `/api`).
 
 | Landing page | Workout | Session summary |

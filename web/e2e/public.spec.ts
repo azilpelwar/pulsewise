@@ -6,7 +6,8 @@ import { expectNoSeriousAxeViolations } from './helpers/axe';
 import { VIEWPORTS, expectNoOverflow } from './helpers/layout';
 
 const GUEST_KEY = 'pulsewise.guest.v1';
-const PRIVACY_LINE = 'Video never leaves your browser; only numbers reach the server';
+const PRIVACY_LINE =
+  'Video never leaves your browser; only numbers and the text of spoken answers reach the server';
 const CSP_ORIGIN = `http://localhost:${Number(process.env.E2E_CSP_PORT ?? 5175)}`;
 const securityHeaders = readFileSync(new URL('../security-headers.conf', import.meta.url), 'utf8');
 const PRODUCTION_CSP = /add_header\s+Content-Security-Policy\s+"([^"]+)"/.exec(securityHeaders)?.[1] ?? '';

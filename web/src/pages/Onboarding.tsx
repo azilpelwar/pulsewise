@@ -1,3 +1,4 @@
+import { TRANSCRIPT_NOTICE } from '@/content/privacy';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
@@ -195,12 +196,17 @@ function SafetyNotice({
       ) : status.isPending ? (
         <p className="text-sm text-ds-muted">Checking how your data is handled…</p>
       ) : (
-        status.data.sendsDataToProvider && (
-          <p className="text-[15px] text-ds-text">
-            Your numeric set data (reps, effort, pain answer) is sent to {status.data.label} to plan your next
-            set.
-          </p>
-        )
+        <>
+          {status.data.sendsDataToProvider && (
+            <p className="text-[15px] text-ds-text">
+              Your numeric set data (reps, effort, pain answer) is sent to {status.data.label} to plan your
+              next set.
+            </p>
+          )}
+          {status.data.sendsTranscriptToProvider && (
+            <p className="text-[15px] text-ds-text">{TRANSCRIPT_NOTICE}</p>
+          )}
+        </>
       )}
       <Checkbox name="accept" label="I understand and accept" checked={accepted} onChange={setAccepted} />
       <StepButtons next="Continue" disabled={!accepted || !status.data} />

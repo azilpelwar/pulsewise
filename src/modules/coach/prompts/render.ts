@@ -5,8 +5,15 @@
 import { nextSetPrompt } from './next-set.js';
 import { planPrompt } from './plan.js';
 import { summaryPrompt } from './summary.js';
+import { understandPrompt } from './understand.js';
 import type { CoachUse } from '../adapter.js';
-import type { NextSetInput, PlanInput, SummaryInput } from '../schemas.js';
+import {
+  PAIN_LOCATIONS,
+  type NextSetInput,
+  type PlanInput,
+  type SummaryInput,
+  type UnderstandInput,
+} from '../schemas.js';
 
 export interface RenderedPrompt {
   system: string;
@@ -17,6 +24,7 @@ export const PROMPTS = {
   generatePlan: planPrompt,
   nextSet: nextSetPrompt,
   summarise: summaryPrompt,
+  understand: understandPrompt,
 } as const;
 
 const SAFE_TOKEN = /^[a-z][a-z0-9_]{0,39}$/;
@@ -67,4 +75,22 @@ export function renderSummaryPrompt(input: SummaryInput): RenderedPrompt {
   return { system: summaryPrompt.system, user: summaryPrompt.user.replace('{{sets}}', () => lines) };
 }
 
-export const promptUses: readonly CoachUse[] = ['generatePlan', 'nextSet', 'summarise'];
+export const promptUses: readonly CoachUse[] = ['generatePlan', 'nextSet', 'summarise', 'understand'];
+
+/**
+ * CR-3. Numbers and enums go through `safeValue`; the transcript (already capped and stripped of control characters by
+ * the UnderstandInput schema) is JSON-encoded with <, > and & escaped, so it cannot close the <transcript> tag.
+ */
+export function renderUnderstandPrompt(input: UnderstandInput): RenderedPrompt {
+  const transcript = JSON.stringify(input.transcript)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026');
+  return {
+    system: understandPrompt.system.replace('{{locations}}', () => PAIN_LOCATIONS.join(', ')),
+    user: understandPrompt.user
+      .replace('{{question}}', () => safeValue(input.question.toLowerCase()))
+      .replace('{{exercise}}', () => safeValue(input.exerciseId ?? null))
+      .replace('{{transcript}}', () => transcript),
+  };
+}

@@ -143,7 +143,7 @@ and when a tab comes back, single-flight across tabs (Web Locks; one retry witho
 - Content: a card with the rep-counting screenshot (`web/src/assets/rep-counting.png`, hashed by Vite, served from
   the app; taken from the app's own e2e run with Chrome's test camera and the recorded squat landmarks; alt text and
   a caption that say so) beside a "How it works" card (4 numbered steps); a card with a lock `IconWell` and the h2
-  "Video never leaves your browser; only numbers reach the server" plus "What is stored" → `/privacy`; a muted line
+  "Video never leaves your browser; only numbers and the text of spoken answers reach the server" plus "What is stored" → `/privacy`; a muted line
   "Not medical advice. Stop if you feel pain." → `/disclaimer`.
 - States: static, no loading, empty or error state (no data call). Two variants: new visitor / returning visitor.
 

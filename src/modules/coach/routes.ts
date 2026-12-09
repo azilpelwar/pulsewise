@@ -1,8 +1,8 @@
 import type { FastifyPluginAsync, FastifyReply } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { ExerciseId } from './schemas.js';
-import { nextSet, summarise } from './service.js';
+import { ExerciseId, UnderstandInput, UnderstandOutput } from './schemas.js';
+import { nextSet, summarise, understand } from './service.js';
 
 const nextSetBody = z.object({
   sessionId: z.uuid(),
@@ -22,6 +22,7 @@ const nextSetResponse = z.object({
   source: z.string(),
 });
 const summaryResponse = z.object({ bullets: z.array(z.string()), source: z.string() });
+const understandResponse = UnderstandOutput.extend({ source: z.string() });
 
 /** A client that hangs up cancels the model call (the chain then answers from rules, and the answer is dropped). */
 async function withAbort<T>(reply: FastifyReply, fn: (signal: AbortSignal) => Promise<T>): Promise<T> {
@@ -47,6 +48,25 @@ export const coachRoutes: FastifyPluginAsync = async (app) => {
     '/coach/next-set',
     { ...auth, schema: { body: nextSetBody, response: { 200: nextSetResponse } } },
     (req, reply) => withAbort(reply, (signal) => nextSet(deps, req.user.id, req.body, { signal })),
+  );
+
+  // CR-3. Signed-in users only (guests use the browser's phrase rules). Its own limits: per IP per minute, per user per
+  // hour and per day (COACH_UNDERSTAND_*), never the FR-36 coach limit.
+  r.post(
+    '/coach/understand',
+    { ...auth, schema: { body: UnderstandInput, response: { 200: understandResponse } } },
+    (req, reply) =>
+      withAbort(reply, (signal) =>
+        understand(
+          { ...deps, understands: app.coachUnderstands, log: req.log },
+          req.user.id,
+          req.ip,
+          req.body,
+          {
+            signal,
+          },
+        ),
+      ),
   );
 
   r.post(

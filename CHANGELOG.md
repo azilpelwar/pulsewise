@@ -5,6 +5,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (CR-3: free spoken answers understood by the coach model)
+- `POST /api/coach/understand`: signed-in users' free post-set answers ("my left knee felt a bit off on the last
+  few") are read by the coach model into effort, pain, where it hurts, side, next step or a command. Enums only out;
+  transcript ≤ 200 characters in. Model-agnostic: own provider order `COACH_UNDERSTAND_PROVIDERS` (default
+  `COACH_PROVIDERS`), timeout `COACH_UNDERSTAND_TIMEOUT_MS` (2000, below the browser's 2.5 s wait).
+- Abuse limits for it, separate from the coach limit: `COACH_UNDERSTAND_USER_HOURLY_LIMIT` (120),
+  `COACH_UNDERSTAND_USER_DAILY_LIMIT` (400), `COACH_UNDERSTAND_IP_MINUTE_LIMIT` (30); provider daily caps shared with
+  the coach; kill switch `COACH_UNDERSTAND_ENABLED=no`.
+- `GET /api/coach/status` adds `understandsSpeech` and `sendsTranscriptToProvider`.
+- Workout: the phrase rules still read every answer first and decide alone for guests, short answers, pain words and
+  commands; the model fills gaps and can only make a pain answer more cautious. The pain stop caption names the body
+  part when one was heard.
+- Disclosure on Onboarding, Settings and Privacy; the landing line is now "Video never leaves your browser; only
+  numbers and the text of spoken answers reach the server".
+- No migration. Backward compatible: existing endpoints and responses unchanged apart from the two new status fields.
+
 ### Changed (build and docs housekeeping)
 - `npm --prefix web run build` prepares the self-hosted MediaPipe files and the Credits licence file once, not twice:
   the Vite plugin in `web/vite.config.ts` is the only caller of `copy-mediapipe.mjs` and `third-party-licenses.mjs`

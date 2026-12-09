@@ -15,7 +15,7 @@ describe('Privacy (CR-2.3)', () => {
     expect(
       screen.getByRole('heading', {
         level: 2,
-        name: 'Video never leaves your browser; only numbers reach the server',
+        name: 'Video never leaves your browser; only numbers and the text of spoken answers reach the server',
       }),
     ).toBeInTheDocument();
     expect(screen.getByText(/No video, image or audio recording is sent/)).toBeInTheDocument();

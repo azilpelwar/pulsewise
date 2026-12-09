@@ -26,7 +26,14 @@ import { createFakeProvider, type FakeScript } from './providers/fake.js';
 import { createOpenAiCompatibleProvider } from './providers/openai.js';
 import { ProviderError, ProviderSkippedError } from './providers/errors.js';
 import { createRulesProvider, rulesNextSet, rulesSummary, templatePlan } from './providers/rules.js';
-import { InvalidOutputError, NextSetInput, PlanInput, SummaryInput } from './schemas.js';
+import {
+  InvalidOutputError,
+  NextSetInput,
+  NOTHING_UNDERSTOOD,
+  PlanInput,
+  SummaryInput,
+  UnderstandInput,
+} from './schemas.js';
 
 export interface ChainOptions {
   timeoutMs: number;
@@ -113,6 +120,16 @@ export class ProviderChain implements CoachAdapter {
       o,
       (p, signal) => p.summarise(input, { signal }),
       () => rulesSummary(input),
+    );
+  }
+
+  async understand(rawInput: UnderstandInput, o?: CoachCallOptions) {
+    const input = UnderstandInput.parse(rawInput);
+    return await this.run(
+      'understand',
+      o,
+      (p, signal) => p.understand(input, { signal }),
+      () => ({ ...NOTHING_UNDERSTOOD }),
     );
   }
 

@@ -6,7 +6,8 @@ import { Card, CardHeader, Icon, IconWell, PageShell, buttonClasses } from '@/co
 import { GUEST_EXERCISES, guestStore } from '@/data/guestStore';
 
 /** The line Ankur asked for, word for word (CR-2.2). */
-export const PRIVACY_LINE = 'Video never leaves your browser; only numbers reach the server';
+export const PRIVACY_LINE =
+  'Video never leaves your browser; only numbers and the text of spoken answers reach the server';
 
 const linkClass = 'font-medium text-ds-accent-text underline-offset-4 hover:underline';
 

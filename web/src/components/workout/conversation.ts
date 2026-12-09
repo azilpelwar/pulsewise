@@ -3,8 +3,13 @@
 // everything before it has been said. No React, no browser APIs: the caller passes `say` and the callbacks.
 import {
   createSetDialog,
+  describeSpot,
   messages,
+  shouldAskModel,
+  type AnswerKind,
   type DialogEvent,
+  type ModelReading,
+  type PainSpot,
   type MessageChoice,
   type NextStep,
   type PainAnswer,
@@ -29,6 +34,8 @@ export interface ConversationResult {
   rpe: number | null;
   pain: PainAnswer | null;
   next: NextStep;
+  /** CR-3: where it hurts, when the coach model heard a body part. */
+  painLocation?: PainSpot;
 }
 
 export interface ConversationHooks {
@@ -43,6 +50,12 @@ export interface ConversationHooks {
    * set can be saved at once. `rpe` is the answer given before it (null when skipped).
    */
   onPainStop?: (rpe: number | null) => void;
+  /**
+   * CR-3: the coach model's reading of a free answer, or null (off, slow, refused, unsure). Only signed-in users
+   * with a model configured get one; without this hook the phrase rules decide alone. Must not reject, and should
+   * give up after a short timeout: the conversation waits for it before answering.
+   */
+  understand?: (kind: AnswerKind, transcript: string) => Promise<ModelReading | null>;
 }
 
 const EMPTY: CaptionState = {
@@ -60,6 +73,13 @@ export class PostSetConversation {
   private expecting = false;
   private closed = false;
   private caption: CaptionState = EMPTY;
+  /** The question the last `listen` opened (a late answer after `waitForTap` still counts). */
+  private kind: AnswerKind | null = null;
+  /** Bumped by every transcript and tap: a model reading that arrives after a newer input is dropped. */
+  private turn = 0;
+  private thinking = false;
+  /** Answers heard while the model reads an earlier one: handled in order once it is back (none is dropped). */
+  private queued: string[] = [];
 
   constructor(
     private readonly hooks: ConversationHooks,
@@ -76,12 +96,38 @@ export class PostSetConversation {
   /** A final transcript from the recogniser. */
   hear(transcript: string): void {
     if (this.closed) return;
-    this.feed(this.dialog.hear(transcript));
+    if (this.thinking) {
+      this.queued.push(transcript);
+      return;
+    }
+    const turn = ++this.turn;
+    const kind = this.kind;
+    if (!this.hooks.understand || !kind || !shouldAskModel(kind, transcript)) {
+      this.thinking = false;
+      this.feed(this.dialog.hear(transcript));
+      return;
+    }
+    // Free answer: ask the model, then let the dialog combine its reading with the phrase rules.
+    this.thinking = true;
+    void this.hooks
+      .understand(kind, transcript)
+      .catch(() => null)
+      .then((reading) => {
+        if (this.closed || turn !== this.turn) return;
+        this.thinking = false;
+        this.feed(this.dialog.hear(transcript, reading));
+        const next = this.queued.shift();
+        if (next !== undefined) this.hear(next);
+      });
   }
 
   /** A button: the choice id. */
   tap(choice: string): void {
     if (this.closed) return;
+    // A tap is the user's explicit answer: it replaces a reading still on its way and anything said meanwhile.
+    this.turn++;
+    this.thinking = false;
+    this.queued = [];
     this.feed(this.dialog.tap(choice));
   }
 
@@ -90,7 +136,7 @@ export class PostSetConversation {
    * only while the microphone hears.
    */
   tick(ms: number): void {
-    if (this.closed || this.speaking > 0 || !this.expecting) return;
+    if (this.closed || this.speaking > 0 || !this.expecting || this.thinking) return;
     this.feed(this.dialog.tick(ms));
   }
 
@@ -125,7 +171,11 @@ export class PostSetConversation {
           if (e.key === 'painStop') this.hooks.onPainStop?.(e.rpe ?? null);
           if (e.choices.length > 0)
             this.setCaption({ ...this.caption, prompt: e.prompt, choices: e.choices, waitingForTap: false });
-          else this.setCaption({ ...this.caption, note: e.prompt });
+          else
+            this.setCaption({
+              ...this.caption,
+              note: e.painLocation ? `${e.prompt} Noted: ${describeSpot(e.painLocation)}.` : e.prompt,
+            });
           break;
         case 'say':
           this.speaking++;
@@ -133,12 +183,14 @@ export class PostSetConversation {
           break;
         case 'listen':
           this.expecting = true;
+          this.kind = e.kind;
           break;
         case 'waitForTap':
           this.expecting = true;
           this.setCaption({ ...this.caption, waitingForTap: true });
           break;
         case 'needRecommendation': {
+          this.kind = null;
           const { rpe, pain } = e;
           this.then(async () => {
             const rec = await this.hooks.recommend(rpe, pain);
@@ -147,8 +199,11 @@ export class PostSetConversation {
           break;
         }
         case 'result': {
-          const { rpe, pain, next } = e;
-          this.then(() => this.hooks.onResult({ rpe, pain, next }));
+          this.kind = null;
+          const { rpe, pain, next, painLocation } = e;
+          this.then(() =>
+            this.hooks.onResult({ rpe, pain, next, ...(painLocation ? { painLocation } : {}) }),
+          );
           break;
         }
       }

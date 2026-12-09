@@ -17,7 +17,15 @@ import type { SetLog } from '../sessions/schema.js';
 import type { CoachCall } from './limits.js';
 import { clampRecommendation, type Recommendation } from './guardrails.js';
 import { PAIN_STOP_MESSAGE } from './templates/messages.js';
-import { exerciseMode, ExerciseId, type NextSetInput, type SummaryInput } from './schemas.js';
+import {
+  exerciseMode,
+  ExerciseId,
+  NOTHING_UNDERSTOOD,
+  type NextSetInput,
+  type SummaryInput,
+  type UnderstandInput,
+  type UnderstandOutput,
+} from './schemas.js';
 
 export interface CoachServiceDeps {
   db: Queryable;
@@ -176,4 +184,41 @@ export async function summarise(
   const summary = { bullets: answer.result.bullets, source: answer.source };
   await saveSessionSummary(deps.db, userId, req.sessionId, summary);
   return summary;
+}
+
+export interface UnderstandDeps extends CoachServiceDeps {
+  /** False when the kill switch is off or the understanding chain has no model provider. */
+  understands: () => boolean;
+  log?: { info(obj: Record<string, unknown>, msg: string): void };
+}
+
+/**
+ * CR-3: one spoken answer → enums. When the feature is off (kill switch, or rules only) the answer is "nothing
+ * understood" at once, without counting toward any limit, so the browser falls back to its phrase rules. The model
+ * never decides an outcome: the browser keeps the most cautious pain reading of the model and its own rules, and
+ * FR-31 still stops the exercise on any pain. Logs carry the user id, source and latency, never the transcript.
+ */
+export async function understand(
+  deps: UnderstandDeps,
+  userId: string,
+  ip: string,
+  input: UnderstandInput,
+  opts: { signal?: AbortSignal } = {},
+): Promise<UnderstandOutput & { source: string }> {
+  if (!deps.understands()) return { ...NOTHING_UNDERSTOOD, source: 'rules' };
+  const started = Date.now();
+  const answer = await deps.coachCall(userId, 'understand', (coach) => coach.understand(input, opts), { ip });
+  if (opts.signal?.aborted) throw abortError(opts.signal);
+  deps.log?.info(
+    {
+      use: 'understand',
+      userId,
+      question: input.question,
+      chars: input.transcript.length,
+      source: answer.source,
+      latencyMs: Date.now() - started,
+    },
+    'coach understand',
+  );
+  return { ...answer.result, source: answer.source };
 }
