@@ -1,5 +1,7 @@
-# Copied by /scaffold. Every pull request runs the definition of done (make check, e2e included when web/ exists),
-# the spec audit's format and coverage check (inside make check), and a secret scan.
+# First copied by /scaffold, then changed for this project. Every pull request runs the definition of done, split so
+# it finishes sooner: `check` is make check without the browser tests, `e2e` is the browser tests in three parts, and
+# `secrets` is the secret scan. A push to main runs the same jobs, unless exactly this code already passed them in its
+# pull request.
 name: CI
 on:
   pull_request:
@@ -7,29 +9,109 @@ on:
     branches: [main]
 permissions:
   contents: read
+# A new push to a pull request cancels its older run. Runs on main are never cancelled (one group per commit).
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 jobs:
-  check:
+  # Push to main only: skip=true when the merged pull request's head commit passed this workflow and nothing differs
+  # from what was tested. Anything missing, unexpected or failing leaves skip=false, and the checks run.
+  already-tested:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      skip: ${{ steps.compare.outputs.skip }}
+    steps:
+      - id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          run_checks() { echo "Running the checks: $1"; echo "skip=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          api() { gh api "repos/$REPO/$1" --jq "$2"; }
+
+          head=$(api "commits/$SHA/pulls" "[.[] | select(.merged_at != null and .merge_commit_sha == \"$SHA\")][0].head.sha // empty") \
+            || run_checks "could not look up the pull request"
+          [ -n "$head" ] || run_checks "this commit is not the merge of a pull request"
+
+          # The newest run counts, so an older pass never hides a later failure or a run that is still going.
+          result=$(api "actions/workflows/ci.yml/runs?event=pull_request&head_sha=$head&per_page=1" '.workflow_runs[0].conclusion // "none"') \
+            || run_checks "could not look up the pull request's run"
+          [ "$result" = success ] || run_checks "the pull request's last run on $head: $result"
+
+          head_tree=$(api "git/commits/$head" .tree.sha) || run_checks "could not read $head"
+          main_tree=$(api "git/commits/$SHA" .tree.sha) || run_checks "could not read $SHA"
+          [ -n "$head_tree" ] && [ "$head_tree" = "$main_tree" ] || run_checks "main differs from the pull request's head"
+
+          # A pull request run tests its head merged with main as main was then. That equals the head only if the head
+          # already contained main.
+          behind=$(api "compare/$BEFORE...$head" .behind_by) || run_checks "could not compare with main before the merge"
+          [ "$behind" = 0 ] || run_checks "the pull request was $behind commits behind main"
+
+          echo "Skipping the checks: $head has the same files and passed in its pull request."
+          echo "skip=true" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: already-tested
+    if: ${{ !cancelled() && needs.already-tested.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
       - run: npm ci
-      - run: '[ ! -f web/package.json ] || npm ci --prefix web'
-      - run: '[ ! -f web/package.json ] || npx --prefix web playwright install --with-deps chromium'
-      # e2e sign-in reads the emailed code from Mailpit (D-46); make check starts only Postgres.
-      - run: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait mailpit
+      - run: npm ci --prefix web
       # make check starts Postgres itself (make db: docker compose, 127.0.0.1:DB_DEV_PORT from harness.env).
-      - run: FORCE=1 CHECK_SCOPE=full make check
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - run: SKIP_E2E=1 FORCE=1 CHECK_SCOPE=full make check
+
+  e2e:
+    needs: already-tested
+    if: ${{ !cancelled() && needs.already-tested.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          name: screenshots
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix web
+      - run: npx --prefix web playwright install --with-deps chromium
+      - run: make db
+      # Sign-in reads the emailed code from Mailpit (D-46).
+      - run: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait mailpit
+      - run: npm --prefix web run e2e -- --shard=${{ matrix.shard }}/3
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: screenshots-${{ matrix.shard }}
           path: .harness/screenshots/
           if-no-files-found: ignore
+
   secrets:
+    needs: already-tested
+    if: ${{ !cancelled() && needs.already-tested.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     # gitleaks-action lists the PR's commits through the API, which needs pull-requests: read.
     permissions:

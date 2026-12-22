@@ -1,28 +1,57 @@
-# Copied by /scaffold to .github/dependabot.yml. Remove the /web entries for an API-only project.
-# Minor and patch updates come as one grouped PR per directory; each major comes alone, because a major can change
-# APIs and gets its own story card (/deps). Security updates are opened as soon as an alert appears.
+# First copied by /scaffold, then changed for this project: version updates once a month, one pull request for minor
+# and patch updates and one for majors per directory. CI runs in full on each, browser tests included.
+# - rebase-strategy disabled: otherwise every merge to main rebases, and retests, every open pull request. To rebase
+#   one by hand, comment "@dependabot rebase" on it.
+# - TypeScript and Node majors are ignored: they are planned upgrades (Node: package.json engines, CI, both images).
+# - Security updates do not follow this schedule: they open as soon as an alert appears, if Dependabot alerts and
+#   security updates are switched on in the repository settings.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
-    schedule: { interval: weekly }
-    open-pull-requests-limit: 5
+    schedule: { interval: monthly }
+    rebase-strategy: disabled
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+      major:
+        update-types: [major]
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: npm
     directory: /web
-    schedule: { interval: weekly }
-    open-pull-requests-limit: 5
+    schedule: { interval: monthly }
+    rebase-strategy: disabled
+    # MediaPipe stays out of the groups: an update also needs `npm run copy-mediapipe` and its new manifest committed,
+    # so CI fails on it until someone does that, and it would hold back everything grouped with it.
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+        exclude-patterns: ['@mediapipe/tasks-vision']
+      major:
+        update-types: [major]
+        exclude-patterns: ['@mediapipe/tasks-vision']
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: docker
     directory: /
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
+    rebase-strategy: disabled
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
+    rebase-strategy: disabled
     groups:
-      actions:
-        patterns: ['*']
+      minor-and-patch:
+        update-types: [minor, patch]
+      major:
+        update-types: [major]
