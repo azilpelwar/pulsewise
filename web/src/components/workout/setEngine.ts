@@ -2,7 +2,13 @@
 // pieces (pose smoothing, SetupChecker, Calibrator, TrackingMonitor, SetSession) and runs inside the frame loop, so
 // it never touches React state. The screen reads `snapshot` a few times per second; the object only changes (and
 // `version` only goes up) when something the screen shows changes, never once per frame.
-import { getExercise, type ExerciseDefinition, type ExerciseId, type Keyframe } from '@shared/exercises';
+import {
+  getExercise,
+  type ExerciseDefinition,
+  type ExerciseId,
+  type FormRule,
+  type Keyframe,
+} from '@shared/exercises';
 import {
   Calibrator,
   LM,
@@ -15,6 +21,8 @@ import {
   type Calibration,
   type Ghost,
   type Pose,
+  type RepPhase,
+  type RuleResult,
   type SessionEvent,
   type SessionUpdate,
   type SetEndReason,
@@ -200,6 +208,8 @@ export class SetEngine {
   private absentSince: number | null = null;
   private ghostKf: Keyframe | null = null;
   private lastT = 0;
+  /** Frame width / height of the camera the engine is watching (it can change, see switchView). */
+  private aspect: number;
   private autoEndCount = 0;
   private angleNow: number | null = null;
   private visibilityNow: number | null = null;
@@ -216,6 +226,7 @@ export class SetEngine {
     const def = getExercise(opts.exerciseId);
     if (!def) throw new Error(`Unknown exercise ${opts.exerciseId}`);
     this.def = def;
+    this.aspect = opts.aspect;
     this.repVoice = opts.repVoice;
     const reqs = (opts.kneesDown && def.variants?.knees.requiredLandmarks) || def.requiredLandmarks;
     this.required = toLandmarkIndices(reqs);
@@ -241,6 +252,40 @@ export class SetEngine {
   /** The label for the developer overlay: the rep state machine while counting, else the phase. */
   get stateLabel(): string {
     return this.snap.phase === 'counting' ? (this.lastUpdate?.state.phase ?? 'unknown') : this.snap.phase;
+  }
+
+  /** Where the rep counter is, for rules judged on another camera. */
+  get repPhase(): RepPhase {
+    return this.lastUpdate?.state.phase ?? 'unknown';
+  }
+
+  /**
+   * The next frames come from another camera (CR-4). Before counting, the setup check starts again on it. While
+   * counting, the count carries on; the ghost is gone until the next set, because it was measured in the old picture.
+   */
+  switchView(aspect: number): void {
+    this.aspect = aspect;
+    if (this.snap.phase === 'counting') {
+      this.smoother = new PoseSmoother();
+      this.makeChecks();
+      this.calibration = null;
+      this.ghostKf = null;
+      this.absentSince = null;
+      this.trackingReason = null;
+      this.session!.switchView(aspect);
+      this.refresh();
+    } else if (this.snap.phase === 'setup' || this.snap.phase === 'calibrating') {
+      this.resetParts();
+      this.set('setup');
+    }
+  }
+
+  /** Rules another camera sees broken right now (an empty result clears them). */
+  reportView(tMs: number, result: RuleResult, rules: readonly FormRule[]): void {
+    if (this.snap.phase !== 'counting') return;
+    // Paused: nothing new is judged, but a warning that is over goes away.
+    if (this.snap.status !== 'running' && result.active.length > 0) return;
+    this.apply(this.session!.reportView(tMs, result, rules));
   }
 
   /** Start the setup check (the user pressed Start set). */
@@ -424,25 +469,29 @@ export class SetEngine {
       kneesDown: this.opts.kneesDown,
       targetReps: this.opts.targetReps,
       targetHoldMs: this.opts.targetSeconds !== undefined ? this.opts.targetSeconds * 1000 : undefined,
-      aspect: this.opts.aspect,
+      aspect: this.aspect,
       repVoice: this.repVoice,
     });
   }
 
-  private resetParts(): void {
+  private makeChecks(): void {
     const o = this.opts;
-    this.smoother = new PoseSmoother();
     this.checker = new SetupChecker({
       requiredLandmarks:
         (o.kneesDown && this.def.variants?.knees.requiredLandmarks) || this.def.requiredLandmarks,
       orientation: this.def.view,
-      aspect: o.aspect,
+      aspect: this.aspect,
     });
-    this.calibrator = new Calibrator({ aspect: o.aspect });
     this.monitor = new TrackingMonitor({
       requiredLandmarks:
         (o.kneesDown && this.def.variants?.knees.requiredLandmarks) || this.def.requiredLandmarks,
     });
+  }
+
+  private resetParts(): void {
+    this.smoother = new PoseSmoother();
+    this.makeChecks();
+    this.calibrator = new Calibrator({ aspect: this.aspect });
     this.session = null;
     this.calibration = null;
     this.manualPause = false;
@@ -520,7 +569,7 @@ export class SetEngine {
       anchor,
       anchorJoint: def.anchor,
       facing: this.facing,
-      aspect: this.opts.aspect,
+      aspect: this.aspect,
     });
   }
 

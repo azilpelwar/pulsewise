@@ -2,6 +2,7 @@ import { TRANSCRIPT_NOTICE } from '@/content/privacy';
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
+import { allRules } from '@shared/exercises';
 import type { ExerciseDefinition, FormRule } from '@shared/exercises/types';
 import { ApiError } from '@/api/client';
 import type { CoachStatus, Profile, ProfileSettings, ProfileUpdate } from '@/api/types';
@@ -476,7 +477,9 @@ function Thresholds() {
       </Alert>
     );
   }
-  const rows = exercises.data.items.flatMap((exercise) => exercise.rules.map((rule) => ({ exercise, rule })));
+  const rows = exercises.data.items.flatMap((exercise) =>
+    allRules(exercise).map((rule) => ({ exercise, rule })),
+  );
   return (
     <div className="-mx-6 border-y border-ds-border">
       <DataTable

@@ -307,3 +307,12 @@ dropped: "If those are stale or older ones, you can ignore those"). Every screen
 - [x] CR-2.3 About, Privacy, Disclaimer, Credits without sign-in — slice public-pages-and-name — test web/e2e/public.spec.ts:opens without signing in and makes no call that needs an account
 - [ ] CR-2.4 spec-audit re-run — deferred to Ankur (his review step)
 - [ ] CR-2.5 no-account demo — deferred, superseded by guest mode — test web/e2e/guest.spec.ts:does a starter workout as a guest without any API call but config
+
+### CR-4 Phones as extra camera angles
+
+| Item | Status | Where |
+|---|---|---|
+| CR-4.1 – CR-4.7 | built in one step (new module, no change to built endpoints) | ST-28 |
+
+Trap list: phone and computer clocks differ (`PhoneClock`); a leading phone that goes silent must still pause the set; frames
+must never be logged; the proxy in front must allow WebSockets (docs/DEPLOY.md §3).

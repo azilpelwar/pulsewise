@@ -32,6 +32,12 @@ export default function Privacy() {
             worked out from your movement, such as reps, timings and joint angles.
           </p>
           <p>
+            If you add a phone as an extra camera, the same model runs on the phone. The phone sends the
+            positions of 33 body points, not its picture, through this site&apos;s server to your workout
+            screen. The server passes them on and does not store them. It keeps a random code for the
+            connection, as a hash and without your name, that stops working after 3 hours at most.
+          </p>
+          <p>
             The pose model and its runtime are served from this site, and the page only connects to this
             site&apos;s own server.
           </p>
@@ -39,8 +45,9 @@ export default function Privacy() {
 
         <ContentSection id="guest" title="Without an account">
           <p>
-            Nothing about your workouts is sent to the server. The page only asks the server for the app name
-            and whether you are signed in. This browser&apos;s local storage keeps:
+            Your workouts are not sent to the server. The page only asks the server for the app name and
+            whether you are signed in, and passes body points through it if you add a phone camera. This
+            browser&apos;s local storage keeps:
           </p>
           <ul className="list-disc space-y-1 pl-5">
             <li>your answers to the safety notice and readiness questions, and when you accepted them;</li>
@@ -48,8 +55,16 @@ export default function Privacy() {
               your workouts: exercise, targets, and for each set the reps, partial reps, hold time, rep
               timings and joint angles, form issues, effort (1 to 10) and pain answer;
             </li>
-            <li>your voice and camera settings, and your light or dark theme choice.</li>
+            <li>your voice and camera settings, and your light or dark theme choice</li>
+            <li>
+              if you use a phone as an extra camera, on the computer and on the phone: the random codes that
+              connect the two, until the workout ends or 3 hours have passed.
+            </li>
           </ul>
+          <p>
+            The server also keeps short-lived counters by IP address, so requests cannot flood it, and its
+            request log (see below).
+          </p>
           <p>
             Clearing this site&apos;s data in your browser removes all of it. When you first sign in on this
             browser, these workouts and answers are moved to your account and removed from the browser.

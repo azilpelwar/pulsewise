@@ -9,8 +9,9 @@ import {
   type ReactNode,
 } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import type { PhoneSlot } from '@shared/camera-link';
 import { NEXT_SET_MESSAGES } from '@shared/coach';
-import { getExercise, type ExerciseDefinition } from '@shared/exercises';
+import { allRules, getExercise, type ExerciseDefinition } from '@shared/exercises';
 import { ApiError } from '@/api/client';
 import type { Pain, Recommendation, SessionDetail } from '@/api/types';
 import { importGuestData } from '@/data/importGuest';
@@ -18,6 +19,7 @@ import { useHomePath } from '@/hooks/useHomePath';
 import type { WorkoutDataPort } from '@/data/port';
 import { Alert, Button, Dialog, SkeletonCard } from '@/components/ui';
 import { createBrightnessSampler } from '@/components/workout/brightness';
+import { useHostLink, type PhoneFrame } from '@/camera-link/useHostLink';
 import { CameraStage } from '@/components/workout/CameraStage';
 import { SMALL_SCREEN_MESSAGE } from '@/components/workout/cameraMessages';
 import { PostSetConversation, type CaptionState } from '@/components/workout/conversation';
@@ -25,6 +27,9 @@ import { DialogCaption } from '@/components/workout/DialogCaption';
 import { DevOverlay, type DevMetrics } from '@/components/workout/DevOverlay';
 import { ExerciseIntro } from '@/components/workout/ExerciseIntro';
 import { afterSet, locateProgress, type Position } from '@/components/workout/flow';
+import { MultiView, type ViewState } from '@/components/workout/multiView';
+import { PhoneCameras, frontChecksText } from '@/components/workout/PhoneCameras';
+import { PhoneInsets, drawInset } from '@/components/workout/PhoneInsets';
 import { RestTimer } from '@/components/workout/RestTimer';
 import { SetCommands } from '@/components/workout/SetCommands';
 import { SetEngine, type EngineSnapshot } from '@/components/workout/setEngine';
@@ -49,7 +54,7 @@ import { useWorkoutSettings } from '@/hooks/useWorkoutSettings';
 import type { ReadAloudState } from '@/pages/SessionSummary';
 import { toSetLogBody, type SetSummary } from '@/vision/core';
 import { drawFailingJoints, drawGhost } from '@/vision/draw';
-import { FixtureSource, fixtureEnabled, fixtureReps } from '@/vision/fixtureSource';
+import { FixtureSource, fixtureEnabled, fixtureReps, fixtureView } from '@/vision/fixtureSource';
 import type { PoseDetector } from '@/vision/landmarker';
 import { flushPending, pendingSets, saveSet } from '@/vision/pendingSets';
 import {
@@ -217,6 +222,8 @@ function initialFlow(session: SessionDetail): Flow {
 }
 
 const noop = () => undefined;
+const aspectOf = (video: HTMLVideoElement | null) =>
+  video && video.videoWidth > 0 && video.videoHeight > 0 ? video.videoWidth / video.videoHeight : 16 / 9;
 const RETRY_MIN_MS = 5_000;
 const RETRY_MAX_MS = 5 * 60_000;
 
@@ -251,6 +258,9 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
 
   // ---- refs the frame loop reads (never React state inside the loop) ----
   const engineRef = useRef<SetEngine | null>(null);
+  /** CR-4: every camera's frames go through here; it picks the one the engine watches. */
+  const [cameras] = useState(() => new MultiView());
+  const [views, setViews] = useState<ViewState[]>([]);
   const fixtureRef = useRef<FixtureSource | null>(null);
   const metricsRef = useRef<{ current: Pick<DevMetrics, 'angle' | 'state' | 'visibility'> } | null>(null);
   const showGhostRef = useRef(showGhost);
@@ -281,11 +291,12 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
   useEffect(() => {
     if (!fixtureOn) return;
     let alive = true;
-    void FixtureSource.create(exerciseId as ExerciseDefinition['id'], { reps: fixtureReps(search) }).then(
-      (src) => {
-        if (alive) fixtureRef.current = src;
-      },
-    );
+    void FixtureSource.create(exerciseId as ExerciseDefinition['id'], {
+      reps: fixtureReps(search),
+      view: fixtureView(search),
+    }).then((src) => {
+      if (alive) fixtureRef.current = src;
+    });
     return () => {
       alive = false;
     };
@@ -294,9 +305,15 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
   const onFrame = useCallback(
     (f: WorkoutFrame) => {
       const engine = engineRef.current;
+      const brightness = fixtureRef.current || !engine ? null : sampler(f.video, f.timeMs);
+      const r = cameras.frame('main', {
+        tMs: f.timeMs,
+        pose: f.pose,
+        poses: f.poses,
+        brightness,
+        aspect: aspectOf(f.video),
+      });
       if (!engine) return;
-      const brightness = fixtureRef.current ? null : sampler(f.video, f.timeMs);
-      const r = engine.frame({ tMs: f.timeMs, pose: f.pose, poses: f.poses, brightness });
       if (metricsRef.current)
         metricsRef.current.current = {
           angle: engine.angle,
@@ -307,8 +324,24 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
       if (showGhostRef.current && r.ghost) drawGhost(f.ctx, r.ghost, draw);
       if (showSkeletonRef.current && r.failing.length) drawFailingJoints(f.ctx, r.failing, draw);
     },
-    [sampler],
+    [sampler, cameras],
   );
+  // CR-4: phones as extra cameras. Their poses arrive here; their video never does.
+  const insets = useRef(new Map<PhoneSlot, HTMLCanvasElement>());
+  const onPhoneFrame = (slot: PhoneSlot, f: PhoneFrame) => {
+    const r = cameras.frame(slot, f);
+    const canvas = insets.current.get(slot);
+    if (canvas) drawInset(canvas, f, r, { skeleton: showSkeletonRef.current, ghost: showGhostRef.current });
+  };
+  const phoneLink = useHostLink(session.id, onPhoneFrame);
+  const { phones } = phoneLink;
+  useEffect(() => {
+    for (const slot of [1, 2] as const) if (!phones.some((p) => p.slot === slot)) cameras.drop(slot);
+  }, [phones, cameras]);
+  const setInset = useCallback((slot: PhoneSlot, el: HTMLCanvasElement | null) => {
+    if (el) insets.current.set(slot, el);
+    else insets.current.delete(slot);
+  }, []);
   // Voice input on (the default, CR-1.14): the voice-first workout. Off: the click flow (D-42).
   const voiceOn = settings.voiceInput;
   const camera = useWorkoutCamera({
@@ -324,6 +357,7 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
   const leaveWorkout = () => {
     voiceRef.current?.stop();
     camera.stop();
+    phoneLink.end();
     navigate(home);
   };
   useEffect(() => {
@@ -335,14 +369,18 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
     const id = setInterval(() => {
       const s = engineRef.current?.snapshot ?? null;
       setSnap((prev) => (prev === s ? prev : s));
+      const v = cameras.states(performance.now());
+      setViews((prev) => (JSON.stringify(prev) === JSON.stringify(v) ? prev : v));
     }, 100);
     return () => clearInterval(id);
-  }, []);
+  }, [cameras]);
   // The fixture person starts moving when counting begins (D-16).
   const phase = snap?.phase;
   useEffect(() => {
     if (phase === 'counting') fixtureRef.current?.startMotion(performance.now());
   }, [phase]);
+  const { setPhase: tellPhones } = phoneLink;
+  useEffect(() => tellPhones(phase ?? 'idle'), [phase, tellPhones]);
 
   // ---- voice ----
   const speaker = useMemo(() => new Speaker(), []);
@@ -459,9 +497,7 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
 
   function startSet() {
     if (!def) return;
-    const video = camera.videoRef.current;
-    const aspect =
-      video && video.videoWidth > 0 && video.videoHeight > 0 ? video.videoWidth / video.videoHeight : 16 / 9;
+    const aspect = aspectOf(camera.videoRef.current);
     fixtureRef.current?.stopMotion();
     const engine = new SetEngine({
       exerciseId: def.id,
@@ -476,6 +512,10 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
     });
     engineRef.current = engine;
     engine.begin();
+    cameras.use(engine, {
+      exerciseId: def.id,
+      kneesDown: def.id === 'pushup' && settings.pushupVariant === 'knees',
+    });
     setSnap(engine.snapshot);
     setPrefill(null);
     setFlow((f) => ({ ...f, stage: 'running' }));
@@ -484,6 +524,7 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
   function cancelSet() {
     engineRef.current?.cancel();
     engineRef.current = null;
+    cameras.use(null);
     setSnap(null);
     setFlow((f) => ({ ...f, stage: 'ready' }));
   }
@@ -532,7 +573,7 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
           holdSeconds: summary.holdSeconds,
           repsLeft: summary.repsLeft,
           repsRight: summary.repsRight,
-          topIssue: def.rules.find((r) => r.id === summary.topFormIssue)?.cue ?? null,
+          topIssue: allRules(def).find((r) => r.id === summary.topFormIssue)?.cue ?? null,
         }
       : null;
 
@@ -576,6 +617,7 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
   function feedbackDone(result: { pain: Pain; recommendation: Recommendation | null }) {
     const adv = afterSet(session.blocks, pos.blockIndex, pos.setNumber, result.recommendation, result.pain);
     engineRef.current = null;
+    cameras.use(null);
     setSnap(null);
     setPrefill(null);
     setFlow(
@@ -610,6 +652,7 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
       await port.complete(session.id);
       voiceRef.current?.stop();
       camera.stop();
+      phoneLink.end();
       // CR-1.15: the summary reads its bullets aloud after a voice workout.
       const state: ReadAloudState = { readAloud: true, voice: settings.voice };
       let summaryId: string | null = session.id;
@@ -705,6 +748,7 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
     convRef.current = null;
     setCaption(null);
     engineRef.current = null;
+    cameras.use(null);
     setSnap(null);
     const adv =
       next === 'finish'
@@ -806,6 +850,7 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
     return () => clearTimeout(id);
   }, [introLive, speaker, exerciseName]);
 
+  const leadPhone = views.find((v) => v.lead && v.id !== 'main');
   const cmdStatus =
     stage === 'running' && snap?.phase === 'counting'
       ? snap.status === 'paused'
@@ -884,6 +929,7 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
           intro={stage === 'intro' ? introNode : undefined}
           showPrompt={stage === 'intro' || stage === 'ready' || stage === 'running'}
         >
+          {stage !== 'done' && <PhoneInsets phones={phoneLink.phones} views={views} canvasRef={setInset} />}
           {stage === 'intro' && live && <Overlay>{introNode}</Overlay>}
           {stage === 'rest' && flow.rest && (
             <Overlay>
@@ -952,8 +998,19 @@ function WorkoutFlow({ session, port }: { session: SessionDetail; port: WorkoutD
               cameraLive={live}
               onStartSet={startSet}
               onCancel={cancelSet}
+              watchedBy={leadPhone ? `Phone ${leadPhone.id}` : null}
             />
           )}
+          <PhoneCameras
+            status={phoneLink.status}
+            url={phoneLink.url}
+            phones={phoneLink.phones}
+            error={phoneLink.error}
+            views={views}
+            frontChecks={frontChecksText(def?.frontRules)}
+            onOpen={() => void phoneLink.open()}
+            onRemove={phoneLink.remove}
+          />
           <SetCommands status={cmdStatus} onCommand={(c) => command(c)} />
           <VoiceControls
             settings={settings.voice}

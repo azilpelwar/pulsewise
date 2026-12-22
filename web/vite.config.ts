@@ -66,7 +66,7 @@ export default defineConfig({
     fs: { allow: [path.resolve(here, '..')] },
     // e2e opens the app under a non-localhost http host to get an insecure context (AC-13).
     allowedHosts: ['insecure.test'],
-    proxy: { '/api': { target: apiTarget, changeOrigin: true } },
+    proxy: { '/api': { target: apiTarget, changeOrigin: true, ws: true } },
   },
   test: {
     environment: 'jsdom',

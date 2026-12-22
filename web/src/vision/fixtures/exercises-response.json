@@ -88,6 +88,30 @@
           "severity": "stop",
           "cue": "Slow down and control the movement"
         }
+      ],
+      "frontRules": [
+        {
+          "id": "knees_caving",
+          "name": "Knees caving in",
+          "metric": "knee_ankle_width_ratio",
+          "op": "<",
+          "threshold": 0.8,
+          "phase": "bottom",
+          "minDurationMs": 100,
+          "severity": "warn",
+          "cue": "Push your knees out"
+        },
+        {
+          "id": "leaning_sideways",
+          "name": "Leaning to one side",
+          "metric": "side_lean",
+          "op": ">",
+          "threshold": 10,
+          "phase": "any",
+          "minDurationMs": 300,
+          "severity": "warn",
+          "cue": "Keep your weight even on both sides"
+        }
       ]
     },
     {
@@ -272,6 +296,19 @@
           "minDurationMs": 0,
           "severity": "stop",
           "cue": "Slow down and control the movement"
+        }
+      ],
+      "frontRules": [
+        {
+          "id": "leaning_sideways",
+          "name": "Leaning to one side",
+          "metric": "side_lean",
+          "op": ">",
+          "threshold": 10,
+          "phase": "any",
+          "minDurationMs": 300,
+          "severity": "warn",
+          "cue": "Keep your weight even on both sides"
         }
       ]
     },

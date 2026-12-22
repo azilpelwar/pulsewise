@@ -203,3 +203,29 @@ This CR replaces, for the transcript only, the AB-2 / §8 statement "no user fre
   transcript.
 - **CR-3.12** Evals: a candidate set of utterances for human review; the model choice is `needs-human-data` until it
   passes on Ankur's ground truth.
+
+## CR-4 Phones as extra camera angles (2026-12-22, Ankur)
+
+Requirement as given (chat, 2026-12-22, verbatim):
+
+> Can we use a phone camera as a secondary camera for 2 nd angle for person so that it becomes easy to track and tell what's wrong and right. May be we can have an add secondary camera using a QR code to join the session and have another view for the person one. Even 2 phones could be used - any max 2 devices can join the session for 2 nd view of the person for better angle and hepp
+
+Read as: the computer's camera stays the main one and up to two phones join it. Works for guests too (CR-1.7). Design and
+readings: docs/DECISIONS.md D-51.
+
+### Items
+
+- **CR-4.1** Workout has "Add phone camera": a QR code (and a link to copy) that opens `/camera` on a phone. No account and
+  no app to install. The code works for one workout, at most 3 hours, and stops when the workout ends.
+- **CR-4.2** At most two phones per workout. A third gets a clear refusal. The user can remove a phone; its camera turns off
+  and its place is free again. A dropped connection or a reload takes the same place back.
+- **CR-4.3** Privacy: the pose model runs on the phone. Only body-point numbers go through the server, to that one workout
+  screen; no video, no image, nothing stored or logged. Tokens are random, stored as hashes, and never in a URL a server sees.
+- **CR-4.4** Tracking: the camera with the best side view leads (setup check, calibration, rep count, side-view rules). When
+  it loses the person or goes silent during a set, another camera with a clear side view takes over and the count goes on.
+- **CR-4.5** Front view: a camera facing the user checks what a side view cannot: knees caving in (squat) and leaning to one
+  side (squat, lunge). These are cued, drawn, logged and summarised like the other form rules.
+- **CR-4.6** The Workout screen shows each phone's skeleton in a small picture and says what each phone sees and does; the
+  phone says whether it is connected, which side it sees and how to stand it better.
+- **CR-4.7** Abuse and safety limits: links and joins per IP, sockets per IP and in total, message size and rate, a hello
+  deadline; a phone turns its camera off when the workout ends, when it is removed, or when the computer is gone 5 minutes.

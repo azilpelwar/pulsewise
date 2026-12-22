@@ -58,8 +58,8 @@ export const CUES = {
 // SPEC FR-12 thresholds.
 const HEIGHT_MIN = 0.5;
 const HEIGHT_MAX = 0.9;
-const SIDE_MAX_RATIO = 0.35;
-const FRONT_MIN_RATIO = 0.6;
+export const SIDE_MAX_RATIO = 0.35;
+export const FRONT_MIN_RATIO = 0.6;
 export const DEFAULT_MIN_BRIGHTNESS = 0.2;
 export const SETUP_HOLD_MS = 1500;
 

@@ -15,3 +15,4 @@ export { AppShell, BrandMark, NarrowShell, PageShell, ThemeToggle, type NavItem 
 export { Menu, Popover, type MenuItem } from './Popover';
 export { Alert, Chip, EmptyState, Skeleton, SkeletonCard, SkeletonRows, Spinner, StatusDot } from './States';
 export { ToastProvider, useToast, type ToastOptions } from './Toast';
+export { QrCode } from './QrCode';

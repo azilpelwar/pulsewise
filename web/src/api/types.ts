@@ -290,3 +290,18 @@ export interface Recommendation {
   /** The model provider that answered, or "rules". */
   source: string;
 }
+
+/** POST /api/camera-links (CR-4). */
+export interface CameraLink {
+  hostToken: string;
+  joinToken: string;
+  maxPhones: number;
+  expiresAt: string;
+}
+
+/** POST /api/camera-links/join (CR-4). */
+export interface CameraLinkJoined {
+  phoneToken: string;
+  slot: 1 | 2;
+  expiresAt: string;
+}

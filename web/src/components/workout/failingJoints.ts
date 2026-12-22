@@ -29,6 +29,8 @@ const RULE_TARGET: Record<RuleId, Target> = {
   over_arching: 'hip',
   hips_too_high: 'hip',
   jerky_movement: 'primary',
+  knees_caving: 'knee',
+  leaning_sideways: 'shoulder',
 };
 
 const SIDES: Record<JointName, [number, number]> = {

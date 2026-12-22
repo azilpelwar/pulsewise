@@ -24,6 +24,7 @@ Disclaimer · Credits (also under the Login card) [CR-2.3]. Name: **Pulsewise** 
 | UI-7 | Session summary | `/sessions/:id` | user | `GET /api/sessions/:id`, `POST /api/coach/summary` | AppShell + PageShell |
 | UI-8 | History | `/history` | user | `GET /api/sessions?limit=20&offset=n`, `DELETE /api/sessions/:id` | AppShell + PageShell |
 | UI-9 | Settings | `/settings` | user | `GET/PUT /api/me/profile`, `GET /api/coach/status`, `GET /api/exercises` (thresholds), `DELETE /api/me` (last coach source from client memory) | AppShell + PageShell (narrow content) |
+| UI-12 | Phone camera [CR-4] | `/camera#<token>` | anyone with the code, on a phone | `POST /api/camera-links/join`, socket `/api/camera-links/socket` | **immersive: yes** |
 
 Navigation [CR-1]: every screen opens without an account (guest mode, CR-1.7). On load the app asks
 `POST /api/auth/refresh` (cookie); only a 401 means guest. Any other failure of that first refresh (offline, 5xx, 429)
@@ -106,6 +107,11 @@ and when a tab comes back, single-flight across tabs (Web Locks; one retry witho
   RPE 10 (the cautious value for an unanswered effort); "stop" or "finish" in the middle of the questions saves the
   counted reps with the answers given and RPE 10 / pain "none" for the unanswered ones.
 
+- Phone cameras [CR-4]: side-panel section with "Add phone camera" / "Manage phone cameras" → `Dialog` with the QR code, "Copy
+  link", steps, the connected phones and "Remove". States: making a code, error with "Show a new code", reconnecting, full (no
+  code shown), localhost (phones cannot open it). Each online phone's skeleton sits in a small picture at the top left; the
+  one that counts has the accent border. Calls: `POST /api/camera-links` and the socket, only after the button is pressed.
+
 ## UI-6 Set feedback (dialog)
 - Lead: set summary (reps, partials, avg rep time, top issue as cue text). Primary: Continue.
 - RPE 1–10 radio with labels (1–2 Very easy, 3–4 Easy, 5–6 Moderate, 7–8 Hard, 9 Very hard, 10 Max effort); pain
@@ -161,3 +167,15 @@ and when a tab comes back, single-flight across tabs (Web Locks; one retry witho
 - Credits: MediaPipe Tasks Vision (version from the manifest) and the Pose Landmarker lite model, Apache 2.0 notice
   in a `pre`; Inter (SIL OFL 1.1); Line Awesome icons (MIT, via react-icons); libraries; link to
   `/licenses/third-party.txt` (generated at build by `web/scripts/third-party-licenses.mjs` from node_modules).
+
+## UI-12 Phone camera (immersive) [CR-4]
+- Opened by scanning the code on the Workout screen; rendered outside `AppShell`. Portrait and landscape phones.
+- Primary: "Start camera" (the camera is asked for only then; back camera, never the microphone).
+- Live: video with the skeleton; a panel below with the connection ("Connected as phone 1", "Connecting", "Waiting for your
+  computer"), what this phone sees and how to place it better, what the workout is doing, "Switch camera" and "Stop camera".
+- States: no code (what to scan) · starting · camera errors in phone words · could not join (full, old code, too many tries) ·
+  stopped, with the reason (workout finished, removed, code no longer valid, opened in another tab, no contact with the
+  computer for 5 minutes, hidden for a minute, camera lost, model failed) and "Start camera" again where that can work.
+- Way back: there is no screen to go back to. "Stop camera" ends the phone's part and gives its place back.
+- The phone keeps its place in `localStorage` (`camera-phone`) until the link ends, so a reload does not use the second place.
+  The screen stays awake while filming where the browser allows it.

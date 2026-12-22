@@ -1,11 +1,14 @@
 import { z } from 'zod';
-import { EXERCISES } from '../../../shared/exercises/index.js';
+import { allRules, EXERCISES } from '../../../shared/exercises/index.js';
 import { planBlock } from '../plans/schema.js';
 
 const EXERCISE_IDS = EXERCISES.map((e) => e.id) as [string, ...string[]];
-const RULE_IDS = [...new Set(EXERCISES.flatMap((e) => e.rules.map((r) => r.id)))] as [string, ...string[]];
+const RULE_IDS = [...new Set(EXERCISES.flatMap((e) => allRules(e).map((r) => r.id)))] as [
+  string,
+  ...string[],
+];
 const rulesOf = (exerciseId: string) =>
-  new Set(EXERCISES.find((e) => e.id === exerciseId)?.rules.map((r) => r.id));
+  new Set(EXERCISES.filter((e) => e.id === exerciseId).flatMap((e) => allRules(e).map((r) => r.id)));
 const modeOf = (exerciseId: string) => EXERCISES.find((e) => e.id === exerciseId)?.mode;
 
 export const exerciseIdSchema = z.enum(EXERCISE_IDS);

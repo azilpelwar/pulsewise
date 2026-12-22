@@ -175,6 +175,7 @@ Errors 400 `VALIDATION_ERROR` (same limits as the live endpoints), 401, 413 `PAY
 Plank has `"mode": "hold"` and `"hold": { "metric": "body_line", "min": 160, "max": 195 }` instead of up/down.
 `anchor` is `"hip" | "wrist" | "ankle"` (the ghost joint pinned to the user). A keyframe is `{ torsoLean?, hip?, knee?, shoulder?, elbow? }` in degrees (forward-kinematics angles; push-up, plank and bridge torso ≈ 90). `requiredLandmarks` are MediaPipe names (all 33 are valid); left/right entries mean "at least one full side visible".
 Optional flags read by the web counter: `"alternating": true` (lunge only: each rep belongs to the leg in front, counted per side) and `"startsAt": "top" | "bottom"` (glute bridge `"bottom"`: the first rep may start at the bottom; absent on the others = `"top"`). Push-up also has `variants.knees` `{ bodyLineJoints, requiredLandmarks }` (knees-down, D-19).
+`frontRules` (squat and lunge only, same shape as `rules`) [CR-4.5]: rules judged on a camera facing the user, `knees_caving` (metric `knee_ankle_width_ratio`, squat) and `leaning_sideways` (metric `side_lean`). Their ids are accepted wherever a rule id is (set logs, summaries).
 The `all`-exercise `jerky_movement` rule (`primary_angle_velocity > 250`, `stop`) is included in every exercise's rules.
 
 ---
@@ -310,6 +311,42 @@ calls `/coach/understand` only then) and `"sendsTranscriptToProvider": boolean` 
 is hosted: the disclosure for spoken-answer text).
 
 ---
+
+## Camera links [CR-4]
+
+Phones as extra cameras. No account: each end proves itself with its own token. Limits are per IP (IPv6: per /64).
+
+### POST /api/camera-links [CR-4.1]
+No body. 201
+```json
+{ "hostToken": "43 characters", "joinToken": "43 characters", "maxPhones": 2, "expiresAt": "2026-12-22T19:00:00.000Z" }
+```
+The link lives `CAMERA_LINK_TTL_MINUTES` (180). The QR code holds `<origin>/camera#<joinToken>`. Errors: 429 `RATE_LIMITED`
+(`CAMERA_LINK_CREATE_IP_LIMIT_PER_HOUR`, 30).
+
+### POST /api/camera-links/join [CR-4.1, CR-4.2]
+Body `{ "joinToken": string }` (43 base64url characters). 201 `{ "phoneToken": "43 characters", "slot": 1 | 2, "expiresAt": "…" }`.
+Errors: 400 `VALIDATION_ERROR`, 404 `NOT_FOUND` (unknown, expired or ended), 409 `CAMERA_LINK_FULL` (two phones already),
+429 `RATE_LIMITED` (`CAMERA_LINK_JOIN_IP_LIMIT_PER_HOUR`, 60).
+
+### GET /api/camera-links/socket (WebSocket) [CR-4.3, CR-4.7]
+JSON text messages, at most 4 KB. The first must be a hello within `CAMERA_LINK_HELLO_TIMEOUT_MS` (5000). Types are in
+`shared/camera-link.ts`.
+
+| Direction | Message |
+|---|---|
+| host → server | `{ "t": "hello", "role": "host", "token" }` · `{ "t": "status", "phase": "idle" \| "setup" \| "calibrating" \| "counting" \| "ended" }` · `{ "t": "remove", "slot" }` · `{ "t": "end" }` |
+| phone → server | `{ "t": "hello", "role": "phone", "token" }` · `{ "t": "frame", "ts", "a", "n", "b", "p" }` · `{ "t": "leave" }` |
+| server → host | `{ "t": "ready", "role": "host", "phones": [{ "slot", "online" }] }` · `{ "t": "phones", "phones" }` · `{ "t": "frame", "slot", "ts", "a", "n", "b", "p" }` |
+| server → phone | `{ "t": "ready", "role": "phone", "slot", "hostOnline", "phase" }` · `{ "t": "host", "online" }` · `{ "t": "status", "phase" }` |
+
+A frame: `ts` phone clock in ms, `a` width / height, `n` people seen (0-2), `b` brightness in thousandths or null, `p` 99
+integers (x, y, visibility of 33 landmarks, thousandths) or null. Frames are passed to that link's host only, never stored.
+
+Close codes: 4400 message not in the protocol · 4401 unknown or expired token · 4403 removed by the workout · 4408 no hello ·
+4409 the same token connected again · 4410 the workout ended or the link expired · 4429 too many connections or messages. More
+than 40 messages a second (burst 60) are dropped. Connections: `CAMERA_LINK_MAX_SOCKETS_PER_IP` (20) and
+`CAMERA_LINK_MAX_SOCKETS` (600).
 
 ## Error codes
 `VALIDATION_ERROR` 400 · `INVITE_REQUIRED` 400 · `UNAUTHENTICATED` 401 · `INVALID_CREDENTIALS` 401 · `CODE_INVALID` 401 ·

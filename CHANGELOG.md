@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (CR-4: phones as extra camera angles)
+- Workout: "Add phone camera" shows a QR code; up to two phones join without an account or an app. The camera with the best side
+  view counts, another takes over when it loses you, and a camera in front of you checks your knees and sideways lean.
+- New phone page `/camera`. The pose model runs on the phone; only body-point numbers are sent, and nothing is stored.
+- API: `POST /api/camera-links`, `POST /api/camera-links/join`, WebSocket `GET /api/camera-links/socket`; error code
+  `CAMERA_LINK_FULL` (409). Settings `CAMERA_LINK_*` (`.env.example`).
+- `GET /api/exercises`: optional `frontRules` on squat and lunge; rule ids `knees_caving` and `leaning_sideways` are accepted in
+  set logs.
+- Migration `009_camera_links.sql` (two new tables, additive). Backward compatible. The reverse proxy must allow WebSockets
+  (docs/DEPLOY.md §3).
+
 ### Added (CR-3: free spoken answers understood by the coach model)
 - `POST /api/coach/understand`: signed-in users' free post-set answers ("my left knee felt a bit off on the last
   few") are read by the coach model into effort, pain, where it hurts, side, next step or a command. Enums only out;

@@ -14,6 +14,7 @@ import Register from '@/pages/Register';
 import Settings from '@/pages/Settings';
 import History from '@/pages/History';
 import Workout from '@/pages/Workout';
+import PhoneCamera from '@/pages/PhoneCamera';
 import SessionSummary from '@/pages/SessionSummary';
 import About from '@/pages/About';
 import Privacy from '@/pages/Privacy';
@@ -52,6 +53,13 @@ export const routes = [
         element: <Workout />,
         errorElement: <ErrorPage />,
         handle: title('Workout'),
+      },
+      // CR-4: opened on a phone by scanning the code on the Workout screen; needs no account.
+      {
+        path: '/camera',
+        element: <PhoneCamera />,
+        errorElement: <ErrorPage />,
+        handle: title('Phone camera'),
       },
       {
         element: <Layout />,
