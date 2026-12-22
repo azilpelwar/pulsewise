@@ -5,11 +5,12 @@ import {
   getExercise,
   type ExerciseDefinition,
   type ExerciseId,
+  type FormRule,
   type RuleId,
   type RuleSeverity,
 } from '@shared/exercises';
 import { CuePolicy, type SpokenCue } from './cuePolicy';
-import { FormRuleEngine } from './formRules';
+import { FormRuleEngine, type RuleResult } from './formRules';
 import { HoldTimer, type HoldEvent, type HoldState } from './holdTimer';
 import { isAlternating, MetricExtractor } from './metrics';
 import { missingRequired, type LandmarkRef, type Pose, type Side } from './pose';
@@ -89,7 +90,7 @@ export class SetSession {
   readonly def: ExerciseDefinition;
   private readonly opts: SetSessionOptions;
   private readonly required: readonly LandmarkRef[];
-  private readonly extractor: MetricExtractor;
+  private extractor: MetricExtractor;
   private readonly engine: FormRuleEngine;
   private readonly policy: CuePolicy;
   private readonly counter: RepCounter | null;
@@ -102,6 +103,8 @@ export class SetSession {
   private autoEndPending = false;
   private angle: number | null = null;
   private active: SessionState['active'] = [];
+  /** Rules in force that another camera reports (CR-4). */
+  private otherActive: SessionState['active'] = [];
   private repRules = new Set<RuleId>();
   private records: RepRecord[] = [];
   private lastRep: RepRecord | null = null;
@@ -142,7 +145,7 @@ export class SetSession {
       holdMs: this.holdMs,
       holdState: this.holdState,
       angle: this.angle,
-      active: this.active,
+      active: this.otherActive.length ? [...this.active, ...this.otherActive] : this.active,
     };
   }
 
@@ -179,6 +182,29 @@ export class SetSession {
     return this.result(events);
   }
 
+  /**
+   * The poses now come from another camera (CR-4). Reps, partial reps, held time and the rep phase carry on: joint
+   * angles read the same from either side. What was measured in the old picture (heel baseline, body height, velocity)
+   * starts again.
+   */
+  switchView(aspect: number): void {
+    this.extractor = new MetricExtractor(this.def, { aspect, kneesDown: this.opts.kneesDown });
+    this.counter?.interrupt();
+    this.engine.reset();
+    this.active = [];
+  }
+
+  /**
+   * Rules judged on another camera's picture (CR-4): they are cued, logged and summarised like this camera's own.
+   * `result` is that camera's whole state for this frame; an empty one clears what it reported before.
+   */
+  reportView(tMs: number, result: RuleResult, rules: readonly FormRule[]): SessionUpdate {
+    const events: SessionEvent[] = [];
+    if (this.status === 'running') this.otherActive = this.applyRules(tMs, result, rules, events).active;
+    else if (result.active.length === 0) this.otherActive = [];
+    return this.result(events);
+  }
+
   /** The user pressed Continue after a stop rule. */
   continueSet(_tMs?: number): SessionUpdate {
     if (this.status === 'paused') {
@@ -187,6 +213,7 @@ export class SetSession {
       this.extractor.resetHistory();
       this.engine.reset();
       this.active = [];
+      this.otherActive = [];
     }
     return this.result([]);
   }
@@ -313,8 +340,22 @@ export class SetSession {
     muted?: ReadonlySet<RuleId>,
   ): boolean {
     const res = this.engine.update({ tMs, phase, holding, metrics });
-    this.active = res.active.map((id) => {
-      const r = this.def.rules.find((x) => x.id === id)!;
+    const { active, stopped } = this.applyRules(tMs, res, this.def.rules, events, muted);
+    this.active = active;
+    return stopped;
+  }
+
+  /** Books a camera's rule result: which rep it belongs to, the set's firings, the cue, a stop. */
+  private applyRules(
+    tMs: number,
+    res: RuleResult,
+    rules: readonly FormRule[],
+    events: SessionEvent[],
+    muted?: ReadonlySet<RuleId>,
+  ): { active: SessionState['active']; stopped: boolean } {
+    const phase = this.counter?.phase ?? 'unknown';
+    const active = res.active.map((id) => {
+      const r = rules.find((x) => x.id === id)!;
       return { ruleId: id, cue: r.cue, severity: r.severity };
     });
     // A rule in force while back at the top belongs to the rep just finished (e.g. over-arching at the top of a bridge).
@@ -335,7 +376,7 @@ export class SetSession {
         events.push({ type: 'set-paused', tMs, reason: 'stop-rule', ruleId: f.ruleId, cue: f.cue });
       }
     }
-    return stopped;
+    return { active, stopped };
   }
 
   /** Offer a cue to the policy; true when it was spoken. */

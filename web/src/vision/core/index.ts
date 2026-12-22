@@ -69,6 +69,7 @@ export {
   type RuleResult,
   type MetricValues,
 } from './formRules';
+export { bodyView, FrontViewRules, type BodyView } from './frontView';
 export { MetricExtractor, isAlternating, type FrameMeasurement, type MetricOptions } from './metrics';
 export {
   summariseSet,

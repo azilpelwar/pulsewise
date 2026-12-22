@@ -142,6 +142,24 @@ describe('GET /api/exercises', () => {
     ]);
   });
 
+  it('adds the front-view rules to squat and lunge only (CR-4)', async () => {
+    const items = (await getItems()) as (Item & { frontRules?: Item['rules'] })[];
+    const front = Object.fromEntries(
+      items.map((i) => [
+        i.id,
+        i.frontRules?.map((r) => [r.id, r.metric, r.op, r.threshold, r.phase, r.severity]),
+      ]),
+    );
+    const leaning = ['leaning_sideways', 'side_lean', '>', 10, 'any', 'warn'];
+    expect(front).toEqual({
+      squat: [['knees_caving', 'knee_ankle_width_ratio', '<', 0.8, 'bottom', 'warn'], leaning],
+      pushup: undefined,
+      lunge: [leaning],
+      glute_bridge: undefined,
+      plank: undefined,
+    });
+  });
+
   it('serves the shared catalogue unchanged', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/exercises', headers: authHeader(token) });
     expect(res.json()).toEqual({ items: JSON.parse(JSON.stringify(EXERCISES)) });

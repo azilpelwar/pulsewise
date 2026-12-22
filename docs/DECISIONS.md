@@ -597,3 +597,30 @@ Trade-off: `/` means two different screens depending on sign-in; links to "Today
   a migration and the guest store; follow-up). The transcript is never stored or logged.
 - Trade-off: a signed-in user's free answers wait up to 2.5 s for the model (short answers the rules understand never
   wait); the landing privacy line now mentions the text of spoken answers.
+
+## D-51 CR-4: phones as extra cameras, body points over a server relay (2026-12-22)
+- Context: Ankur wants a second and third angle from phones that join by QR code, at most two.
+- **Points, not video.** Each phone runs the pose model itself and sends 33 points (x, y, visibility) up to 20 times a second.
+  The promise "Video never leaves your browser" stays true, and the computer runs one model, not three. The user sees each
+  phone's skeleton, not its picture.
+- **WebSocket relay, not WebRTC.** WebRTC needs a signalling channel anyway, and a TURN server whenever phone and computer
+  cannot reach each other (phone on mobile data, guest Wi-Fi). The data is small (about 8 KB/s per phone), so the app's own
+  server passes it on. Cost: a little delay through the server, and it needs the reverse proxy to allow WebSockets.
+- **One app instance.** Links, places and token hashes are in Postgres (`camera_links`, `camera_link_phones`), so a restart
+  loses only connections and both ends reconnect. The open sockets live in the process: with several app instances both ends
+  must reach the same one. Every profile today runs one. The socket caps are per process for the same reason.
+- **Tokens instead of accounts** (guests work out too). Three separate 256-bit tokens (host, join, phone), stored as SHA-256,
+  sent in the first socket message. The join token is after `#` in the address, which browsers do not send to servers. The
+  socket needs no Origin check: it uses no cookie, so another site cannot act for the user.
+- **One camera counts at a time**; views are not merged into 3D. Fusing them would need the cameras calibrated against each
+  other. Joint angles read the same from either side, so a count can move from one camera to another. During a set the lead
+  changes only when it loses the person (0.4 s) or goes silent (0.7 s) and another camera has had a clear side view for 0.3 s.
+  The ghost is measured in the leading picture, so it disappears after a change until the next set.
+- **Front-view thresholds are starting values, not tuned on real people**: `knees_caving` when the knees are closer than 0.8 of
+  the ankle distance at the bottom for 0.1 s; `leaning_sideways` above 10 degrees from how the user stood in calibration for
+  0.3 s. Both are `warn`. Never judged from behind. Push-up, bridge and plank have no front rules: a phone is a second side view.
+- New dependencies: `@fastify/websocket` (with `@types/ws`), Fastify's own plugin over `ws`; `uqr` in `web/` (no
+  dependencies) to draw the QR code in the browser, so the link is not given to a QR service.
+- CSP stays `connect-src 'self'`: it covers same-origin `wss:` in Chrome, Firefox and Safari since WebKit's fix of April 2022
+  (bugs.webkit.org 235873).
+- `harness.env` still says `CAP_REALTIME=no` (human-owned profile).

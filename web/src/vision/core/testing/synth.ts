@@ -282,6 +282,46 @@ export function squatPose(o: SquatOptions): Pose {
   return assemble({ ear, shoulder, hip, ...hanging(shoulder) }, l, l);
 }
 
+export interface FrontSquatOptions {
+  /** 0 standing, 1 bottom. */
+  depth: number;
+  /** Distance between the knees over distance between the ankles. Default 1.1 (knees over the feet). */
+  kneeRatio?: number;
+  /** Torso tipped to one side, degrees. */
+  lean?: number;
+  /** Seen from behind: left and right swap sides in the picture. */
+  fromBehind?: boolean;
+}
+
+/** Squat seen from the front, facing the camera (left side on image-right), feet hip-width apart. */
+export function frontSquatPose(o: FrontSquatOptions): Pose {
+  const d = clamp(o.depth, 0, 1);
+  const s = o.fromBehind ? -1 : 1;
+  const cx = 0.5;
+  const ankleHalf = 0.06;
+  const kneeHalf = ankleHalf * (o.kneeRatio ?? 1.1);
+  const hip = { x: cx, y: 0.88 - (BODY.shin + BODY.thigh) * (1 - 0.45 * d) };
+  const up = heading(o.lean ?? 0);
+  // Leaning forward shortens the torso in the picture.
+  const shoulder = add(hip, up, BODY.torso * (1 - 0.25 * d));
+  const ear = add(shoulder, up, BODY.neck);
+  const pts: Record<number, readonly [number, number]> = { [LM.nose]: [ear.x, ear.y + 0.01] };
+  const pair = (l: number, r: number, x: number, y: number, half: number) => {
+    pts[l] = [x + s * half, y];
+    pts[r] = [x - s * half, y];
+  };
+  pair(LM.leftEar, LM.rightEar, ear.x, ear.y, 0.02);
+  pair(LM.leftShoulder, LM.rightShoulder, shoulder.x, shoulder.y, 0.085);
+  pair(LM.leftElbow, LM.rightElbow, shoulder.x, shoulder.y + BODY.upperArm, 0.095);
+  pair(LM.leftWrist, LM.rightWrist, shoulder.x, shoulder.y + BODY.upperArm + BODY.forearm, 0.095);
+  pair(LM.leftHip, LM.rightHip, hip.x, hip.y, 0.05);
+  pair(LM.leftKnee, LM.rightKnee, cx, 0.88 - BODY.shin * (1 - 0.1 * d), kneeHalf);
+  pair(LM.leftAnkle, LM.rightAnkle, cx, 0.88, ankleHalf);
+  pair(LM.leftHeel, LM.rightHeel, cx, 0.89, ankleHalf);
+  pair(LM.leftFootIndex, LM.rightFootIndex, cx, 0.91, ankleHalf + 0.01);
+  return poseFromPoints(pts);
+}
+
 export interface LungeOptions {
   /** 0 standing, 1 bottom (front knee 90). */
   depth: number;

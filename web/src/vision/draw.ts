@@ -135,7 +135,18 @@ export interface FailingJointMark {
 export function drawFailingJoints(
   ctx: CanvasRenderingContext2D,
   marks: readonly FailingJointMark[],
-  { rect, mirror, palette }: { rect: Rect; mirror: boolean; palette: Pick<Palette, 'danger' | 'card'> },
+  {
+    rect,
+    mirror,
+    palette,
+    labels = true,
+  }: {
+    rect: Rect;
+    mirror: boolean;
+    palette: Pick<Palette, 'danger' | 'card'>;
+    /** False on a picture too small for text; the main picture and the cue line carry the words. */
+    labels?: boolean;
+  },
 ): void {
   ctx.save();
   ctx.font = '500 14px Inter, system-ui, sans-serif';
@@ -161,6 +172,7 @@ export function drawFailingJoints(
     ctx.fillStyle = palette.danger;
     ctx.fill();
 
+    if (!labels) continue;
     const boxW = ctx.measureText(m.label).width + 2 * PAD;
     let x = p.x + 16;
     if (x + boxW > rect.x + rect.w) x = p.x - 16 - boxW;

@@ -19,13 +19,15 @@ interface Props {
   cameraLive: boolean;
   onStartSet: () => void;
   onCancel: () => void;
+  /** The phone that is watching, when it is not this computer's camera (CR-4). */
+  watchedBy?: string | null;
 }
 
 const targetText = (t: Target, def: ExerciseDefinition) =>
   def.mode === 'hold' ? `${t.seconds ?? ''} s hold` : `${t.reps ?? ''} reps`;
 
 /** The set part of the side panel (UI-5): Start set, the setup check, calibration, then the live count. */
-export function SetPanel({ stage, snap, def, target, cameraLive, onStartSet, onCancel }: Props) {
+export function SetPanel({ stage, snap, def, target, cameraLive, onStartSet, onCancel, watchedBy }: Props) {
   if (stage === 'ready') {
     return (
       <section aria-label="Set" className="space-y-3">
@@ -44,6 +46,7 @@ export function SetPanel({ stage, snap, def, target, cameraLive, onStartSet, onC
     return (
       <section aria-label="Set" className="space-y-3">
         <p className="text-[11px] font-medium uppercase tracking-wider text-ds-muted">Get in position</p>
+        {watchedBy && <p className="text-sm text-ds-muted">{watchedBy} is watching.</p>}
         <SetupChecklist status={snap.setup} />
         <Button variant="secondary" size="sm" onClick={onCancel}>
           Cancel

@@ -16,11 +16,13 @@ export const NEXT_SET_MESSAGES = {
 export const DECREASE_BY_ISSUE: Record<string, string> = {
   shallow_rep: 'Ease off a little next set and focus on depth, only as far as feels okay.',
   forward_lean: 'Ease off a little next set and focus on keeping your chest up.',
+  knees_caving: 'Ease off a little next set and focus on keeping your knees over your feet.',
 };
 
 /** Focus line per form issue id; unknown ids use `default`. */
 export const FOCUS_BY_ISSUE: Record<string, string> = {
   shallow_rep: 'Focus next time on a little more depth, only as far as feels okay.',
   forward_lean: 'Focus next time on keeping your chest up.',
+  knees_caving: 'Focus next time on keeping your knees over your feet.',
   default: 'Focus next time on smooth, controlled reps.',
 };

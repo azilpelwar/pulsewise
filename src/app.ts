@@ -22,6 +22,7 @@ import { createRefreshService } from './modules/auth/refresh-service.js';
 import type { BuildChainDeps } from './modules/coach/chain.js';
 import { installCoach, type ChainSink } from './modules/coach/limits.js';
 import { coachRoutes } from './modules/coach/routes.js';
+import { cameraLinkRoutes } from './modules/camera-link/routes.js';
 import { coachStatusRoutes } from './modules/coach/status.js';
 import { profileRoutes } from './modules/profile/routes.js';
 import { safetyRoutes } from './modules/safety/routes.js';
@@ -79,6 +80,7 @@ export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {
           'req.body.inviteCode',
           'req.body.currentPassword',
           'req.body.code',
+          'req.body.joinToken',
           'res.headers["set-cookie"]',
         ],
         censor: '[redacted]',
@@ -226,6 +228,17 @@ export async function buildApp(config: Config = defaultConfig, deps: AppDeps = {
       listUserPerMinute: config.LIST_USER_MINUTE_LIMIT,
       listIpPerMinute: config.LIST_IP_MINUTE_LIMIT,
       startUserPerHour: config.SESSION_START_HOURLY_LIMIT,
+    },
+  });
+  await app.register(cameraLinkRoutes, {
+    prefix: '/api',
+    limits: {
+      ttlMinutes: config.CAMERA_LINK_TTL_MINUTES,
+      createIpPerHour: config.CAMERA_LINK_CREATE_IP_LIMIT_PER_HOUR,
+      joinIpPerHour: config.CAMERA_LINK_JOIN_IP_LIMIT_PER_HOUR,
+      maxSockets: config.CAMERA_LINK_MAX_SOCKETS,
+      maxSocketsPerIp: config.CAMERA_LINK_MAX_SOCKETS_PER_IP,
+      helloTimeoutMs: config.CAMERA_LINK_HELLO_TIMEOUT_MS,
     },
   });
 

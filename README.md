@@ -195,6 +195,8 @@ Voice-first workout, guest mode and email (CR-1; real microphone, camera and spe
 Pulsewise name and public pages (CR-2):
 - CR-2.4 spec-audit re-run and Live proposal: deferred, Ankur's own review step.
 - CR-2.5 no-account demo: deferred, superseded by guest mode (CR-1.7, CR-1.18).
+- CR-4.1, CR-4.2, CR-4.3, CR-4.6, CR-4.7 phones as extra cameras: partial, run with browser windows as phones; never on a real phone.
+- CR-4.4, CR-4.5 switching cameras and front-view checks (knees, sideways lean): fixture-only, synthetic people; thresholds not tuned on real recordings.
 
 Hardware and deployment (blocker B-3: the owner's Mac and the real domain):
 - NFR-2 frame rate ≥ 24 FPS: manual-pending, see "Manual FPS and latency check" above.

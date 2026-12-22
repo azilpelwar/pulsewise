@@ -13,7 +13,9 @@ export type RuleId =
   | 'knee_past_toes'
   | 'over_arching'
   | 'hips_too_high'
-  | 'jerky_movement';
+  | 'jerky_movement'
+  | 'knees_caving'
+  | 'leaning_sideways';
 
 /** All 33 MediaPipe Pose Landmarker landmark names (snake_case). Indices live in web/src/vision/core (LANDMARK_INDEX). */
 export type LandmarkName =
@@ -65,7 +67,10 @@ export type RuleMetric =
   | 'ear_below_shoulder_pct_body_height'
   | 'front_knee_past_toe_pct_body_height'
   | 'shoulder_hip_knee_angle' // degrees
-  | 'primary_angle_velocity'; // degrees per second
+  | 'primary_angle_velocity' // degrees per second
+  // From a camera in front of the user (CR-4):
+  | 'knee_ankle_width_ratio' // distance between the knees / distance between the ankles
+  | 'side_lean'; // degrees the torso tips left or right of where it was during calibration
 
 export interface FormRule {
   id: RuleId;
@@ -141,6 +146,8 @@ export interface ExerciseDefinition {
   /** 2-3 key form points. */
   formPoints: string[];
   rules: FormRule[];
+  /** Rules only a camera in front of the user can judge (CR-4). They run while a second camera has that view. */
+  frontRules?: FormRule[];
   /** Alternating legs (lunge): each rep belongs to the leg in front, counted per side (EC-4). */
   alternating?: true;
   /** Where a set begins. `bottom` (glute bridge) lets the first rep start at the bottom; default `top`. */

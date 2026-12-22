@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { EXERCISES } from '@shared/exercises';
+import { allRules, EXERCISES } from '@shared/exercises';
 import { ApiError } from '@/api/client';
 import { planErrorMessage } from '@/api/planErrors';
 import type { SessionDetail, SetLog } from '@/api/types';
@@ -49,7 +49,7 @@ interface ExerciseRow {
 }
 
 function ruleName(exerciseId: string, ruleId: string): string {
-  const rules = EXERCISES.find((e) => e.id === exerciseId)?.rules ?? [];
+  const rules = EXERCISES.filter((e) => e.id === exerciseId).flatMap(allRules);
   return rules.find((r) => r.id === ruleId)?.name ?? ruleId;
 }
 

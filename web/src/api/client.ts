@@ -1,6 +1,8 @@
 import type {
   ApiErrorBody,
   AppConfig,
+  CameraLink,
+  CameraLinkJoined,
   CoachStatus,
   CoachSummary,
   DeleteAccountRequest,
@@ -139,5 +141,9 @@ export const api = {
   /** CR-3: the coach model's reading of one spoken answer. `signal` lets the caller give up quickly. */
   understand: (body: UnderstandRequest, signal?: AbortSignal) =>
     request<UnderstandResponse>('/coach/understand', { method: 'POST', body: JSON.stringify(body), signal }),
+  /** CR-4: opens a link that phones can join as extra cameras. Works without an account. */
+  createCameraLink: () => request<CameraLink>('/camera-links', { method: 'POST', body: '' }),
+  joinCameraLink: (joinToken: string) =>
+    request<CameraLinkJoined>('/camera-links/join', { method: 'POST', body: JSON.stringify({ joinToken }) }),
   listSessions: (limit = 20, offset = 0) => request<SessionList>(`/sessions?limit=${limit}&offset=${offset}`),
 };

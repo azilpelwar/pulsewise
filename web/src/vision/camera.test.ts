@@ -6,6 +6,7 @@ import {
   HIDDEN_RELEASE_MS,
   classifyCameraError,
   openCamera,
+  openPhoneCamera,
   type Clock,
   type VisibilityDoc,
 } from './camera';
@@ -200,5 +201,22 @@ describe('openCamera', () => {
   ] as const)('classifies %s as %s', (name, kind) => {
     expect(classifyCameraError(Object.assign(new Error('x'), { name }))).toBe(kind);
     expect(new CameraError(kind).kind).toBe(kind);
+  });
+});
+
+describe('openPhoneCamera (CR-4)', () => {
+  it('asks for the chosen camera without the microphone, and takes any camera when that one is missing', async () => {
+    const stream = fakeStream();
+    const getUserMedia = vi
+      .fn()
+      .mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'OverconstrainedError' }))
+      .mockResolvedValue(stream);
+    const env = { isSecureContext: true, mediaDevices: { getUserMedia } } as never;
+    await expect(openPhoneCamera('environment', env)).resolves.toBe(stream);
+    expect(getUserMedia.mock.calls[0]![0]).toMatchObject({
+      audio: false,
+      video: { facingMode: 'environment' },
+    });
+    expect(getUserMedia.mock.calls[1]![0]).toEqual({ audio: false, video: true });
   });
 });

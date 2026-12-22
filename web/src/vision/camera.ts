@@ -69,11 +69,15 @@ const LOOSE_CONSTRAINTS: MediaStreamConstraints = { audio: false, video: true };
  * An OverconstrainedError retries once with any video. Rejects with a `CameraError`.
  */
 export async function openCamera(env: CameraEnv = browserCameraEnv()): Promise<MediaStream> {
+  return openWith(IDEAL_CONSTRAINTS, env);
+}
+
+async function openWith(constraints: MediaStreamConstraints, env: CameraEnv): Promise<MediaStream> {
   const support = cameraSupport(env);
   if (support !== 'ok') throw new CameraError(support);
   const devices = env.mediaDevices!;
   try {
-    return await devices.getUserMedia(IDEAL_CONSTRAINTS);
+    return await devices.getUserMedia(constraints);
   } catch (err) {
     if ((err as { name?: string } | null)?.name === 'OverconstrainedError') {
       try {
@@ -84,6 +88,20 @@ export async function openCamera(env: CameraEnv = browserCameraEnv()): Promise<M
     }
     throw new CameraError(classifyCameraError(err), { cause: err });
   }
+}
+
+/**
+ * CR-4: a phone as an extra camera. The back camera by default (better, and the screen faces the person holding it);
+ * portrait or landscape as the phone stands. Never the microphone.
+ */
+export async function openPhoneCamera(
+  facing: 'environment' | 'user',
+  env: CameraEnv = browserCameraEnv(),
+): Promise<MediaStream> {
+  return openWith(
+    { audio: false, video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: facing } },
+    env,
+  );
 }
 
 export interface CameraAndMic {

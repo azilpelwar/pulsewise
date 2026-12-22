@@ -29,6 +29,11 @@ export function fixtureReps(search: string): number {
   return Number.isInteger(n) && n >= 1 && n <= 20 ? n : 3;
 }
 
+/** `?fixtureView=front`: the person faces this camera and their knees cave in (CR-4). Squat only. */
+export function fixtureView(search: string): 'side' | 'front' {
+  return new URLSearchParams(search).get('fixtureView') === 'front' ? 'front' : 'side';
+}
+
 /** Timing of one rep, ms. Slow enough to stay under the jerky-movement limit (250 deg/s), quick enough for e2e. */
 const SETTLE_MS = 500;
 const RAMP_MS = 700;
@@ -59,11 +64,15 @@ export class FixtureSource {
     private readonly id: ExerciseId,
     private readonly reps: number,
     private readonly synth: Synth,
+    private readonly view: 'side' | 'front',
   ) {}
 
   /** Loads the pose generators (a separate chunk, fetched only here). */
-  static async create(id: ExerciseId, opts: { reps?: number } = {}): Promise<FixtureSource> {
-    return new FixtureSource(id, opts.reps ?? 3, await import('./core/testing/synth'));
+  static async create(
+    id: ExerciseId,
+    opts: { reps?: number; view?: 'side' | 'front' } = {},
+  ): Promise<FixtureSource> {
+    return new FixtureSource(id, opts.reps ?? 3, await import('./core/testing/synth'), opts.view ?? 'side');
   }
 
   /** The person starts moving at `tMs`; a second call restarts the motion (the next set). */
@@ -86,6 +95,7 @@ export class FixtureSource {
     const { depth, rep } =
       this.motionStart === null ? { depth: 0, rep: 0 } : repPhase(tMs - this.motionStart, this.reps);
     const s = this.synth;
+    if (this.view === 'front') return s.frontSquatPose({ depth, kneeRatio: 1.1 - 0.6 * depth });
     switch (this.id) {
       case 'squat':
         return s.squatPose({ knee: 175 - 85 * depth });

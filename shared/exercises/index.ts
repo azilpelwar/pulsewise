@@ -32,6 +32,19 @@ const JERKY: FormRule = {
   cue: 'Slow down and control the movement',
 };
 
+// CR-4: starting values, to be tuned on real recordings like every other threshold (docs/DECISIONS.md D-51).
+const LEANING_SIDEWAYS: FormRule = {
+  id: 'leaning_sideways',
+  name: 'Leaning to one side',
+  metric: 'side_lean',
+  op: '>',
+  threshold: 10,
+  phase: 'any',
+  minDurationMs: 300,
+  severity: 'warn',
+  cue: 'Keep your weight even on both sides',
+};
+
 const lowerBody: LandmarkName[] = [
   'left_shoulder',
   'right_shoulder',
@@ -93,6 +106,20 @@ export const EXERCISES: ExerciseDefinition[] = [
         cue: 'A bit deeper if it feels okay',
       },
       JERKY,
+    ],
+    frontRules: [
+      {
+        id: 'knees_caving',
+        name: 'Knees caving in',
+        metric: 'knee_ankle_width_ratio',
+        op: '<',
+        threshold: 0.8,
+        phase: 'bottom',
+        minDurationMs: 100,
+        severity: 'warn',
+        cue: 'Push your knees out',
+      },
+      LEANING_SIDEWAYS,
     ],
   },
   {
@@ -217,6 +244,7 @@ export const EXERCISES: ExerciseDefinition[] = [
       },
       JERKY,
     ],
+    frontRules: [LEANING_SIDEWAYS],
   },
   {
     id: 'glute_bridge',
@@ -309,4 +337,9 @@ export const EXERCISES: ExerciseDefinition[] = [
 
 export function getExercise(id: ExerciseId): ExerciseDefinition | undefined {
   return EXERCISES.find((e) => e.id === id);
+}
+
+/** Every rule an exercise can report: those of the side view, then those of the front view. */
+export function allRules(def: ExerciseDefinition): FormRule[] {
+  return [...def.rules, ...(def.frontRules ?? [])];
 }

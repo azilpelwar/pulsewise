@@ -94,6 +94,14 @@ health.zilpelwar.com {
 (Caddy also redirects port 80 itself.) With nginx or another proxy, add `proxy_set_header X-Forwarded-Proto $scheme;`
 and `proxy_set_header X-Forwarded-For $remote_addr;` (overwrite, do not append client-supplied values).
 
+WebSockets (CR-4, phones as extra cameras): the proxy must pass the upgrade on `/api/camera-links/socket`. Caddy does it by
+itself. In Nginx Proxy Manager turn on "Websockets Support" on the proxy host. In plain nginx add `proxy_http_version 1.1;`,
+`proxy_set_header Upgrade $http_upgrade;` and `proxy_set_header Connection "upgrade";`. Without it the phone page stays on
+"Connecting"; everything else works. Run one app instance (D-51).
+
+Phones need HTTPS for their camera and cannot open `localhost`, so to try this from a laptop use the demo tunnel profile above
+and open the app at the tunnel's address on the computer too.
+
 Firewall: open only ports 80 and 443 on the host. The compose file publishes the web container on
 `127.0.0.1:8080` only and the app publishes nothing; never open 3000, 8080 or the Postgres port to the internet.
 

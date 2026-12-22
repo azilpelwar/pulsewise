@@ -59,6 +59,13 @@ const schema = z.object({
   AUTH_REFRESH_IP_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(600),
   /** Cookie refreshes per hour per refresh-token family (one sign-in in one browser). */
   AUTH_REFRESH_FAMILY_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(60),
+  // Phones as extra cameras (CR-4). A link outlives a workout, not a day; the socket caps are per app process.
+  CAMERA_LINK_TTL_MINUTES: z.coerce.number().int().min(1).max(1440).default(180),
+  CAMERA_LINK_CREATE_IP_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(30),
+  CAMERA_LINK_JOIN_IP_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(60),
+  CAMERA_LINK_MAX_SOCKETS: z.coerce.number().int().min(1).default(600),
+  CAMERA_LINK_MAX_SOCKETS_PER_IP: z.coerce.number().int().min(1).default(20),
+  CAMERA_LINK_HELLO_TIMEOUT_MS: z.coerce.number().int().min(1).default(5000),
 });
 
 // Coach (SPEC.md §5.10, INT-1). Global COACH_* keys; per-provider keys are COACH_<NAME>_* (see parseCoach).

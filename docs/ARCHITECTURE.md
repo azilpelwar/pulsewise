@@ -57,6 +57,19 @@ erDiagram
     timestamptz started_at "index (user_id, started_at desc, id desc)"
     timestamptz completed_at
   }
+  camera_links ||--o{ camera_link_phones : "up to 2"
+  camera_links {
+    uuid id PK
+    bytea host_token_hash UK "sha256"
+    bytea join_token_hash UK "sha256"
+    timestamptz expires_at "indexed, 3 h"
+  }
+  camera_link_phones {
+    uuid id PK
+    uuid link_id FK "CASCADE, UNIQUE (link_id, slot)"
+    int slot "1-2"
+    bytea token_hash UK "sha256"
+  }
   set_logs {
     uuid id PK
     uuid session_id FK "CASCADE"
@@ -128,6 +141,24 @@ Only numeric set summaries leave the browser (NFR-1); no video or image is ever 
 model. Every frame is handled by deterministic browser code; the model runs between sets only. Layering is
 `routes` (HTTP + schemas) -> `service` (business rules, transactions) -> `repo` (SQL only).
 
+## Extra camera angles (CR-4, D-51)
+
+```mermaid
+flowchart LR
+  subgraph Phone["Phone (/camera), up to 2"]
+    PC["Camera"] --> PM["Pose Landmarker"]
+  end
+  subgraph Computer["Computer (Workout)"]
+    MC["Camera"] --> MM["Pose Landmarker"] --> MV["MultiView<br/>picks the leading camera"]
+    MV --> SE["SetEngine: setup, count, side rules"]
+    MV --> FR["FrontViewRules: knees, lean"] --> SE
+  end
+  PM -->|"33 body points, ≤ 20/s, WebSocket"| Hub["CameraLinkHub (API)"] -->|"same link only"| MV
+```
+
+The API passes body points from a phone to its own workout screen and keeps none. Pairing is in Postgres, sockets are in the
+process. A phone's frame times are turned into the computer's clock (`PhoneClock`), so uneven Wi-Fi does not change rep times.
+
 ## Request lifecycle
 
 ```mermaid
@@ -172,6 +203,7 @@ The `rules` provider is deterministic code and templates, so the coach always an
 | Coach budgets | `coach_usage` rows (provider, UTC day) are reserved with one atomic `INSERT ... ON CONFLICT DO UPDATE` conditional on the cap, so parallel calls cannot overshoot the daily request cap; tokens are charged after the call. A call that gave up before it was granted does not reserve. |
 | Rate limits | `rate_limit_counters`: one atomic `INSERT ... ON CONFLICT DO UPDATE SET count = count + 1 RETURNING count` per request in a UTC-aligned fixed window. State lives in Postgres, so limits hold across restarts and instances; no in-memory counters anywhere. |
 | Invite codes | Redeemed with an atomic `UPDATE ... SET uses = uses + 1 WHERE uses < max_uses` in the same transaction as the user insert; `CHECK (uses <= max_uses)` backs it up. |
+| Phones joining a workout | The link row is locked (`FOR UPDATE`) while a free place is taken; `UNIQUE (link_id, slot)` and `CHECK (slot IN (1, 2))` back it up. Test: parallel joins never give a third place. |
 | Session completion | Idempotent: parallel completes all return the same completed session (load test: 30 parallel). |
 
 Every multi-row write runs in `withTransaction` with the transaction's client; the pool is one `pg.Pool`
@@ -191,6 +223,7 @@ Every multi-row write runs in `withTransaction` with the transaction's client; t
 | Logs | Metadata only; `authorization`, `cookie` and credential body fields redacted; 500s return a generic message. |
 | Headers | helmet; CSP `script-src 'self' 'wasm-unsafe-eval'`, no inline scripts; `Permissions-Policy camera=(self), microphone=(self)`; HSTS and HTTP→HTTPS redirect off localhost; nginx `server_tokens off`. |
 | Exposure | Compose publishes the API and web on 127.0.0.1 only; invite codes 160-bit, stored as sha256, redeemed atomically. |
+| Camera links (CR-4) | 256-bit tokens stored as sha256, sent in the first socket message, never in a URL a server sees; per-IP limits on links, joins and sockets; 4 KB messages, 40/s; frames validated and passed to that link only; never logged. |
 | Account deletion | Cascades every user-owned row and deletes the email-keyed login counters in the same statement. |
 
 ## Performance
