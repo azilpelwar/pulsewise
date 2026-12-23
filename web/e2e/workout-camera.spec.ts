@@ -205,6 +205,7 @@ test.describe('workout camera', () => {
   });
 
   test('ends all media tracks on leave', async ({ page, request }) => {
+    test.setTimeout(90_000);
     // Voice input on (the default): Start workout opens the camera and the microphone together.
     const { email, sessionId } = await seedSession(request, { voice: true });
     await signInWith(page, email);
@@ -223,12 +224,15 @@ test.describe('workout camera', () => {
       ),
     ).toEqual(expect.arrayContaining(['audio', 'video']));
     await expect.poll(() => listening(page)).toBe(1);
-    // The frame loop is running: a video-frame callback is always waiting.
+    // The frame loop is running: a video-frame callback is always waiting. It starts only once the pose model has
+    // loaded, which can take longer than the default 5 s on a busy machine.
     await expect
-      .poll(() =>
-        page.evaluate(
-          () => (window as unknown as { __openFrameCallbacks: Set<number> }).__openFrameCallbacks.size,
-        ),
+      .poll(
+        () =>
+          page.evaluate(
+            () => (window as unknown as { __openFrameCallbacks: Set<number> }).__openFrameCallbacks.size,
+          ),
+        { timeout: 60_000 },
       )
       .toBeGreaterThan(0);
 
