@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Runs the checks before a push, without the browser tests (CI runs those). Installed by `npm install` / `npm ci`
+# (package.json "prepare"). To push without it once: git push --no-verify
+#
+# - Passes at once when this exact code already passed: in full (make check) or here.
+# - Starts Docker when it is off and this is a cloud session, where it is off by default.
+# - Without a usable database it runs only the checks that need none, says so, and leaves the rest to CI.
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 1
+# Git may set GIT_DIR and friends for hooks; the checks run git themselves and must not inherit them.
+unset $(git rev-parse --local-env-vars)
+say() { echo "pre-push: $*"; }
+
+# Nothing to check when the push has no commits: branch deletions, or everything is up to date.
+pushed=""
+while read -r _ sha _ _; do
+  case "$sha" in *[!0]*) pushed="$sha"; break ;; esac
+done
+[ -n "$pushed" ] || exit 0
+
+# The checks read the files on disk, so a pass vouches for the push only when they are what is being pushed.
+clean=0
+[ "$pushed" = "$(git rev-parse HEAD)" ] && [ -z "$(git status --porcelain)" ] && clean=1
+[ "$clean" = 1 ] || say "the files on disk differ from the commit being pushed; checking the files on disk."
+
+mkdir -p .harness
+passed=.harness/pre-push-pass
+full="$(SKIP_E2E=0 ./scripts/fingerprint.sh || true)"
+if [ "$clean" = 1 ] && [ -n "$full" ]; then
+  for f in .harness/check-pass "$passed"; do
+    [ "$(head -1 "$f" 2>/dev/null)" = "$full" ] && { say "this code already passed, nothing to run."; exit 0; }
+  done
+fi
+
+if [ ! -d node_modules ] || [ ! -d web/node_modules ]; then
+  say "dependencies are missing. Run: npm ci && npm ci --prefix web"; exit 1
+fi
+
+. ./scripts/harness-env.sh
+dc() { docker compose -f docker-compose.yml -f docker-compose.dev.yml "$@"; }
+docker_up() { docker info >/dev/null 2>&1; }
+
+# Prints why the test database cannot be used, or nothing when it can.
+database_problem() {
+  command -v docker >/dev/null 2>&1 || { echo "Docker is not installed"; return; }
+  if ! docker_up; then
+    if [ "$(id -u)" = 0 ] && command -v dockerd >/dev/null 2>&1; then
+      say "starting Docker" >&2
+      # All output redirected, or the caller of this function would wait for Docker itself to end.
+      setsid nohup dockerd >/tmp/dockerd.log 2>&1 </dev/null &
+      for _ in $(seq 30); do docker_up && break; sleep 0.5; done
+      docker_up || { echo "Docker did not start within 15 seconds (see /tmp/dockerd.log)"; return; }
+    else
+      echo "Docker is not running"; return
+    fi
+  fi
+  # `make db` recreates this project's database container if it runs without the test port, which would interrupt an
+  # app started with `docker compose up`. And if another project owns the port, the tests would empty its database.
+  if [ -n "$(dc ps -q db 2>/dev/null)" ]; then
+    dc port db 5432 2>/dev/null | grep -q ":$DB_DEV_PORT\$" \
+      || { echo "the app's own database is running without the test port"; return; }
+  elif (exec 3<>"/dev/tcp/127.0.0.1/$DB_DEV_PORT") 2>/dev/null; then
+    echo "port $DB_DEV_PORT belongs to something else"; return
+  fi
+  make -s db >.harness/pre-push-db.log 2>&1 || echo "the database did not start (see .harness/pre-push-db.log)"
+}
+
+problem="$(database_problem)"
+if [ -n "$problem" ]; then
+  say "$problem. Running only the checks that need no database; CI runs the rest."
+  out="$(mktemp -d)"
+  names=""
+  # Each check runs in the background and leaves its output, and a .failed file if it failed.
+  check() {
+    local name="$1"; shift
+    names="$names $name"
+    { "$@" >"$out/$name" 2>&1 </dev/null || touch "$out/$name.failed"; } &
+  }
+  check lint          npm run -s lint
+  check typecheck     npm run -s typecheck
+  check format        npm run -s format:check
+  check stories       ./scripts/story-check.sh
+  check spec-audit    ./scripts/spec-audit.sh
+  check web-lint      npm --prefix web run -s lint
+  check web-typecheck npm --prefix web run -s typecheck
+  check web-tests     npm --prefix web test --silent
+  wait
+  failed=""
+  for name in $names; do
+    if [ -f "$out/$name.failed" ]; then
+      echo "  ✗ $name"; tail -n 40 "$out/$name" | sed 's/^/    /'; failed="$failed $name"
+    else echo "  ✓ $name"; fi
+  done
+  rm -rf "$out"
+  [ -z "$failed" ] || { say "failed:$failed. Nothing was pushed."; exit 1; }
+  exit 0
+fi
+
+# check.sh records any run of every test as a full pass, even with the browser tests left out. Put its records back
+# afterwards, or later runs would treat this commit as fully tested and leave browser tests out.
+keep="$(mktemp -d)"
+last_verify="$(cat .harness/verify/last 2>/dev/null || true)"
+records="check-pass full-pass-commit${last_verify:+ verify/$last_verify/state}"
+for r in $records; do [ -f ".harness/$r" ] && cp -p ".harness/$r" "$keep/${r//\//_}"; done
+restore() {
+  for r in $records; do
+    if [ -f "$keep/${r//\//_}" ]; then cp -p "$keep/${r//\//_}" ".harness/$r"; else rm -f ".harness/$r"; fi
+  done
+  rm -rf "$keep"
+}
+trap restore EXIT
+
+SKIP_E2E=1 make check </dev/null || { say "the checks failed. Nothing was pushed."; exit 1; }
+if [ "$clean" = 1 ] && [ -n "$full" ] && [ "$(SKIP_E2E=0 ./scripts/fingerprint.sh)" = "$full" ]; then
+  echo "$full" > "$passed"
+fi
+say "passed without the browser tests. Before opening a pull request, run them too: CHECK_SCOPE=full make check"
